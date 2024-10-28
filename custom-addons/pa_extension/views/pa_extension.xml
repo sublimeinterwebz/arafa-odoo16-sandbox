@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <record id="attribute_tree_view_qf" model="ir.ui.view">
+        <field name="name">product.attribute.tree</field>
+        <field name="model">product.attribute</field>
+        <field name="arch" type="xml">
+            <tree string="Variant Values" default_order="sequence, id">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="quantifiable"/>
+                <field name="display_type"/>
+                <field name="create_variant"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="product_attribute_view_form_qf" model="ir.ui.view">
+        <field name="name">product.attribute.form</field>
+        <field name="model">product.attribute</field>
+        <field name="arch" type="xml">
+            <form string="Product Attribute">
+            <field name="number_related_products" invisible="1"/>
+            <sheet>
+                <div class="oe_button_box" name="button_box">
+                    <button class="oe_stat_button" name="action_open_related_products"
+                            type="object" icon="fa-bars"
+                            attrs="{'invisible': [('number_related_products', '=', [])]}">
+                        <div class="o_stat_info">
+                            <span class="o_stat_value"><field name="number_related_products"/></span>
+                            <span class="o_stat_text">Related Products</span>
+                        </div>
+                    </button>
+                </div>
+                <group name="main_fields" class="o_label_nowrap">
+                    <label for="name" string="Attribute Name"/>
+                    <field name="name" nolabel="1"/>
+                    <field name="display_type" widget="radio"/>
+                    <field name="create_variant" widget="radio" attrs="{'readonly': [('number_related_products', '!=', 0)]}"/>
+                    <field name="quantifiable"/>
+                </group>
+                <notebook>
+                    <page string="Attribute Values" name="attribute_values">
+                        <field name="value_ids" widget="one2many" nolabel="1">
+                            <tree string="Values" editable="bottom">
+                                <field name="sequence" widget="handle"/>
+                                <field name="display_type" invisible="1"/>
+                                <field name="html_color" attrs="{'column_invisible': [('parent.display_type', '!=', 'color')]}" widget="color"/>
+                                <field name="width" attrs="{'invisible': [('parent.quantifiable', '=', False)]}" />
+                               
+                                <field name="length" attrs="{'readonly': [('roll', '=', True)], 'invisible': [('parent.quantifiable', '=', False)]}"/>
+                                
+                                <field name="roll" attrs="{'invisible': [('parent.quantifiable', '=', False)]}"/>
+                                
+                                <field name="size_name"/>
+                                <field name="qf" attrs="{'invisible': [('parent.quantifiable', '=', False)]}"/>
+                            </tree>
+                        </field>
+                    </page>
+                </notebook>
+            </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="attribute_action_qf" model="ir.actions.act_window">
+        <field name="name">Quantifiable Attributes</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">product.attribute</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'tree', 'view_id': ref('attribute_tree_view_qf')}), (0, 0, {'view_mode': 'form', 'view_id': ref('product_attribute_view_form_qf')})]"/>
+        <field name="domain">[('quantifiable', '=', True)]</field>
+    </record>
+
+    <menuitem id="menu_quantifiable_attributes"
+        name="Quantifiable Attributes"
+        action="attribute_action_qf"
+        parent="sale.prod_config_main"
+        sequence="10"/>
+
+    <record id="product.attribute_action" model="ir.actions.act_window">
+    <field name="domain">[('quantifiable', '=', False)]</field>
+    </record>
+    
+            
+
+    <record id="view_product_attribute_form_inherit" model="ir.ui.view">
+        <field name="name">product.attribute.form.inherit</field>
+        <field name="model">product.attribute</field>
+        <field name="inherit_id" ref="product.product_attribute_view_form"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//field[@name='value_ids']/tree/field[@name='name']" position="before">
+                <field name="name_b"/>
+            </xpath>
+
+            <xpath expr="//field[@name='value_ids']/tree/field[@name='name']" position="replace"/>
+        </field>
+    </record>
+
+    <record id="view_product_product_normal_form_inherit" model="ir.ui.view">
+        <field name="name">product.product.normal.form.inherit</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view" />
+        <field name="arch" type="xml">
+        <xpath expr="//div[@name='standard_price_uom']" position="after">
+            <field name="unit_price"  widget='monetary' options="{'currency_field': 'currency_id', 'field_digits': True}"/>
+            <field name="qf_value"/>
+        </xpath>
+        </field>
+    </record>
+
+        <record id="view_product_product_normal_tree_inherit" model="ir.ui.view">
+        <field name="name">product.product.normal.tree.inherit</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_product_tree_view" />
+        <field name="arch" type="xml">
+            <!-- Add the unit_price field -->
+            <xpath expr="//field[@name='lst_price']" position="after">
+                <field name="unit_price"/>
+            </xpath>
+        </field>
+    </record>
+    
+</odoo>
