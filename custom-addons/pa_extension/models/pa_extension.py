@@ -89,3 +89,37 @@ class ProductQF(models.Model):
     def _compute_unit_price(self):        
          for product in self:
             product.unit_price = product.qf_value * product.lst_price
+
+class SalesInvoice_QF(models.Model):
+    _inherit = 'account.move.line'
+    qf_value = fields.Float (string = "Quantity Factor", related="product_id.qf_value", store=True)
+    tq = fields.Float(compute='_compute_tq', store=True, string="TQ")
+
+    @api.depends('quantity', 'qf_value')
+    def _compute_tq(self):
+        for line in self:
+            line.tq = line.quantity * line.qf_value
+    
+    @api.depends('quantity', 'discount', 'price_unit', 'tax_ids', 'currency_id','qf_value')
+    def _compute_totals(self):
+        for line in self:
+            if line.display_type != 'product':
+                line.price_total = line.price_subtotal = False
+            # Compute 'price_subtotal'.
+            line_discount_price_unit = line.price_unit * (1 - (line.discount / 100.0)) * line.qf_value
+            subtotal = line.quantity * line_discount_price_unit
+
+            # Compute 'price_total'.
+            if line.tax_ids:
+                taxes_res = line.tax_ids.compute_all(
+                    line_discount_price_unit,
+                    quantity=line.quantity,
+                    currency=line.currency_id,
+                    product=line.product_id,
+                    partner=line.partner_id,
+                    is_refund=line.is_refund,
+                )
+                line.price_subtotal = taxes_res['total_excluded']
+                line.price_total = taxes_res['total_included']
+            else:
+                line.price_total = line.price_subtotal = subtotal

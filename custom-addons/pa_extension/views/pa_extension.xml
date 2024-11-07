@@ -46,12 +46,10 @@
                                 <field name="sequence" widget="handle"/>
                                 <field name="display_type" invisible="1"/>
                                 <field name="html_color" attrs="{'column_invisible': [('parent.display_type', '!=', 'color')]}" widget="color"/>
+                                
                                 <field name="width" attrs="{'invisible': [('parent.quantifiable', '=', False)]}" />
-                               
                                 <field name="length" attrs="{'readonly': [('roll', '=', True)], 'invisible': [('parent.quantifiable', '=', False)]}"/>
-                                
                                 <field name="roll" attrs="{'invisible': [('parent.quantifiable', '=', False)]}"/>
-                                
                                 <field name="size_name"/>
                                 <field name="qf" attrs="{'invisible': [('parent.quantifiable', '=', False)]}"/>
                             </tree>
@@ -79,7 +77,7 @@
         sequence="10"/>
 
     <record id="product.attribute_action" model="ir.actions.act_window">
-    <field name="domain">[('quantifiable', '=', False)]</field>
+        <field name="domain">[('quantifiable', '=', False)]</field>
     </record>
     
             
@@ -89,11 +87,9 @@
         <field name="model">product.attribute</field>
         <field name="inherit_id" ref="product.product_attribute_view_form"/>
         <field name="arch" type="xml">
-
             <xpath expr="//field[@name='value_ids']/tree/field[@name='name']" position="before">
                 <field name="name_b"/>
             </xpath>
-
             <xpath expr="//field[@name='value_ids']/tree/field[@name='name']" position="replace"/>
         </field>
     </record>
@@ -103,14 +99,14 @@
         <field name="model">product.product</field>
         <field name="inherit_id" ref="product.product_normal_form_view" />
         <field name="arch" type="xml">
-        <xpath expr="//div[@name='standard_price_uom']" position="after">
-            <field name="unit_price"  widget='monetary' options="{'currency_field': 'currency_id', 'field_digits': True}"/>
-            <field name="qf_value"/>
-        </xpath>
+            <xpath expr="//div[@name='standard_price_uom']" position="after">
+                <field name="unit_price"  widget='monetary' options="{'currency_field': 'currency_id', 'field_digits': True}"/>
+                <field name="qf_value"/>
+            </xpath>
         </field>
     </record>
 
-        <record id="view_product_product_normal_tree_inherit" model="ir.ui.view">
+    <record id="view_product_product_normal_tree_inherit" model="ir.ui.view">
         <field name="name">product.product.normal.tree.inherit</field>
         <field name="model">product.product</field>
         <field name="inherit_id" ref="product.product_product_tree_view" />
@@ -119,6 +115,19 @@
             <xpath expr="//field[@name='lst_price']" position="after">
                 <field name="unit_price"/>
             </xpath>
+        </field>
+    </record>
+
+    <record id="view_account_move_form_inherit" model="ir.ui.view">
+        <field name="name">account.move.form.inherit</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='invoice_line_ids']/tree/field[@name='product_uom_id']" position="before">
+                <field name="tq"/>
+                
+            </xpath>
+
         </field>
     </record>
     
