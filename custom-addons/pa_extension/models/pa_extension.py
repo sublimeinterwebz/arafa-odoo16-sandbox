@@ -3,10 +3,7 @@ from odoo.tools import frozendict
 
 class PA_extension(models.Model):
     _inherit = 'product.attribute'
-
     quantifiable = fields.Boolean(string="Quantifiable", default=False)
-
-
 
 class PAV_extension(models.Model):
     _inherit = 'product.attribute.value'
@@ -95,6 +92,7 @@ class SalesInvoice_QF(models.Model):
     _inherit = 'account.move.line'
     qf_value = fields.Float (string = "Quantity Factor", related="product_id.qf_value", store=True)
     tq = fields.Float(compute='_compute_tq', store=True, string="TQ")
+    quantity = fields.Float(string='Count')
 
     @api.depends('quantity', 'qf_value')
     def _compute_tq(self):
