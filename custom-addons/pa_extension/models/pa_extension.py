@@ -180,65 +180,108 @@ class SalesInvoice_QF(models.Model):
                     'tax_tag_ids': [(6, 0, compute_all_currency['base_tags'])],
                 }
 
+    def _convert_to_tax_base_line_dict(self):
+        res = super()._convert_to_tax_base_line_dict()
+        # Multiply price_unit by qf_value
+        res['price_unit'] *= self.qf_value
+        return res
   
 ###############################################################################################################################3
 class AccountMove_QF(models.Model):
     _inherit = "account.move"
-    @api.depends(
-        'line_ids.matched_debit_ids.debit_move_id.move_id.payment_id.is_matched',
-        'line_ids.matched_debit_ids.debit_move_id.move_id.line_ids.amount_residual',
-        'line_ids.matched_debit_ids.debit_move_id.move_id.line_ids.amount_residual_currency',
-        'line_ids.matched_credit_ids.credit_move_id.move_id.payment_id.is_matched',
-        'line_ids.matched_credit_ids.credit_move_id.move_id.line_ids.amount_residual',
-        'line_ids.matched_credit_ids.credit_move_id.move_id.line_ids.amount_residual_currency',
-        'line_ids.balance',
-        'line_ids.price_subtotal',
-        'line_ids.currency_id',
-        'line_ids.amount_currency',
-        'line_ids.amount_residual',
-        'line_ids.amount_residual_currency',
-        'line_ids.payment_id.state',
-        'line_ids.full_reconcile_id',
-        'state')
-    def _compute_amount(self):
-        for move in self:
-            total_untaxed, total_untaxed_currency = 0.0, 0.0
-            total_tax, total_tax_currency = 0.0, 0.0
-            total_residual, total_residual_currency = 0.0, 0.0
-            total, total_currency = 0.0, 0.0
 
-            for line in move.line_ids:
-                if move.is_invoice(True):
-                    # === Invoices ===
-                    if line.display_type == 'tax' or (line.display_type == 'rounding' and line.tax_repartition_line_id):
-                        # Tax amount.
-                        total_tax += line.balance
-                        total_tax_currency += line.amount_currency
-                        total += line.balance
-                        total_currency += line.amount_currency
-                    elif line.display_type in ('product', 'rounding'):
-                        # Untaxed amount.
-                        total_untaxed += line.balance
-                        total_untaxed_currency += line.amount_currency
-                        total += line.balance
-                        total_currency += line.amount_currency
-                    elif line.display_type == 'payment_term':
-                        # Residual amount.
-                        total_residual += line.amount_residual
-                        total_residual_currency += line.amount_residual_currency
-                else:
-                    # === Miscellaneous journal entry ===
-                    if line.debit:
-                        total += line.balance
-                        total_currency += line.amount_currency
-
+def _compute_tax_totals(self):
+    """ Computed field used for custom widget's rendering.
+        Only set on invoices.
+    """
+    for move in self:
+        if move.is_invoice(include_receipts=True):
+            # Update base_lines to include `qf_value` in calculation
+            base_lines = move.invoice_line_ids.filtered(lambda line: line.display_type == 'product')
+            base_line_values_list = [
+                {
+                    **line._convert_to_tax_base_line_dict(),
+                    'price_unit': line.price_unit * line.qf_value  # Adjusted to include qf_value
+                }
+                for line in base_lines
+            ]
             sign = move.direction_sign
-            move.amount_untaxed = sign * total_untaxed_currency
-            move.amount_tax = sign * total_tax_currency
-            move.amount_total = sign * total_currency
-            move.amount_residual = -sign * total_residual_currency
-            move.amount_untaxed_signed = -total_untaxed
-            move.amount_tax_signed = -total_tax
-            move.amount_total_signed = abs(total) if move.move_type == 'entry' else -total
-            move.amount_residual_signed = total_residual
-            move.amount_total_in_currency_signed = abs(move.amount_total) if move.move_type == 'entry' else -(sign * move.amount_total)
+            
+            if move.id:
+                # Include early payment discount lines with `qf_value` applied to reduce tax
+                base_line_values_list += [
+                    {
+                        **line._convert_to_tax_base_line_dict(),
+                        'handle_price_include': False,
+                        'quantity': 1.0,
+                        'price_unit': sign * line.amount_currency * line.qf_value,  # Adjusted with qf_value
+                    }
+                    for line in move.line_ids.filtered(lambda line: line.display_type == 'epd')
+                ]
+
+            kwargs = {
+                'base_lines': base_line_values_list,
+                'currency': move.currency_id or move.journal_id.currency_id or move.company_id.currency_id,
+            }
+
+            if move.id:
+                kwargs['tax_lines'] = [
+                    line._convert_to_tax_line_dict()
+                    for line in move.line_ids.filtered(lambda line: line.display_type == 'tax')
+                ]
+            else:
+                # If invoice is not stored, simulate early payment discount lines with `qf_value`
+                epd_aggregated_values = {}
+                for base_line in base_lines:
+                    if not base_line.epd_needed:
+                        continue
+                    for grouping_dict, values in base_line.epd_needed.items():
+                        epd_values = epd_aggregated_values.setdefault(grouping_dict, {'price_subtotal': 0.0})
+                        epd_values['price_subtotal'] += values['price_subtotal'] * base_line.qf_value  # Adjusted with qf_value
+
+                for grouping_dict, values in epd_aggregated_values.items():
+                    taxes = None
+                    if grouping_dict.get('tax_ids'):
+                        taxes = self.env['account.tax'].browse(grouping_dict['tax_ids'][0][2])
+
+                    kwargs['base_lines'].append(self.env['account.tax']._convert_to_tax_base_line_dict(
+                        None,
+                        partner=move.partner_id,
+                        currency=move.currency_id,
+                        taxes=taxes,
+                        price_unit=values['price_subtotal'],
+                        quantity=1.0,
+                        account=self.env['account.account'].browse(grouping_dict['account_id']),
+                        analytic_distribution=values.get('analytic_distribution'),
+                        price_subtotal=values['price_subtotal'],
+                        is_refund=move.move_type in ('out_refund', 'in_refund'),
+                        handle_price_include=False,
+                        extra_context={'_extra_grouping_key_': 'epd'},
+                    ))
+            
+            move.tax_totals = self.env['account.tax']._prepare_tax_totals(**kwargs)
+
+            if move.invoice_cash_rounding_id:
+                rounding_amount = move.invoice_cash_rounding_id.compute_difference(move.currency_id, move.tax_totals['amount_total'])
+                totals = move.tax_totals
+                totals['display_rounding'] = True
+                if rounding_amount:
+                    if move.invoice_cash_rounding_id.strategy == 'add_invoice_line':
+                        totals['rounding_amount'] = rounding_amount
+                        totals['formatted_rounding_amount'] = formatLang(self.env, totals['rounding_amount'], currency_obj=move.currency_id)
+                        totals['amount_total_rounded'] = totals['amount_total'] + rounding_amount
+                        totals['formatted_amount_total_rounded'] = formatLang(self.env, totals['amount_total_rounded'], currency_obj=move.currency_id)
+                    elif move.invoice_cash_rounding_id.strategy == 'biggest_tax':
+                        if totals['subtotals_order']:
+                            max_tax_group = max((
+                                tax_group
+                                for tax_groups in totals['groups_by_subtotal'].values()
+                                for tax_group in tax_groups
+                            ), key=lambda tax_group: tax_group['tax_group_amount'])
+                            max_tax_group['tax_group_amount'] += rounding_amount
+                            max_tax_group['formatted_tax_group_amount'] = formatLang(self.env, max_tax_group['tax_group_amount'], currency_obj=move.currency_id)
+                            totals['amount_total'] += rounding_amount
+                            totals['formatted_amount_total'] = formatLang(self.env, totals['amount_total'], currency_obj=move.currency_id)
+        else:
+            # Non-invoice moves don't support that field (because of multicurrency: all lines of the invoice share the same currency)
+            move.tax_totals = None
