@@ -184,7 +184,7 @@ class SalesInvoice_QF(models.Model):
         res['price_unit'] *= self.qf_value
         return res
   
-###############################################################################################################################3
+#############################################################################################################################################################
 class AccountMove_QF(models.Model):
     _inherit = "account.move"
 
@@ -283,3 +283,27 @@ def _compute_tax_totals(self):
         else:
             # Non-invoice moves don't support that field (because of multicurrency: all lines of the invoice share the same currency)
             move.tax_totals = None
+
+########################################################################################################################################################################################################################
+
+class ReportInvoiceWithPayment(models.AbstractModel):
+    _name = 'report.account.report_invoice_with_payments'
+    _description = 'Account report with payment lines'
+    _inherit = 'report.account.report_invoice'
+
+    @api.model
+    def _get_report_values(self, docids, data=None):
+        # Call the super to get the base report values
+        rslt = super()._get_report_values(docids, data)
+
+        # Add the TQ values if necessary
+        invoices = self.env['account.move'].browse(docids)
+        for invoice in invoices:
+            for line in invoice.invoice_line_ids:
+                line.tq = line.quantity * line.qf_value  # Assuming TQ is quantity * qf_value
+
+        rslt.update({
+            'docs': invoices,  # Pass the invoice records, now including TQ values
+            'report_type': data.get('report_type') if data else ''
+        })
+        return rslt
