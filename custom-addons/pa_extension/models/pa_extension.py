@@ -93,7 +93,36 @@ class SalesInvoice_QF(models.Model):
     qf_value = fields.Float (string = "Quantity Factor", related="product_id.qf_value", store=True)
     tq = fields.Float(compute='_compute_tq', store=True, string="TQ")
     quantity = fields.Float(string='Count')
+    barcode_lookup = fields.Char(string="Barcode", help="Scan a product barcode to add it to the invoice lines.")
 
+    @api.onchange('barcode_lookup')
+    def _onchange_barcode_lookup(self):
+        if self.barcode_lookup:
+            # First, try to find the product by barcode
+            product = self.env['product.product'].search([('barcode', '=', self.barcode_lookup)], limit=1)
+            
+            # If no product found by barcode, try to find by lot/serial number
+            if not product:
+                lot = self.env['stock.production.lot'].search([('name', '=', self.barcode_lookup)], limit=1)
+                if lot:
+                    product = lot.product_id
+                   # self.lot_id = lot.id  # Set the lot/serial number
+
+            # If a product is found by either method, set it on the line
+            if product:
+                self.product_id = product.id
+                self.quantity = 1  # Default quantity, adjust as needed
+                #self.barcode_lookup = False  # Clear the lookup field after use
+            else:
+                # Show a warning if no product or lot/serial is found
+                self.barcode_lookup = False
+                return {
+                    'warning': {
+                        'title': "Product Not Found",
+                        'message': "No product found with this barcode or serial number.",
+                    }
+                }
+   
     @api.depends('quantity', 'qf_value')
     def _compute_tq(self):
         for line in self:
