@@ -125,12 +125,13 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='invoice_line_ids']/tree/field[@name='product_uom_id']" position="before">
                 <field name="tq"/>
-                
             </xpath>
+            <field name="account_id" position="attributes">
+                <attribute name="optional">show</attribute>
+            </field>
         </field>
     </record>
 
-    
     <record id="view_account_move_tree_inherit" model="ir.ui.view">
         <field name="name">account.move.tree.inherit</field>
         <field name="model">account.move</field>
