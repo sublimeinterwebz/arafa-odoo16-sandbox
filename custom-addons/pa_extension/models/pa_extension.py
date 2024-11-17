@@ -13,6 +13,7 @@ class PAV_extension(models.Model):
     roll = fields.Boolean(string="Carpet Roll", default=False)
     qf = fields.Float(string="Quantity Factor", compute='_compute_area', store=True)
     size_name = fields.Text(string='Carpet Size', compute='_compute_size_name')
+
     @api.depends('width', 'length')
     def _compute_area(self):
         for record in self:
@@ -63,12 +64,29 @@ class PAV_extension(models.Model):
 
 class ProductQF(models.Model):
     _inherit = 'product.product'
-    qf_value = fields.Float(string='Quantity Factor', compute='_compute_qf_value', store=True, default = 1)
+    qf_value = fields.Float(string='Quantity Factor', compute='_compute_qf_value',store= True, default = 1)
     unit_price = fields.Float(string='Unit Price', compute = '_compute_unit_price', store=True)
+    is_quantifiable = fields.Boolean(string="Is Quantifiable", compute="_compute_is_quantifiable", store=True)
+    tq = fields.Float(string='TQ', compute='_compute_q', store = True)
 
-    @api.depends('product_template_attribute_value_ids.product_attribute_value_id.qf' )
+    @api.depends('qf_value', 'qty_available')
+    def _compute_q(self):
+        for record in self:
+            record.tq = record.qty_available * record.qf_value
+
+    @api.depends('product_tmpl_id.attribute_line_ids.attribute_id.quantifiable')
+    def _compute_is_quantifiable(self):
+        for product in self:
+            # Check if the product's template has any quantifiable attributes
+            product.is_quantifiable = any(
+                line.attribute_id.quantifiable 
+                for line in product.product_tmpl_id.attribute_line_ids
+            )
+
+    @api.depends('product_template_attribute_value_ids.product_attribute_value_id.qf' ,'purchase_ok')
     def _compute_qf_value(self):
         for product in self:
+            
             #qf_values = product.mapped('product_template_attribute_value_ids.product_attribute_value_id.qf')
             #product.qf_value = qf_values[0] if qf_values else 1.0
 
@@ -336,3 +354,9 @@ class ReportInvoiceWithPayment(models.AbstractModel):
             'report_type': data.get('report_type') if data else ''
         })
         return rslt
+
+########################################################################################################################################################################################################################
+
+class ProductQF(models.Model):
+    _inherit = 'stock.quant'
+    qf_value = fields.Float(string="QF Value", related="product_id.qf_value", store=True)

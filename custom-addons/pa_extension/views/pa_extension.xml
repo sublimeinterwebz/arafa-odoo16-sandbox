@@ -101,8 +101,33 @@
         <field name="arch" type="xml">
             <xpath expr="//div[@name='standard_price_uom']" position="after">
                 <field name="unit_price"  widget='monetary' options="{'currency_field': 'currency_id', 'field_digits': True}"/>
-                <field name="qf_value"/>
+                <field name="qf_value"/> 
+                <field name="is_quantifiable" invisible="1"/>
             </xpath>
+
+            <xpath expr="//button[@name='action_open_quants']//field[@name='qty_available']" position="attributes">
+                <attribute name="options">{'digits': [16, 1]}</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_open_quants']//field[@name='qty_available']" position="after">
+                <t>/</t>
+                <field name="tq" attrs="{'invisible': [('is_quantifiable', '=', False)]}" widget="float" options="{'digits': [16, 1]}"/> 
+            </xpath> 
+            <xpath expr="//button[@name='action_view_sales']//field[@name='sales_count']" position="attributes">
+                <attribute name="options">{'digits': [16, 1]}</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_view_sales']//field[@name='sales_count']" position="after">
+                <t>/</t>
+                <field name="tq" attrs="{'invisible': [('is_quantifiable', '=', False)]}" widget="float" options="{'digits': [16, 1]}"/> 
+            </xpath>
+            <xpath expr="//button[@name='action_product_forecast_report']//field[@name='virtual_available']" position="attributes">
+                <attribute name="options">{'digits': [16, 1]}</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_product_forecast_report']//field[@name='virtual_available']" position="after">
+                <t>/</t>
+                <field name="tq" attrs="{'invisible': [('is_quantifiable', '=', False)]}" widget="float" options="{'digits': [16, 1]}"/> 
+            </xpath> 
+        
+           
         </field>
     </record>
 
@@ -114,7 +139,11 @@
             <!-- Add the unit_price field -->
             <xpath expr="//field[@name='lst_price']" position="after">
                 <field name="unit_price"/>
+                <field name="purchase_ok"/>
             </xpath>
+            <field name="purchase_ok" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </field>
         </field>
     </record>
 
@@ -147,4 +176,22 @@
         </field>
     </record>
     
+    <!-- 
+    <record id="product_form_view_procurement_button_customization" model="ir.ui.view">
+        <field name="name">product.product.procurement.custom</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="arch" type="xml"> -->
+            
+                <!-- Include the 'is_quantifiable' field in the form view, but keep it invisible 
+                <field name="is_quantifiable"/>
+
+               <xpath expr="//button[@name='action_open_quants']//field[@name='uom_name']" position="attributes">
+                    <attribute name="attrs">{'invisible': [('is_quantifiable', '=', True)]}</attribute>
+                </xpath> 
+            
+        </field>
+    </record>       
+-->
+
 </odoo>
