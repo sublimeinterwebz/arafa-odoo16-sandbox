@@ -1,5 +1,6 @@
 from odoo import models, fields, api
 from odoo.tools import frozendict
+from odoo.tools.float_utils import float_round
 
 class PA_extension(models.Model):
     _inherit = 'product.attribute'
@@ -359,4 +360,84 @@ class ReportInvoiceWithPayment(models.AbstractModel):
 
 class ProductQF(models.Model):
     _inherit = 'stock.quant'
-    qf_value = fields.Float(string="QF Value", related="product_id.qf_value", store=True)
+    qf_value = fields.Float(string="QF", related="product_id.qf_value", store=True)
+    is_quant = fields.Boolean(string="is_QF", related="product_id.is_quantifiable", store=True)
+    tqt = fields.Float(string='TQ', compute='_compute_tqt', store = True)
+
+    @api.depends('qf_value', 'quantity')
+    def _compute_tqt(self):
+        for record in self:
+            record.tqt = record.quantity * record.qf_value
+
+
+########################################################################################################################################################################################################################
+class ProductTemplate(models.Model):
+    _inherit = 'product.template'
+    
+    @api.depends(
+    'product_variant_ids.qty_available',
+    'product_variant_ids.virtual_available',
+    'product_variant_ids.incoming_qty',
+    'product_variant_ids.outgoing_qty',
+    'product_variant_ids.qf_value',
+    )
+    def _compute_quantities(self):
+        res = self._compute_quantities_dict()
+        for template in self:
+            template.qty_available = res[template.id]['qty_available']
+            template.virtual_available = res[template.id]['virtual_available']
+            template.incoming_qty = res[template.id]['incoming_qty']
+            template.outgoing_qty = res[template.id]['outgoing_qty']
+
+    def _compute_quantities_dict(self):
+        # Read the relevant fields for all product variants
+        variants_available = {
+            p['id']: p for p in self.product_variant_ids._origin.read(
+                ['qty_available', 'virtual_available', 'incoming_qty', 'outgoing_qty', 'qf_value']
+            )
+        }
+        prod_available = {}
+        for template in self:
+            qty_available = 0
+            virtual_available = 0
+            incoming_qty = 0
+            outgoing_qty = 0
+            for p in template.product_variant_ids._origin:
+                # Get the quantities and qf_value for each variant
+                qty = variants_available[p.id]["qty_available"] * (variants_available[p.id]["qf_value"] or 1.0)
+                virtual_qty = variants_available[p.id]["virtual_available"] * (variants_available[p.id]["qf_value"] or 1.0)
+                incoming = variants_available[p.id]["incoming_qty"]
+                outgoing = variants_available[p.id]["outgoing_qty"]
+
+                # Sum the quantities for the template
+                qty_available += qty
+                virtual_available += virtual_qty
+                incoming_qty += incoming
+                outgoing_qty += outgoing
+            prod_available[template.id] = {
+                "qty_available": qty_available,
+                "virtual_available": virtual_available,
+                "incoming_qty": incoming_qty,
+                "outgoing_qty": outgoing_qty,
+            }
+        return prod_available
+
+    @api.depends('product_variant_ids.sales_count', 'product_variant_ids.qf_value')
+    def _compute_sales_count(self):
+        for product in self:
+            total_sales_count = 0.0
+            for variant in product.with_context(active_test=False).product_variant_ids:
+                # Multiply the sales_count by qf_value (defaulting to 1.0 if qf_value is not set)
+                total_sales_count += variant.sales_count * (variant.qf_value or 1.0)
+            # Apply rounding based on the product's unit of measure
+            product.sales_count = float_round(total_sales_count, precision_rounding=product.uom_id.rounding)
+
+
+    def _compute_purchased_product_qty(self):
+        for template in self:
+            total_purchased_qty = 0.0
+            for variant in template.product_variant_ids:
+                # Multiply purchased_product_qty by qf_value (defaulting to 1.0 if qf_value is not set)
+                total_purchased_qty += variant.purchased_product_qty * (variant.qf_value or 1.0)
+            # Apply rounding based on the product's unit of measure
+            template.purchased_product_qty = float_round(total_purchased_qty, precision_rounding=template.uom_id.rounding)

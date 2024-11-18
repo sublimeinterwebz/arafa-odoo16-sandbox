@@ -176,22 +176,21 @@
         </field>
     </record>
     
-    <!-- 
-    <record id="product_form_view_procurement_button_customization" model="ir.ui.view">
-        <field name="name">product.product.procurement.custom</field>
-        <field name="model">product.product</field>
-        <field name="inherit_id" ref="product.product_normal_form_view"/>
-        <field name="arch" type="xml"> -->
-            
-                <!-- Include the 'is_quantifiable' field in the form view, but keep it invisible 
-                <field name="is_quantifiable"/>
+    <record id="view_vstock_quant_inventory_tree_editable_inherit" model="ir.ui.view">
+        <field name="name">stock.quant.inventory.tree.editable.inherit</field>
+        <field name="model">stock.quant</field>
+        <field name="inherit_id" ref="stock.view_stock_quant_tree_inventory_editable"/>
+        <field name="arch" type="xml">
 
-               <xpath expr="//button[@name='action_open_quants']//field[@name='uom_name']" position="attributes">
-                    <attribute name="attrs">{'invisible': [('is_quantifiable', '=', True)]}</attribute>
-                </xpath> 
-            
+            <xpath expr="//field[@name='quantity']" position="attributes">
+                <attribute name="attrs">{'invisible': [('is_quant', '=', False)]}</attribute> 
+                <attribute name="string">Count</attribute>
+            </xpath>
+            <xpath expr="//field[@name='quantity']" position="after">
+                <field name="tqt"/>
+                <field name="is_quant" invisible="1"/> 
+            </xpath>
         </field>
-    </record>       
--->
-
+    </record>
+    
 </odoo>
