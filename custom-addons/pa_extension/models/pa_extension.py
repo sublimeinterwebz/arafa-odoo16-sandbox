@@ -441,3 +441,129 @@ class ProductTemplate(models.Model):
                 total_purchased_qty += variant.purchased_product_qty * (variant.qf_value or 1.0)
             # Apply rounding based on the product's unit of measure
             template.purchased_product_qty = float_round(total_purchased_qty, precision_rounding=template.uom_id.rounding)
+
+######################################################################################################################################
+
+class PO_SO_QF(models.Model):
+    _inherit = 'purchase.order.line'
+    qf_value = fields.Float (string = "Quantity Factor", related="product_id.qf_value", store=True)
+    tq = fields.Float(compute='_compute_tq', store=True, string="TQ")
+    product_qty = fields.Float(string='Count')
+    barcode_lookup = fields.Char(string="Barcode", help="Scan a product barcode to add it to the invoice lines.")
+
+    from odoo import models, fields, api
+
+class PurchaseOrderLine(models.Model):
+    _inherit = 'purchase.order.line'
+
+    barcode_lookup = fields.Char(string="Barcode Lookup", help="Enter a product barcode to look it up.")
+
+    @api.onchange('barcode_lookup')
+    def _onchange_barcode_lookup(self):
+        """
+        When a barcode is entered, find the corresponding product and set it.
+        """
+        if self.barcode_lookup:
+            product = self.env['product.product'].search([('barcode', '=', self.barcode_lookup)], limit=1)
+            if product:
+                self.product_id = product.id
+                self.name = product.display_name
+                self.price_unit = product.standard_price  # Optional: Set the price based on the product
+                self.product_qty = 1
+                #self.barcode_lookup = False  # Clear the field after setting the product
+            else:
+                self.barcode_lookup = False  # Reset if no product is found
+                return {
+                    'warning': {
+                        'title': "Product Not Found",
+                        'message': f"No product found with barcode '{self.barcode_lookup}'",
+                    }
+                }
+
+    @api.depends('product_qty', 'qf_value')
+    def _compute_tq(self):
+        for line in self:
+            line.tq = line.product_qty * line.qf_value
+
+    def _convert_to_tax_base_line_dict(self):
+        """ Convert the current record to a dictionary in order to use the generic taxes computation method
+        defined on account.tax.
+
+        :return: A python dictionary.
+        """
+        self.ensure_one()
+        return self.env['account.tax']._convert_to_tax_base_line_dict(
+            self,
+            partner=self.order_id.partner_id,
+            currency=self.order_id.currency_id,
+            product=self.product_id,
+            taxes=self.taxes_id,
+            price_unit=self.price_unit,
+            quantity=self.tq,
+            price_subtotal=self.price_subtotal,
+        )
+
+
+
+    """
+    @api.depends('tax_ids', 'currency_id', 'partner_id', 'analytic_distribution', 'balance', 'partner_id', 'move_id.partner_id', 'price_unit', 'quantity','qf_value')
+    def _compute_all_tax(self):
+        for line in self:
+            sign = line.move_id.direction_sign
+            if line.display_type == 'tax':
+                line.compute_all_tax = {}
+                line.compute_all_tax_dirty = False
+                continue
+            if line.display_type == 'product' and line.move_id.is_invoice(True):
+                amount_currency = sign * line.price_unit * (1 - line.discount / 100) * line.qf_value
+                handle_price_include = True
+                quantity = line.quantity
+            else:
+                amount_currency = line.amount_currency
+                handle_price_include = False
+                quantity = 1
+            compute_all_currency = line.tax_ids.compute_all(
+                amount_currency,
+                currency=line.currency_id,
+                quantity=quantity,
+                product=line.product_id,
+                partner=line.move_id.partner_id or line.partner_id,
+                is_refund=line.is_refund,
+                handle_price_include=handle_price_include,
+                include_caba_tags=line.move_id.always_tax_exigible,
+                fixed_multiplicator=sign,
+            )
+            rate = line.amount_currency / line.balance if line.balance else 1
+            line.compute_all_tax_dirty = True
+            line.compute_all_tax = {
+                frozendict({
+                    'tax_repartition_line_id': tax['tax_repartition_line_id'],
+                    'group_tax_id': tax['group'] and tax['group'].id or False,
+                    'account_id': tax['account_id'] or line.account_id.id,
+                    'currency_id': line.currency_id.id,
+                    'analytic_distribution': ((tax['analytic'] or not tax['use_in_tax_closing']) and line.move_id.state == 'draft') and line.analytic_distribution,
+                    'tax_ids': [(6, 0, tax['tax_ids'])],
+                    'tax_tag_ids': [(6, 0, tax['tag_ids'])],
+                    'partner_id': line.move_id.partner_id.id or line.partner_id.id,
+                    'move_id': line.move_id.id,
+                    'display_type': line.display_type,
+                }): {
+                    'name': tax['name'] + (' ' + _('(Discount)') if line.display_type == 'epd' else ''),
+                    'balance': tax['amount'] / rate,
+                    'amount_currency': tax['amount'],
+                    'tax_base_amount': tax['base'] / rate * (-1 if line.tax_tag_invert else 1),
+                }
+                for tax in compute_all_currency['taxes']
+                if tax['amount']
+            }
+            if not line.tax_repartition_line_id:
+                line.compute_all_tax[frozendict({'id': line.id})] = {
+                    'tax_tag_ids': [(6, 0, compute_all_currency['base_tags'])],
+                }
+
+    def _convert_to_tax_base_line_dict(self):
+        res = super()._convert_to_tax_base_line_dict()
+        # Multiply price_unit by qf_value
+        res['price_unit'] *= self.qf_value
+        return res
+"""

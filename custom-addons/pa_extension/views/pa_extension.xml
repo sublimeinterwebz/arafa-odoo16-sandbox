@@ -158,6 +158,9 @@
             <field name="account_id" position="attributes">
                 <attribute name="optional">show</attribute>
             </field>
+            <field name="asset_category_id" position="attributes">
+                <attribute name="optional">show</attribute>
+            </field>
             <xpath expr="//field[@name='invoice_line_ids']/tree/field[@name='product_id']" position="before">
                 <field name="barcode_lookup"/>
             </xpath>
@@ -192,5 +195,22 @@
             </xpath>
         </field>
     </record>
+<!--***************************************************************************************************************************************-->
     
+    <record id="view_purchase_order_form_inherit" model="ir.ui.view">
+        <field name="name">purchase.order.form.inherit</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']/tree/field[@name='product_qty']" position="after">
+                <field name="tq"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/tree/field[@name='name']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/tree/field[@name='product_id']" position="before">
+                <field name="barcode_lookup"/>
+            </xpath>
+        </field>
+    </record>
 </odoo>
