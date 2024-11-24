@@ -1,6 +1,8 @@
 from odoo import models, fields, api
 from odoo.tools import frozendict
 from odoo.tools.float_utils import float_round
+from odoo.tools import float_is_zero
+
 
 class PA_extension(models.Model):
     _inherit = 'product.attribute'
@@ -8,7 +10,7 @@ class PA_extension(models.Model):
 
 class PAV_extension(models.Model):
     _inherit = 'product.attribute.value'
-    name_b = fields.Char(string="Name", required=True)
+    name_b = fields.Char(string="Name", default='new', required=True)
     width = fields.Float(string="Width", default=1)
     length = fields.Float(string="Length", default=1)
     roll = fields.Boolean(string="Carpet Roll", default=False)
@@ -122,7 +124,7 @@ class SalesInvoice_QF(models.Model):
             
             # If no product found by barcode, try to find by lot/serial number
             if not product:
-                lot = self.env['stock.production.lot'].search([('name', '=', self.barcode_lookup)], limit=1)
+                lot = self.env['stock.lot'].search([('name', '=', self.barcode_lookup)], limit=1)
                 if lot:
                     product = lot.product_id
                    # self.lot_id = lot.id  # Set the lot/serial number
@@ -451,7 +453,7 @@ class PO_SO_QF(models.Model):
     product_qty = fields.Float(string='Count')
     barcode_lookup = fields.Char(string="Barcode", help="Scan a product barcode to add it to the invoice lines.")
 
-    from odoo import models, fields, api
+######################################################################################################################################
 
 class PurchaseOrderLine(models.Model):
     _inherit = 'purchase.order.line'
@@ -502,68 +504,90 @@ class PurchaseOrderLine(models.Model):
             quantity=self.tq,
             price_subtotal=self.price_subtotal,
         )
+###################################################################################################################################################
 
+class StockMove_QF(models.Model):
+    _inherit = 'stock.move'
 
+    qf_value = fields.Float (string = "Quantity Factor", related="product_id.qf_value", store=True)
+    tq = fields.Float(compute='_compute_tq', store=True, string="TQ")
 
-    """
-    @api.depends('tax_ids', 'currency_id', 'partner_id', 'analytic_distribution', 'balance', 'partner_id', 'move_id.partner_id', 'price_unit', 'quantity','qf_value')
-    def _compute_all_tax(self):
+    @api.depends('quantity_done', 'qf_value')
+    def _compute_tq(self):
         for line in self:
-            sign = line.move_id.direction_sign
-            if line.display_type == 'tax':
-                line.compute_all_tax = {}
-                line.compute_all_tax_dirty = False
-                continue
-            if line.display_type == 'product' and line.move_id.is_invoice(True):
-                amount_currency = sign * line.price_unit * (1 - line.discount / 100) * line.qf_value
-                handle_price_include = True
-                quantity = line.quantity
-            else:
-                amount_currency = line.amount_currency
-                handle_price_include = False
-                quantity = 1
-            compute_all_currency = line.tax_ids.compute_all(
-                amount_currency,
-                currency=line.currency_id,
-                quantity=quantity,
-                product=line.product_id,
-                partner=line.move_id.partner_id or line.partner_id,
-                is_refund=line.is_refund,
-                handle_price_include=handle_price_include,
-                include_caba_tags=line.move_id.always_tax_exigible,
-                fixed_multiplicator=sign,
-            )
-            rate = line.amount_currency / line.balance if line.balance else 1
-            line.compute_all_tax_dirty = True
-            line.compute_all_tax = {
-                frozendict({
-                    'tax_repartition_line_id': tax['tax_repartition_line_id'],
-                    'group_tax_id': tax['group'] and tax['group'].id or False,
-                    'account_id': tax['account_id'] or line.account_id.id,
-                    'currency_id': line.currency_id.id,
-                    'analytic_distribution': ((tax['analytic'] or not tax['use_in_tax_closing']) and line.move_id.state == 'draft') and line.analytic_distribution,
-                    'tax_ids': [(6, 0, tax['tax_ids'])],
-                    'tax_tag_ids': [(6, 0, tax['tag_ids'])],
-                    'partner_id': line.move_id.partner_id.id or line.partner_id.id,
-                    'move_id': line.move_id.id,
-                    'display_type': line.display_type,
-                }): {
-                    'name': tax['name'] + (' ' + _('(Discount)') if line.display_type == 'epd' else ''),
-                    'balance': tax['amount'] / rate,
-                    'amount_currency': tax['amount'],
-                    'tax_base_amount': tax['base'] / rate * (-1 if line.tax_tag_invert else 1),
-                }
-                for tax in compute_all_currency['taxes']
-                if tax['amount']
-            }
-            if not line.tax_repartition_line_id:
-                line.compute_all_tax[frozendict({'id': line.id})] = {
-                    'tax_tag_ids': [(6, 0, compute_all_currency['base_tags'])],
-                }
+            line.tq = line.quantity_done * line.qf_value
 
-    def _convert_to_tax_base_line_dict(self):
-        res = super()._convert_to_tax_base_line_dict()
-        # Multiply price_unit by qf_value
-        res['price_unit'] *= self.qf_value
-        return res
-"""
+    def _get_in_svl_vals(self, forced_quantity):
+        svl_vals_list = []
+        for move in self:
+            move = move.with_company(move.company_id)
+            valued_move_lines = move._get_in_move_lines()
+            valued_quantity = 0
+            
+            # Calculate total quantity with qf_value consideration
+            for valued_move_line in valued_move_lines:
+                # Multiply qty_done by qf_value to adjust the quantity for the SVL
+                qf_value = valued_move_line.product_id.qf_value  # Assuming qf_value is a field in the product
+                qty_adjusted = valued_move_line.product_uom_id._compute_quantity(valued_move_line.qty_done, move.product_id.uom_id) * qf_value
+                valued_quantity += qty_adjusted
+            
+            # Determine the unit cost
+            unit_cost = move.product_id.standard_price
+            if move.product_id.cost_method != 'standard':
+                unit_cost = abs(move._get_price_unit())  # May be negative (i.e., decrease an out move).
+            
+            # Prepare the stock valuation layer values
+            svl_vals = move.product_id._prepare_in_svl_vals(forced_quantity or valued_quantity, unit_cost)
+            svl_vals.update(move._prepare_common_svl_vals())
+
+            if forced_quantity:
+                svl_vals['description'] = 'Correction of %s (modification of past move)' % (move.picking_id.name or move.name)
+            
+            svl_vals_list.append(svl_vals)
+        
+        return svl_vals_list
+
+    def _create_out_svl(self, forced_quantity=None):
+        svl_vals_list = []
+        for move in self:
+            move = move.with_company(move.company_id)
+            valued_move_lines = move._get_out_move_lines()
+            valued_quantity = 0
+            for valued_move_line in valued_move_lines:
+                # Multiply qty_done by qf_value for each line
+                line_quantity = valued_move_line.product_uom_id._compute_quantity(valued_move_line.qty_done, move.product_id.uom_id)
+                if hasattr(move.product_id, 'qf_value') and move.product_id.qf_value:
+                    line_quantity *= move.product_id.qf_value  # Multiply by qf_value
+
+                # Sum the adjusted quantities
+                valued_quantity += line_quantity
+
+            # If forced_quantity is provided, use it. Otherwise, use the computed valued_quantity.
+            quantity_to_value = forced_quantity or valued_quantity
+
+            if float_is_zero(quantity_to_value, precision_rounding=move.product_id.uom_id.rounding):
+                continue
+
+            # Prepare the SVL values with adjusted unit cost, incorporating qf_value
+            unit_cost = move.product_id.standard_price
+            if move.product_id.cost_method != 'standard':
+                unit_cost = abs(move._get_price_unit())  # May be negative (i.e. decrease an out move).
+            
+            # Adjust the unit cost if needed based on qf_value
+            if hasattr(move.product_id, 'qf_value') and move.product_id.qf_value:
+                unit_cost *= move.product_id.qf_value  # Multiply the unit cost by qf_value
+
+            svl_vals = move.product_id._prepare_out_svl_vals(quantity_to_value, move.company_id)
+            svl_vals.update(move._prepare_common_svl_vals())
+
+            if forced_quantity:
+                svl_vals['description'] = 'Correction of %s (modification of past move)' % (move.picking_id.name or move.name)
+
+            # Append the rounding adjustment to the description, if any
+            svl_vals['description'] += svl_vals.pop('rounding_adjustment', '')
+
+            # Add the adjusted SVL values to the list
+            svl_vals_list.append(svl_vals)
+
+        # Create the stock valuation layers from the collected values
+        return self.env['stock.valuation.layer'].sudo().create(svl_vals_list)

@@ -93,13 +93,10 @@
                             <thead>
 
                                 <tr>
-                                    <th name="th_description" class="text-start" style="width: 20%;">
-                                        <span>Description</span>
+                                    <th name="th_Product" class="text-start" style="width: 20%;">
+                                        <span>Product</span>
                                     </th>
-                                    <th name="th_quantity" class="text-end" style="width: 15%;">
-                                        <span>Count</span>
-                                    </th>
-                                    <th name="th_tq" class="text-end" style="width: 15%;">
+                                    <th name="th_tq" class="text-center" style="width: 15%;">
                                         <span>Quantity</span>
                                     </th>
                                     <th name="th_priceunit" t-attf-class="text-end {{ 'd-none d-md-table-cell' if report_type == 'html' else '' }}" style="width: 15%;">
@@ -111,7 +108,7 @@
                                     <t t-set="has_taxes" t-value="any(line.tax_ids for line in o.invoice_line_ids)"/>
                                     
                                     <th name="th_taxes" t-if="has_taxes" 
-                                        t-attf-class="text-end {{ 'd-none d-md-table-cell' if report_type == 'html' else '' }}" 
+                                        t-attf-class="text-center {{ 'd-none d-md-table-cell' if report_type == 'html' else '' }}" 
                                         style="width: 10%;">
                                         <span>Taxes</span>
                                     </th>
@@ -136,18 +133,16 @@
                                         <t t-if="line.display_type == 'product'" name="account_invoice_line_accountable">
                                             <td name="account_invoice_line_name" class="text-start" style="width: 20%;">
                                                 <span t-field="line.name" t-options="{'widget': 'text'}"/>
-                                            </td>
-
-                                            
-                                            <td t-attf-class="text-end {{ 'd-none d-md-table-cell' if report_type == 'html' else '' }}" style="width: 15%;">
-                                                <span class="text-nowrap" t-field="line.quantity"/>
-                                            </td>
-
-                                            <td class="text-end" style="width: 15%;">
-                                                <span class="text-nowrap" t-field="line.tq"/>
+                                            </td>                                          
+                                            <td t-attf-class="text-center {{ 'd-none d-md-table-cell' if report_type == 'html' else '' }}" style="width: 15%;">
+                                                <span class="text-nowrap" t-field="line.quantity" t-options="{'widget': 'float', 'precision': 1}"/>
+                                                <t t-if="line.qf_value > 1">
+                                                    <span> / </span>
+                                                    <span t-field="line.tq" t-options="{'widget': 'float', 'precision': 2}"/>
+                                                    <span> </span>
+                                                </t>
                                                 <span t-field="line.product_uom_id" groups="uom.group_uom"/>
                                             </td>
-
                                             <td t-attf-class="text-end {{ 'd-none d-md-table-cell' if report_type == 'html' else '' }}" style="width: 15%;">
                                                 <span class="text-nowrap" t-field="line.price_unit"/>
                                             </td>
@@ -155,7 +150,7 @@
                                                 <span class="text-nowrap" t-field="line.discount"/>
                                             </td>
                                             <t t-set="taxes" t-value="', '.join([(tax.description or tax.name) for tax in line.tax_ids])"/>
-                                            <td name="td_taxes" t-if="has_taxes" t-attf-class="text-end {{ 'd-none d-md-table-cell' if report_type == 'html' else '' }} {{ 'text-nowrap' if len(taxes) &lt; 10 else '' }}" style="width: 10%;">
+                                            <td name="td_taxes" t-if="has_taxes" t-attf-class="text-center {{ 'd-none d-md-table-cell' if report_type == 'html' else '' }} {{ 'text-nowrap' if len(taxes) &lt; 10 else '' }}" style="width: 10%;">
                                                 <span t-out="taxes" id="line_tax_ids">Tax 10%</span>
                                             </td>
                                             <td class="text-end o_price_total" style="width: 20%;">
@@ -176,9 +171,6 @@
                                             </td>
                                         </t>
                                     </tr>
-
-
-                    <!--..................................................................................................................................................................-->
 
                                     <t t-if="current_section and (line_last or lines[line_index+1].display_type == 'line_section')">
                                         <tr class="is-subtotal text-end">
@@ -286,7 +278,7 @@
             </t>
         </template>
 
-       
+<!--....................................................................................................................................................................................................-->       
 
         <record id="account_invoices_inherit" model="ir.actions.report">
             <field name="name">Invoices TQ</field>
@@ -303,18 +295,16 @@
  (4, ref('account.group_account_readonly'))]"/>
         </record>
 
+<!--....................................................................................................................................................................................................-->
         
         <template id="report_purchasequotation_document_inherit" inherit_id="purchase.report_purchasequotation_document">
-            
             <xpath expr="//h2[contains(text(), 'Request for Quotation')]" position="replace"/>
                 <!-- Insert custom title above vendor name and date -->
-
             <xpath expr="//div[@class='oe_structure']" position="before">
                 <div style="text-align: center; margin-top: 10px;">
                     <h2>Request for Quotation <span t-field="o.name"/></h2>
                 </div>
             </xpath>
-            
             <xpath expr="//div[@t-field='o.partner_id']" position="after">
                 <div>
                     <p><strong>Ordered On:</strong> <span t-field="o.date_approve" t-options="{'format': 'dd-MMM-yyyy'}"/></p>
@@ -330,7 +320,6 @@
                     </tr>
                 </thead>
             </xpath>
-
             <xpath expr="//tbody" position="replace">
                 <tbody>
                     <t t-foreach="o.order_line" t-as="order_line">
@@ -362,8 +351,92 @@
                     </t>
                 </tbody>
             </xpath>
-
         </template>
+<!--....................................................................................................................................................................................................-->
+        
+        <template id="report_purchaseorder_document_inherit" inherit_id="purchase.report_purchaseorder_document">
+            <xpath expr="//div[@id='informations']/div[@t-if=&quot;o.state in ['purchase','done'] and o.date_approve&quot;]" position="after">
+                <div t-if="o.date_planned" class="col-3 bm-2">
+                    <strong>Expected Delivery:</strong>
+                    <p t-field="o.date_planned" class="m-0" t-options="{'format': 'dd-MMM-yyyy'}" />
+                </div>
+            </xpath>
+            <xpath expr="//div[@id='informations']/div[@t-if=&quot;o.state in ['purchase','done'] and o.date_approve&quot;]/p" position="attributes">
+                <attribute name="t-options">{'format': 'dd-MMM-yy'}</attribute>
+            </xpath>
+            <xpath expr="//table//thead" position="replace">
+                <thead style="display: table-row-group">
+                    <tr>
+                        <th name="th_description" class="text-start"><strong>Product</strong></th>
+                        <th name="th_taxes" class="text-center"><strong>Taxes</strong></th>
+                        <th name="th_quantity" class="text-center"><strong>Qty</strong></th>
+                        <th name="th_price_unit" class="text-center"><strong>Unit Price</strong></th>
+                        <th name="th_amount" class="text-end"><strong>Amount</strong></th>
+                    </tr>
+                </thead>
+            </xpath>
 
+            <xpath expr="//tbody" position="replace">
+                <tbody>
+                    <t t-set="current_subtotal" t-value="0"/>
+                    <t t-foreach="o.order_line" t-as="line">
+                        <t t-set="current_subtotal" t-value="current_subtotal + line.price_subtotal" groups="account.group_show_line_subtotals_tax_excluded"/>
+                        <t t-set="current_subtotal" t-value="current_subtotal + line.price_total" groups="account.group_show_line_subtotals_tax_included"/>
+
+                        <tr t-att-class="'bg-200 fw-bold o_line_section' if line.display_type == 'line_section' else 'fst-italic o_line_note' if line.display_type == 'line_note' else ''">
+                            <t t-if="not line.display_type">
+                                <td id="product">
+                                    <span t-field="line.name"/>
+                                </td>
+                                <t t-set="taxes" t-value="', '.join([(tax.description or tax.name) for tax in line.taxes_id])"/>
+                                <td name="td_taxes" t-attf-class="text-center {{ 'text-nowrap' if len(taxes) &lt; 10 else '' }}">
+                                    <span t-out="taxes">Tax 15%</span>
+                                </td>
+                                <td class="text-center">
+                                    <span t-field="line.product_qty" t-options="{'widget': 'float', 'precision': 1}"/>
+                                    <span> / </span>
+                                    <t t-if="line.qf_value > 1">
+                                        <span t-field="line.tq" t-options="{'widget': 'float', 'precision': 2}"/>
+                                        <span> </span>
+                                    </t>
+                                    <span t-field="line.product_uom" groups="uom.group_uom"/>
+                                </td>
+                                <td class="text-center">
+                                    <span t-field="line.price_unit"/>
+                                </td>
+                                <td class="text-end">
+                                    <span t-field="line.price_subtotal"
+                                        t-options='{"widget": "monetary", "display_currency": o.currency_id}'/>
+                                </td>
+                            </t>
+                            <t t-if="line.display_type == 'line_section'">
+                                <td colspan="99" id="section">
+                                    <span t-field="line.name"/>
+                                </td>
+                                <t t-set="current_section" t-value="line"/>
+                                <t t-set="current_subtotal" t-value="0"/>
+                            </t>
+                            <t t-if="line.display_type == 'line_note'">
+                                <td colspan="99" id="note">
+                                    <span t-field="line.name"/>
+                                </td>
+                            </t>
+                        </tr>
+                        <t t-if="current_section and (line_last or o.order_line[line_index+1].display_type == 'line_section')">
+                            <tr class="is-subtotal text-end">
+                                <td colspan="99" id="subtotal">
+                                    <strong class="mr16">Subtotal</strong>
+                                    <span
+                                        t-esc="current_subtotal"
+                                        t-options='{"widget": "monetary", "display_currency": o.currency_id}'
+                                    />
+                                </td>
+                            </tr>
+                        </t>
+                    </t>
+                </tbody>
+            </xpath>
+        </template>
+<!--....................................................................................................................................................................................................-->
     </odoo> 
 

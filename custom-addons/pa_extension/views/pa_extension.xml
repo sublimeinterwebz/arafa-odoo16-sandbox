@@ -75,7 +75,13 @@
         action="attribute_action_qf"
         parent="sale.prod_config_main"
         sequence="10"/>
-
+    
+    <menuitem id="menu_quantifiable_attributes_2"
+        name="Quantifiable Attributes"
+        action="attribute_action_qf"
+        parent="stock.menu_product_in_config_stock"
+        sequence="3"/>
+        
     <record id="product.attribute_action" model="ir.actions.act_window">
         <field name="domain">[('quantifiable', '=', False)]</field>
     </record>
@@ -213,4 +219,22 @@
             </xpath>
         </field>
     </record>
+
+    <!-- Inherit and update the stock.picking.form view -->
+    <record id="stock_view_picking_form_inherit" model="ir.ui.view">
+        <field name="name">stock.picking.form</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_show_details']" position="attributes">
+                <!-- Remove the invisible condition to make the button always visible -->
+                <attribute name="attrs">{'invisible': ['|', ('display_assign_serial', '=', False), ('show_operations', '=', False)]}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='quantity_done']" position="after">
+                <field name="tq"/>
+            </xpath>
+        </field>
+    </record>
+
 </odoo>
+

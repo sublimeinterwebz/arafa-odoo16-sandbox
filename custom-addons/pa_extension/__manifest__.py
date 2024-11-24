@@ -5,7 +5,7 @@
     'summary':'Odoo 16 Customization',
     'version': '1.0',
     'summary': 'Adds a Quantifiable field to Product Attribute',
-    'depends': ['product', 'sale'],
+    'depends': ['product', 'sale', 'stock'],
     'data': ['views/pa_extension.xml', 'views/pa_ext_reports.xml' ],
     'installable': True,
     'application': False,
