@@ -123,14 +123,14 @@
             </xpath>
             <xpath expr="//button[@name='action_view_sales']//field[@name='sales_count']" position="after">
                 <t>/</t>
-                <field name="tq" attrs="{'invisible': [('is_quantifiable', '=', False)]}" widget="float" options="{'digits': [16, 1]}"/> 
+                <field name="tq_sales" attrs="{'invisible': [('is_quantifiable', '=', False)]}" widget="float" options="{'digits': [16, 1]}"/> 
             </xpath>
             <xpath expr="//button[@name='action_product_forecast_report']//field[@name='virtual_available']" position="attributes">
                 <attribute name="options">{'digits': [16, 1]}</attribute>
             </xpath>
             <xpath expr="//button[@name='action_product_forecast_report']//field[@name='virtual_available']" position="after">
                 <t>/</t>
-                <field name="tq" attrs="{'invisible': [('is_quantifiable', '=', False)]}" widget="float" options="{'digits': [16, 1]}"/> 
+                <field name="tq_forecast" attrs="{'invisible': [('is_quantifiable', '=', False)]}" widget="float" options="{'digits': [16, 1]}"/> 
             </xpath> 
         
            
@@ -226,10 +226,11 @@
         <field name="model">stock.picking</field>
         <field name="inherit_id" ref="stock.view_picking_form"/>
         <field name="arch" type="xml">
+        <!--
             <xpath expr="//button[@name='action_show_details']" position="attributes">
-                <!-- Remove the invisible condition to make the button always visible -->
                 <attribute name="attrs">{'invisible': ['|', ('display_assign_serial', '=', False), ('show_operations', '=', False)]}</attribute>
             </xpath>
+        -->
             <xpath expr="//field[@name='quantity_done']" position="after">
                 <field name="tq"/>
             </xpath>

@@ -1,5 +1,5 @@
 {
-    'name': 'Accounting Running Sum',
+    'name': 'Accounting Enhancements',
     'author':'Sherif Arafa',
     'website':'Under Construction',
     'summary':'Odoo 16 Customization',

@@ -71,6 +71,18 @@ class ProductQF(models.Model):
     unit_price = fields.Float(string='Unit Price', compute = '_compute_unit_price', store=True)
     is_quantifiable = fields.Boolean(string="Is Quantifiable", compute="_compute_is_quantifiable", store=True)
     tq = fields.Float(string='TQ', compute='_compute_q', store = True)
+    tq_sales = fields.Float(string='TQ Sales', compute='_compute_q_s', store = False)
+    tq_forecast = fields.Float(string='TQ Forecast', compute='_compute_q_f', store = False)
+    
+    @api.depends('qf_value', 'virtual_available')
+    def _compute_q_f(self):
+        for record in self:
+            record.tq_forecast = record.virtual_available * record.qf_value
+
+    @api.depends('qf_value', 'sales_count')
+    def _compute_q_s(self):
+        for record in self:
+            record.tq_sales = record.sales_count * record.qf_value
 
     @api.depends('qf_value', 'qty_available')
     def _compute_q(self):
