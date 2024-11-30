@@ -71,8 +71,6 @@ class StockMove(models.Model):
         
         return self.action_show_details()
 
-
-    @api.model
     def update_sequence_next_number(self, next_serial_count):
         """
         Update the number_next_actual of the stock.lot.serial sequence by adding next_serial_count.

@@ -34,8 +34,14 @@
                 <attribute name="widget">date</attribute>
                 <attribute name="options">{'datepicker': {'format': 'dd-MMM-yyyy'}}</attribute>
             </xpath>
+            <!--
+            <xpath expr="//field[@name='invoice_line_ids']/tree/field[@name='price_unit']" position="after">
+                <field name="supplier_price" readonly="1"/>
+            </xpath>
+            -->
         </field>
     </record>
+
 
     
 </odoo>
