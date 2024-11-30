@@ -1,4 +1,5 @@
 from odoo import models, fields, api
+from datetime import date
 
 class AccountMoveLine(models.Model):
     _inherit = 'account.move.line'
@@ -31,7 +32,7 @@ class AccountMoveLine(models.Model):
                 # Default to 0.0 if no product is set
                 line.supplier_price = 0.0
   
-    @api.depends('product_id', 'product_uom_id', 'move_id.partner_id')
+    @api.depends('product_id', 'product_uom_id')
     def _compute_price_unit(self):
         for line in self:
             if not line.product_id or line.display_type in ('line_section', 'line_note'):
@@ -51,7 +52,6 @@ class AccountMoveLine(models.Model):
                 product_uom=line.product_uom_id,
                 partner_id=line.move_id.partner_id  # Pass the partner_id here
             )
-
 
 class ProductProduct(models.Model):
     _inherit = "product.product"
@@ -107,8 +107,50 @@ class ProductProduct(models.Model):
 
         # Apply currency rate.
         if currency != product_currency:
+           
             product_price_unit = product_currency._convert(product_price_unit, currency, company, document_date, round=False)
-
         return product_price_unit
 
+class ProductSupplierInfo(models.Model):
+    _inherit = 'product.supplierinfo'
+    last_updated = fields.Date( string='Last Updated', default=lambda self: date.today() )
 
+
+class AccountMove(models.Model):
+    _inherit = 'account.move'
+
+    @api.model
+    def create_or_update_supplierinfo_on_posted_bill(self):
+        for move in self:
+            if move.move_type == 'in_invoice' and move.state == 'posted':
+                for line in move.invoice_line_ids:
+                    product = line.product_id
+                    partner = move.partner_id
+                    price_unit = line.price_unit
+
+                    if product and partner:
+                        # Check if a supplierinfo record already exists for this product and supplier
+                        existing_supplierinfo = self.env['product.supplierinfo'].search([
+                            ('product_tmpl_id', '=', product.product_tmpl_id.id),
+                            ('partner_id', '=', partner.id),  # Ensure 'partner.id' is an integer
+                        ], limit=1)
+
+                        if existing_supplierinfo:
+                            # Update the price if the record exists
+                            existing_supplierinfo.write({
+                                'price': price_unit,
+                                'last_updated': date.today()
+                            })
+                        else:
+                            # Create a new supplierinfo record if it doesn't exist
+                            self.env['product.supplierinfo'].create({
+                                'partner_id': partner.id,
+                                'product_tmpl_id': product.product_tmpl_id.id,
+                                'price': price_unit,
+                                'currency_id': move.currency_id.id,  # Use the bill's currency
+                            })
+
+    def action_post(self):
+        res = super(AccountMove, self).action_post()
+        self.create_or_update_supplierinfo_on_posted_bill()
+        return res
