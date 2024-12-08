@@ -5,8 +5,8 @@
     'summary':'Odoo 16 Customization',
     'version': '1.0',
     'summary': 'Adds running Sum field',
-    'depends': ['account'],
-    'data': ['views/acc_extension.xml' ],
+    'depends': ['account','purchase','pa_extension'],
+    'data': ['views/acc_extension.xml' ,  'security/purchase_order_line_grouped_security.xml' ],
     'installable': True,
     'application': False,
 }

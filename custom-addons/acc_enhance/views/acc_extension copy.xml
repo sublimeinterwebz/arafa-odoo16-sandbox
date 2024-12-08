@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <record id="view_account_move_line_tree_grouped_partner_inherit" model="ir.ui.view">
+        <field name="name">account.move.line.tree.grouped.partner.inherit</field>
+        <field name="model">account.move.line</field>
+        <field name="inherit_id" ref="account.view_move_line_tree_grouped_partner"/>
+        <field name="arch" type="xml">
+            <!--
+            <xpath expr="//field[@name='balance']" position="after">
+                <field name="run_sum"/>
+            </xpath>
+            -->
+            <xpath expr="//field[@name='account_id']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='balance']" position="attributes">
+                <attribute name="string">Net Value</attribute>
+            </xpath>
+            <!--
+            <xpath expr="//field[@name='run_sum']" position="attributes">
+                <attribute name="string">Balance</attribute>
+            </xpath>
+            -->
+        </field>
+    </record>
+
+    <record id="view_account_move_form_inherit" model="ir.ui.view">
+        <field name="name">account.move.form.inherit</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='invoice_date']" position="attributes">
+                <attribute name="widget">date</attribute>
+                <attribute name="options">{'datepicker': {'format': 'dd-MMM-yyyy'}}</attribute>
+            </xpath>
+            <!--
+            <xpath expr="//field[@name='invoice_line_ids']/tree/field[@name='price_unit']" position="after">
+                <field name="supplier_price" readonly="1"/>
+            </xpath>
+            -->
+        </field>
+    </record>
+
+    <record id="view_product_supplierinfo_tree_view_inherit" model="ir.ui.view">
+        <field name="name">product.supplierinfo.tree.inherit.last_updated</field>
+        <field name="model">product.supplierinfo</field>
+        <field name="inherit_id" ref="purchase.product_supplierinfo_tree_view2"/> <!-- Ensure this reference is correct -->
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='price']" position="after">
+                <field name="last_updated" string="Last Updated" readonly="1" optional="hide"/>
+            </xpath>
+            <xpath expr="//field[@name='currency_id']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_purchase_order_form_inherit" model="ir.ui.view">
+        <field name="name">purchase.order.form.inherit</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Pricing">
+                    <field name="grouped_order_lines" widget="one2many_list" mode="tree,kanban" options="{'group_by': ['product_templ_id']}" on_change="1" modifiers="{&quot;readonly&quot;: [[&quot;state&quot;, &quot;in&quot;, [&quot;done&quot;, &quot;cancel&quot;]]]}">
+                        <tree editable="bottom">
+                            <!--<field name="product_name" string="Product" />-->
+                            <field name="product_templ_id" string="Product" widget="many2one" options="{'no_create': True}"/> 
+                            <field name="tq" string="Quantity" />
+                            <field name="price_unit" string="Purchase Price" />
+                            <field name="sale_price" string="Selling Price" />
+                        </tree>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+     <record id="action_product_template" model="ir.actions.act_window">
+        <field name="name">Products</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">form,tree</field>
+        <field name="view_id" ref="product.product_template_only_form_view"/>
+        <field name="target">current</field>
+        <field name="context">{}</field>
+    </record>
+    
+</odoo>
+

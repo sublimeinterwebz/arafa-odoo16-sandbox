@@ -1,5 +1,9 @@
 from odoo import models, fields, api
 from datetime import date
+from collections import defaultdict
+import logging
+
+_logger = logging.getLogger(__name__)
 
 class AccountMoveLine(models.Model):
     _inherit = 'account.move.line'
@@ -154,3 +158,134 @@ class AccountMove(models.Model):
         res = super(AccountMove, self).action_post()
         self.create_or_update_supplierinfo_on_posted_bill()
         return res
+
+
+
+class PurchaseOrderLine(models.Model):
+    _inherit = 'purchase.order.line'
+
+    #sale_price = fields.Float(string='Selling Price', related='product_id.list_price', readonly=True)
+    #product_name = fields.Char(string='Product Name', related='product_id.name', store=True, readonly=True)
+    product_template_id = fields.Many2one(
+        comodel_name='product.template',  
+        string='Product ID',
+        related='product_id.product_tmpl_id', 
+        store=True,
+        readonly=True
+    )
+
+class PurchaseOrderLineGrouped(models.Model):
+    _name = 'purchase.order.line.grouped'
+    _description = 'Grouped Purchase Order Lines'
+
+    purchase_order_id = fields.Many2one('purchase.order', string='Purchase Order', required=True, ondelete='cascade')
+    product_template_id = fields.Many2one(
+        comodel_name='product.template',
+        string='Product Template',
+        required=True,
+        readonly=True
+    )
+    product_id = fields.Many2one(
+        'product.product',
+        string='Product',
+        required=True
+    )
+    bprice = fields.Float(string='Purchase Price')
+    total_quantity = fields.Float(string='Total Quantity', readonly=True)
+    sale_price = fields.Float(string='Selling Price', related='product_template_id.list_price', readonly=True)
+
+    api.onchange('bprice')
+    def _onchange_bprice(self):
+        """Update the price_unit of related purchase.order.line records when bprice changes."""
+        if not self.product_id or not self.purchase_order_id:
+            return  # Ensure both fields are present
+
+        # Fetch related purchase order lines based on product template
+        related_lines = self.env['purchase.order.line'].search([
+            ('order_id', '=', self.purchase_order_id.id),
+            ('product_id.product_tmpl_id', '=', self.product_id.product_tmpl_id.id),  # Match by product template
+        ])
+
+        # Log for debugging
+        _logger.info(f"Related lines found for {self.product_id.name}: {related_lines.ids}")
+
+        if related_lines:
+            for line in related_lines:
+                line.price_unit = self.bprice
+                _logger.info(f"Updated price_unit for line {line.id} to {self.bprice}")
+        else:
+            _logger.warning(f"No related lines found for product template {self.product_id.product_tmpl_id.id}")
+
+        for line in related_lines:
+            line.price_unit = self.bprice
+            _logger.info(f"Updated price_unit for line {line.id} to {self.bprice}")
+
+
+class PurchaseOrder(models.Model):
+    _inherit = 'purchase.order'
+
+    grouped_line_ids = fields.One2many(
+        'purchase.order.line.grouped',
+        'purchase_order_id',
+        string='Grouped Lines',
+        readonly=False
+    )
+
+    def action_group_lines(self):
+        """Groups purchase order lines by product template for the current purchase order."""
+        for order in self:
+            # Clear existing grouped lines for the current order
+            order.grouped_line_ids.unlink()
+
+            # Use a dictionary to group by product_template_id
+            grouped_data = {}
+            for line in order.order_line:
+                product_template_id = line.product_id.product_tmpl_id.id
+                if product_template_id not in grouped_data:
+                    grouped_data[product_template_id] = {
+                        'total_quantity': 0.0,
+                        'total_price': 0.0,
+                    }
+                grouped_data[product_template_id]['total_quantity'] += line.tq
+                grouped_data[product_template_id]['total_price'] += line.price_unit * line.tq
+
+            # Create grouped lines for the current order
+            for product_template_id, data in grouped_data.items():
+                self.env['purchase.order.line.grouped'].create({
+                    'purchase_order_id': order.id,
+                    'product_template_id': product_template_id,
+                    'bprice': data['total_price'] / data['total_quantity'] if data['total_quantity'] else 0.0,
+                    'total_quantity': data['total_quantity'],
+                })
+                
+
+    def button_confirm(self):
+        """Confirm the order and trigger grouping of lines."""
+        # Call the original confirm method
+        res = super(PurchaseOrder, self).button_confirm()
+
+        # Trigger the grouping of lines after confirmation
+        self.action_group_lines()
+
+        return res
+
+"""    
+
+class PurchaseOrder(models.Model):
+    _inherit = 'purchase.order'
+
+    grouped_order_lines = fields.One2many(
+        comodel_name='purchase.order.line',
+        inverse_name='order_id',
+        string='Grouped Order Lines',
+        compute='_compute_grouped_order_lines',
+        store=False
+    )
+
+    @api.depends('order_line')
+    def _compute_grouped_order_lines(self):
+        for order in self:
+            order.grouped_order_lines = order.order_line
+
+"""
+ 
