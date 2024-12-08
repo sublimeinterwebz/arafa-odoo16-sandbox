@@ -269,23 +269,4 @@ class PurchaseOrder(models.Model):
 
         return res
 
-"""    
 
-class PurchaseOrder(models.Model):
-    _inherit = 'purchase.order'
-
-    grouped_order_lines = fields.One2many(
-        comodel_name='purchase.order.line',
-        inverse_name='order_id',
-        string='Grouped Order Lines',
-        compute='_compute_grouped_order_lines',
-        store=False
-    )
-
-    @api.depends('order_line')
-    def _compute_grouped_order_lines(self):
-        for order in self:
-            order.grouped_order_lines = order.order_line
-
-"""
- 
