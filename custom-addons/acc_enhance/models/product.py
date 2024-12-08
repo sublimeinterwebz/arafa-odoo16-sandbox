@@ -203,7 +203,7 @@ class PurchaseOrderLineGrouped(models.Model):
         # Fetch related purchase order lines based on product template
         related_lines = self.env['purchase.order.line'].search([
             ('order_id', '=', self.purchase_order_id.id),
-            ('product_id.product_tmpl_id', '=', self.product_id.product_tmpl_id.id),  # Match by product template
+            ('product_template_id', '=', self.product_template_id.id),  # Match by product template
         ])
 
         # Log for debugging
