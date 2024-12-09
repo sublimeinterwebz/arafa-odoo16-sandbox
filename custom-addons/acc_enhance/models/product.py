@@ -1,7 +1,8 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 from datetime import date
 from collections import defaultdict
 import logging
+from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
 
@@ -183,6 +184,7 @@ class PurchaseOrderLineGrouped(models.Model):
         comodel_name='product.template',
         string='Product Template',
         required=True,
+        store=True,
         readonly=True
     )
     product_id = fields.Many2one(
@@ -190,37 +192,28 @@ class PurchaseOrderLineGrouped(models.Model):
         string='Product',
         required=True
     )
-    bprice = fields.Float(string='Purchase Price')
+    bprice = fields.Float(string='Purchase Price', required=True, readonly=False)
     total_quantity = fields.Float(string='Total Quantity', readonly=True)
     sale_price = fields.Float(string='Selling Price', related='product_template_id.list_price', readonly=True)
+    profit_percentage = fields.Char(
+        string="Profit %", 
+        compute='_compute_profit_percentage', 
+        store=False, 
+        readonly=True
+    )
 
-    api.onchange('bprice')
-    def _onchange_bprice(self):
-        """Update the price_unit of related purchase.order.line records when bprice changes."""
-        if not self.product_id or not self.purchase_order_id:
-            return  # Ensure both fields are present
+    @api.depends('bprice', 'sale_price')
+    def _compute_profit_percentage(self):
+        """Compute the profit percentage and format it as a percentage string."""
+        for record in self:
+            if record.sale_price:  # Avoid division by zero
+                profit = (record.sale_price - record.bprice) / record.sale_price
+                record.profit_percentage = f"{profit:.2%}"  # Format as percentage with two decimals
+            else:
+                record.profit_percentage = "N/A"  # If sale_price is 0 or missing, show 'N/A'
 
-        # Fetch related purchase order lines based on product template
-        related_lines = self.env['purchase.order.line'].search([
-            ('order_id', '=', self.purchase_order_id.id),
-            ('product_template_id', '=', self.product_template_id.id),  # Match by product template
-        ])
-
-        # Log for debugging
-        _logger.info(f"Related lines found for {self.product_id.name}: {related_lines.ids}")
-
-        if related_lines:
-            for line in related_lines:
-                line.price_unit = self.bprice
-                _logger.info(f"Updated price_unit for line {line.id} to {self.bprice}")
-        else:
-            _logger.warning(f"No related lines found for product template {self.product_id.product_tmpl_id.id}")
-
-        for line in related_lines:
-            line.price_unit = self.bprice
-            _logger.info(f"Updated price_unit for line {line.id} to {self.bprice}")
-
-
+  
+    
 class PurchaseOrder(models.Model):
     _inherit = 'purchase.order'
 
@@ -268,5 +261,34 @@ class PurchaseOrder(models.Model):
         self.action_group_lines()
 
         return res
+    
 
+    def update_purchase_order_lines(self):
+        """Update the price_unit of related purchase.order.line records for each grouped line."""
+        for po in self:
+            for grouped_line in po.grouped_line_ids:
+                product_template_id = grouped_line.product_template_id.id if grouped_line.product_template_id else False
+                
+                if not product_template_id:
+                    raise UserError(f"Product Template is missing for grouped line ID {grouped_line.id}.")
 
+                related_lines = self.env['purchase.order.line'].search([
+                    ('order_id', '=', po.id),
+                    ('product_template_id', '=', product_template_id),
+                ])
+
+                if not related_lines:
+                    raise UserError(f"No lines found for product template {grouped_line.product_template_id.name}.")
+
+                for line in related_lines:
+                    line.price_unit = grouped_line.bprice
+
+    
+    def action_view_picking(self):
+        # Call your custom method
+        #res = super(PurchaseOrder, self).button_confirm()
+        res = super(PurchaseOrder, self).action_view_picking()
+    
+        self.update_purchase_order_lines()
+
+        return res # Call the original method

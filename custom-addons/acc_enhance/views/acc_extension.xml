@@ -62,15 +62,37 @@
         <field name="model">purchase.order</field>
         <field name="inherit_id" ref="purchase.purchase_order_form" />
         <field name="arch" type="xml">
+<!--
+            <xpath expr="//field[@name='order_line']/tree/field[@name='barcode_lookup']" position="after">
+                <field name="order_id">
+                    <attribute name="optional">hide</attribute>
+                </field>
+                
+                <field name="product_template_id">
+                    <attribute name="optional">hide</attribute>
+                </field>
+            </xpath>
+
+            <xpath expr="//header" position="inside">
+                <button name="update_purchase_order_lines"
+                    type="object"
+                    string="Update Lines"
+                    class="oe_highlight"/>
+            </xpath>
+-->
             <xpath expr="//notebook" position="inside">
                 <page string="Pricing">
                     <field name="grouped_line_ids" widget="one2many_list" mode="tree,kanban"  on_change="1" modifiers="{&quot;readonly&quot;: [[&quot;state&quot;, &quot;in&quot;, [&quot;done&quot;, &quot;cancel&quot;]]]}">
-                        <tree editable="bottom">
+                        <tree editable="false">
                             <!--<field name="product_name" string="Product" />-->
                             <field name="product_template_id" string="Product" widget="many2one"  options="{'no_create': True}"/> 
                             <field name="total_quantity" string="Quantity" />
                             <field name="bprice" string="Purchase Price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                            <field name="profit_percentage">
+                                <attribute name="class">text-center</attribute>
+                            </field>
                             <field name="sale_price" string="Selling Price" />
+                        <!--    <field name="purchase_order_id"/> -->
                         </tree>
                     </field>
                 </page>
