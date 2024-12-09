@@ -251,17 +251,21 @@ class PurchaseOrder(models.Model):
                     'total_quantity': data['total_quantity'],
                 })
                 
+    @api.model
+    def create(self, vals):
+        # Create the purchase order record
+        order = super(PurchaseOrder, self).create(vals)
+        # Call the method to group lines
+        order.action_group_lines()
+        return order
 
-    def button_confirm(self):
-        """Confirm the order and trigger grouping of lines."""
-        # Call the original confirm method
-        res = super(PurchaseOrder, self).button_confirm()
-
-        # Trigger the grouping of lines after confirmation
+    def write(self, vals):
+        # Call the original write method
+        result = super(PurchaseOrder, self).write(vals)
+        # Call the method to group lines after updating the record
         self.action_group_lines()
+        return result
 
-        return res
-    
 
     def update_purchase_order_lines(self):
         """Update the price_unit of related purchase.order.line records for each grouped line."""
@@ -283,12 +287,13 @@ class PurchaseOrder(models.Model):
                 for line in related_lines:
                     line.price_unit = grouped_line.bprice
 
-    
-    def action_view_picking(self):
-        # Call your custom method
-        #res = super(PurchaseOrder, self).button_confirm()
-        res = super(PurchaseOrder, self).action_view_picking()
-    
+    def button_confirm(self):
+        """Confirm the order and trigger grouping of lines."""
+        # Call the original confirm method
+        res = super(PurchaseOrder, self).button_confirm()
+
+        # Trigger the grouping of lines after confirmation
         self.update_purchase_order_lines()
 
-        return res # Call the original method
+        return res
+    
