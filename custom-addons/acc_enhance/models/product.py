@@ -211,8 +211,6 @@ class PurchaseOrderLineGrouped(models.Model):
                 record.profit_percentage = f"{profit:.2%}"  # Format as percentage with two decimals
             else:
                 record.profit_percentage = "N/A"  # If sale_price is 0 or missing, show 'N/A'
-
-  
     
 class PurchaseOrder(models.Model):
     _inherit = 'purchase.order'
@@ -223,6 +221,27 @@ class PurchaseOrder(models.Model):
         string='Grouped Lines',
         readonly=False
     )
+    state = fields.Selection([
+        ('draft', 'RFQ'),
+        ('sent', 'RFQ Sent'),
+        ('review', 'Pricing Review'),  
+        ('to approve', 'To Approve'),
+        ('purchase', 'Purchase Order'),
+        ('done', 'Locked'),
+        ('cancel', 'Cancelled')
+    ], string='Status', readonly=True, index=True, copy=False, default='draft', tracking=True)
+
+    total_value = fields.Float(
+        string="Untaxed Total",
+        compute="_compute_total_value",
+        store=False,
+    )
+
+    @api.depends('grouped_line_ids.bprice', 'grouped_line_ids.total_quantity')
+    def _compute_total_value(self):
+        for order in self:
+            order.total_value = sum(line.bprice * line.total_quantity for line in order.grouped_line_ids)
+
 
     def action_group_lines(self):
         """Groups purchase order lines by product template for the current purchase order."""
@@ -255,15 +274,21 @@ class PurchaseOrder(models.Model):
     def create(self, vals):
         # Create the purchase order record
         order = super(PurchaseOrder, self).create(vals)
-        # Call the method to group lines
-        order.action_group_lines()
+        
+        # Call the method to group lines only if the state is 'draft'
+        if order.state == 'draft':
+            order.action_group_lines()
+        
         return order
 
     def write(self, vals):
         # Call the original write method
         result = super(PurchaseOrder, self).write(vals)
-        # Call the method to group lines after updating the record
-        self.action_group_lines()
+
+        # Check if the state is 'draft' either in vals or current state
+        if ('state' in vals and vals['state'] == 'draft') or (self.state == 'draft'):
+            self.action_group_lines()
+
         return result
 
 
@@ -288,12 +313,37 @@ class PurchaseOrder(models.Model):
                     line.price_unit = grouped_line.bprice
 
     def button_confirm(self):
-        """Confirm the order and trigger grouping of lines."""
-        # Call the original confirm method
-        res = super(PurchaseOrder, self).button_confirm()
+        for order in self:
+            # Check if the order state is 'draft', 'sent', or 'review'
+            if order.state not in ['draft', 'sent', 'review']:
+                continue
+            
+            # Validate analytic distribution for order lines
+            order.order_line._validate_analytic_distribution()
+            
+            # Update purchase order lines
+            order.update_purchase_order_lines()  # Call the new method here
+            
+            # Add supplier to the product
+            order._add_supplier_to_product()
+            
+            # Deal with double validation process
+            if order._approval_allowed():
+                order.button_approve()
+            else:
+                order.write({'state': 'to approve'})
+            
+            # Subscribe the partner to the message
+            if order.partner_id not in order.message_partner_ids:
+                order.message_subscribe([order.partner_id.id])
+        
+        return True
 
-        # Trigger the grouping of lines after confirmation
-        self.update_purchase_order_lines()
-
-        return res
     
+    def action_set_to_review(self):
+        for record in self:
+            # Update the 'review' field to True and set the 'state' to 'review'
+            record.write({
+                'state': 'review',
+            })
+

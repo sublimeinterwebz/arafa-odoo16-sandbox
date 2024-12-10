@@ -62,29 +62,28 @@
         <field name="model">purchase.order</field>
         <field name="inherit_id" ref="purchase.purchase_order_form" />
         <field name="arch" type="xml">
-<!--
-            <xpath expr="//field[@name='order_line']/tree/field[@name='barcode_lookup']" position="after">
-                <field name="order_id">
-                    <attribute name="optional">hide</attribute>
-                </field>
-                
-                <field name="product_template_id">
-                    <attribute name="optional">hide</attribute>
-                </field>
+
+            <xpath expr="//button[@name='button_cancel']" position="attributes">
+                <attribute name="states">draft,to approve,sent,purchase,review</attribute>
             </xpath>
 
-            <xpath expr="//header" position="inside">
-                <button name="update_purchase_order_lines"
-                    type="object"
-                    string="Update Lines"
-                    class="oe_highlight"/>
+            <xpath expr="//button[@name='button_confirm'][@states='sent']" position="replace">
+                <button name="button_confirm" type="object" states="review" string="Confirm Order" class="oe_highlight" data-hotkey="v"/>
             </xpath>
--->
+            <xpath expr="//button[@name='button_confirm'][@states='draft']" position="replace">
+                <button/>
+            </xpath>
+            <xpath expr="//header" position="inside">
+                <button name="action_set_to_review"
+                    type="object"
+                    string="Sumbit to Pricing"
+                    class="oe_highlight"
+                    modifiers='{"invisible": [[ "state", "not in", ["draft"] ]]}'/>
+            </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Pricing">
                     <field name="grouped_line_ids" widget="one2many_list" mode="tree,kanban"  on_change="1" modifiers="{&quot;readonly&quot;: [[&quot;state&quot;, &quot;in&quot;, [&quot;done&quot;, &quot;cancel&quot;]]]}">
                         <tree editable="false">
-                            <!--<field name="product_name" string="Product" />-->
                             <field name="product_template_id" string="Product" widget="many2one"  options="{'no_create': True}"/> 
                             <field name="total_quantity" string="Quantity" />
                             <field name="bprice" string="Purchase Price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
@@ -92,9 +91,18 @@
                                 <attribute name="class">text-center</attribute>
                             </field>
                             <field name="sale_price" string="Selling Price" />
-                        <!--    <field name="purchase_order_id"/> -->
                         </tree>
                     </field>
+                    <div style="position: relative; min-height: 50px;">
+                        <!-- Container for label and field -->
+                        <div style="position: absolute; bottom: 10px; right: 10px; font-weight: bold;">
+                            <label for="total_value" style="margin-right: 5px;">Total Value:</label>
+                            <field name="total_value" 
+                                widget="monetary" 
+                                options="{'currency_field': 'currency_id'}"
+                                style="display: inline;"/>
+                        </div>
+                    </div>
                 </page>
             </xpath>
         </field>
