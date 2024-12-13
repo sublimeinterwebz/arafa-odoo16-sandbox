@@ -5,6 +5,7 @@ from odoo.exceptions import UserError  # Import UserError at the beginning of yo
 class StockMove(models.Model):
     _inherit = 'stock.move'
 
+
     @api.model
     def create(self, vals):
         record = super(StockMove, self).create(vals)
@@ -20,29 +21,31 @@ class StockMove(models.Model):
         return result
 
     def _remove_duplicates(self):
-        
-    #    Removes duplicate stock move lines based on the 'lot_name' field.
-    #    Skips products that are not tracked (tracking='none').
+        """Removes duplicate stock move lines based on the 'lot_name' field.
+        Only processes incoming transfers (picking_type_id.code == 'incoming').
+        Skips products that are not tracked (tracking='none')."""
         
         for move in self:
-            # Only process stock moves with tracked products
-            move_lines = move.move_line_ids.filtered(lambda ml: ml.product_id.tracking != 'none')
-            seen = set()
-            duplicates = self.env['stock.move.line']
-            empty_lot_lines = self.env['stock.move.line']
+            # Only process stock moves that are incoming transfers
+            if move.picking_type_id.code == 'incoming':
+                move_lines = move.move_line_ids.filtered(lambda ml: ml.product_id.tracking != 'none')
+                seen = set()
+                duplicates = self.env['stock.move.line']
+                empty_lot_lines = self.env['stock.move.line']
 
-            for line in move_lines:
-                if not line.lot_name:
-                    # Collect lines with empty lot_name for tracked products
-                    empty_lot_lines |= line
-                elif line.lot_name in seen:
-                    # Collect duplicate lines based on lot_name
-                    duplicates |= line
-                else:
-                    seen.add(line.lot_name)
+                for line in move_lines:
+                    if not line.lot_name:
+                        # Collect lines with empty lot_name for tracked products
+                        empty_lot_lines |= line
+                    elif line.lot_name in seen:
+                        # Collect duplicate lines based on lot_name
+                        duplicates |= line
+                    else:
+                        seen.add(line.lot_name)
 
-            # Unlink only duplicates and empty lot_name lines for tracked products
-            (duplicates + empty_lot_lines).unlink()
+                # Unlink only duplicates and empty lot_name lines for tracked products
+                (duplicates + empty_lot_lines).unlink()
+
 
     def action_assign_serial_show_details(self):
     #Populate `next_serial` with the next serial number from the sequence `stock.lot.serial`, 
