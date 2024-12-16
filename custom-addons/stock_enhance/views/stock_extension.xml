@@ -27,15 +27,13 @@
                 <field name="qty_done" on_change="1" modifiers="{&quot;readonly&quot;: [&quot;|&quot;, &quot;&amp;&quot;, [&quot;state&quot;, &quot;=&quot;, &quot;done&quot;], [&quot;is_locked&quot;, &quot;=&quot;, true], &quot;&amp;&quot;, [&quot;package_level_id&quot;, &quot;!=&quot;, false], [&quot;parent.picking_type_entire_packs&quot;, &quot;=&quot;, true]]}"/>
                 <field name="product_uom_id" invisible="1" options="{'no_open': True, 'no_create': True}" string="Unit of Measure" on_change="1" modifiers="{&quot;readonly&quot;: [&quot;|&quot;, &quot;|&quot;, [&quot;reserved_uom_qty&quot;, &quot;!=&quot;, 0.0], &quot;&amp;&quot;, [&quot;package_level_id&quot;, &quot;!=&quot;, false], [&quot;parent.picking_type_entire_packs&quot;, &quot;=&quot;, true], &quot;&amp;&quot;, [&quot;state&quot;, &quot;=&quot;, &quot;done&quot;], [&quot;id&quot;, &quot;!=&quot;, false]], &quot;required&quot;: true}" can_create="true" can_write="true"/>
                 </tree></field>
-                <!--
-                    <xpath expr="//footer//button[@special='save']" position="replace">
-                        <button string="Confirm !"
-                            special="save"
-                            data-hotkey="v"
-                            class="oe_highlight"
-                            context="{'confirm_remove_duplicates': True}"/>
+                    <xpath expr="//footer/button[@special='save']" position="replace">
+                        <button string="Save"
+                                type="object"
+                                name="confirm_and_remove_duplicates"
+                                class="oe_highlight"
+                                data-hotkey="v" />
                     </xpath>
-                -->
             </field>
         </record>
     

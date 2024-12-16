@@ -1,8 +1,8 @@
-from odoo.tools.float_utils import float_compare
+from odoo.tools.float_utils import float_compare, float_is_zero, float_round
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
 from odoo.osv import expression
-
+from odoo.exceptions import UserError
 
 class StockMoveLine(models.Model):
     _inherit = 'stock.move.line'
@@ -43,8 +43,6 @@ class StockMoveLine(models.Model):
                     message = _('You can only process 1.0 %s of products with unique serial number.', self.product_id.uom_id.name)
                     res['warning'] = {'title': _('Warning'), 'message': message}
         return res
-
-
 
 
 class StockQuant(models.Model):
@@ -112,3 +110,108 @@ class StockQuant(models.Model):
                     _('The serial number has already been assigned: \n Product: %s, Serial Number: %s') 
                     % (product.display_name, lot.name)
                 )
+            
+class OrderedSet:
+        
+    def __init__(self):
+        self._data = []
+        self._set = set()
+
+    def add(self, item):
+        if item not in self._set:
+            self._data.append(item)
+            self._set.add(item)
+
+    def __contains__(self, item):
+        return item in self._set
+
+    def __iter__(self):
+        return iter(self._data)
+
+    def __len__(self):
+        return len(self._data)
+    
+class StockMove(models.Model):
+    _inherit = 'stock.move'
+
+    roll = fields.Boolean(
+        string='Roll',
+        compute='_compute_roll_val',
+        store=True
+    )
+
+    @api.depends('product_id')
+    def _compute_roll_val(self):
+        for line in self:
+            roll_value = False
+            if line.product_id:
+                # Fetch the attribute values of the product variant
+                attribute_values = line.product_id.product_template_attribute_value_ids
+                if attribute_values:
+                    # Check if any of the attribute values correspond to the 'roll' field
+                    roll_value = any(attr_value.product_attribute_value_id.roll for attr_value in attribute_values if attr_value.product_attribute_value_id)
+                # If no attribute values, roll remains False
+            # If no product_id, roll remains False
+            line.roll = roll_value
+
+    def _update_reserved_quantity(self, need, available_quantity, location_id, lot_id=None, package_id=None, owner_id=None, strict=True):
+        """ Create or update move lines.
+        """
+        self.ensure_one()
+
+        if not lot_id:
+            lot_id = self.env['stock.lot']
+        if not package_id:
+            package_id = self.env['stock.quant.package']
+        if not owner_id:
+            owner_id = self.env['res.partner']
+
+        # Do full packaging reservation when it's needed
+        if self.product_packaging_id and self.product_id.product_tmpl_id.categ_id.packaging_reserve_method == "full":
+            available_quantity = self.product_packaging_id._check_qty(available_quantity, self.product_id.uom_id, "DOWN")
+
+        taken_quantity = min(available_quantity, need)
+
+        # Adjust for UoM compatibility
+        if not strict and self.product_id.uom_id != self.product_uom:
+            taken_quantity_move_uom = self.product_id.uom_id._compute_quantity(taken_quantity, self.product_uom, rounding_method='DOWN')
+            taken_quantity = self.product_uom._compute_quantity(taken_quantity_move_uom, self.product_id.uom_id, rounding_method='HALF-UP')
+
+        quants = []
+        rounding = self.env['decimal.precision'].precision_get('Product Unit of Measure')
+
+        # Handle serial tracking with `roll` condition
+        if self.product_id.tracking == 'serial' and not self.roll:
+            if float_compare(taken_quantity, int(taken_quantity), precision_digits=rounding) != 0:
+                taken_quantity = 0
+
+        self.env.flush_all()
+        try:
+            with self.env.cr.savepoint():
+                if not float_is_zero(taken_quantity, precision_rounding=self.product_id.uom_id.rounding):
+                    quants = self.env['stock.quant']._update_reserved_quantity(
+                        self.product_id, location_id, taken_quantity, lot_id=lot_id,
+                        package_id=package_id, owner_id=owner_id, strict=strict
+                    )
+        except UserError:
+            taken_quantity = 0
+
+        # Find a candidate move line to update or create a new one.
+        serial_move_line_vals = []
+        for reserved_quant, quantity in quants:
+            to_update = next((line for line in self.move_line_ids if line._reservation_is_updatable(quantity, reserved_quant)), False)
+            if to_update:
+                uom_quantity = self.product_id.uom_id._compute_quantity(quantity, to_update.product_uom_id, rounding_method='HALF-UP')
+                uom_quantity = float_round(uom_quantity, precision_digits=rounding)
+                uom_quantity_back_to_product_uom = to_update.product_uom_id._compute_quantity(uom_quantity, self.product_id.uom_id, rounding_method='HALF-UP')
+            if to_update and float_compare(quantity, uom_quantity_back_to_product_uom, precision_digits=rounding) == 0:
+                to_update.with_context(bypass_reservation_update=True).reserved_uom_qty += uom_quantity
+            else:
+                if self.product_id.tracking == 'serial' and not self.roll:
+                    # Move lines with serial-tracked product_id cannot be to-update candidates. Delay the creation to speed up candidates search + create.
+                    serial_move_line_vals.extend([self._prepare_move_line_vals(quantity=1, reserved_quant=reserved_quant) for i in range(int(quantity))])
+                else:
+                    # Treat roll=True serial-tracked products as lot-tracked
+                    self.env['stock.move.line'].create(self._prepare_move_line_vals(quantity=quantity, reserved_quant=reserved_quant))
+        self.env['stock.move.line'].create(serial_move_line_vals)
+        return taken_quantity

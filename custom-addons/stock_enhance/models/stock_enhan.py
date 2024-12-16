@@ -6,20 +6,6 @@ class StockMove(models.Model):
     _inherit = 'stock.move'
 
 
-    @api.model
-    def create(self, vals):
-        record = super(StockMove, self).create(vals)
-        # Ensure only relevant move lines are cleaned up
-        record._remove_duplicates()
-        return record
-
-    def write(self, vals):
-        # Call the original write method to update the record
-        result = super(StockMove, self).write(vals)
-        # Remove duplicates after updating the record
-        self._remove_duplicates()
-        return result
-
     def _remove_duplicates(self):
         """Removes duplicate stock move lines based on the 'lot_name' field.
         Only processes incoming transfers (picking_type_id.code == 'incoming').
@@ -45,6 +31,15 @@ class StockMove(models.Model):
 
                 # Unlink only duplicates and empty lot_name lines for tracked products
                 (duplicates + empty_lot_lines).unlink()
+
+    def confirm_and_remove_duplicates(self):
+        """Remove duplicates and confirm the stock move."""
+        for move in self:
+            # Call the _remove_duplicates method
+            move._remove_duplicates()
+
+        # Call the default confirmation method
+        return self._action_confirm()
 
 
     def action_assign_serial_show_details(self):
@@ -90,3 +85,19 @@ class StockMove(models.Model):
         sequence.sudo().write({'number_next_actual': new_next_actual})
 
         return True
+
+"""
+    @api.model
+    def create(self, vals):
+        record = super(StockMove, self).create(vals)
+        # Ensure only relevant move lines are cleaned up
+        record._remove_duplicates()
+        return record
+
+    def write(self, vals):
+        # Call the original write method to update the record
+        result = super(StockMove, self).write(vals)
+        # Remove duplicates after updating the record
+        self._remove_duplicates()
+        return result
+"""
