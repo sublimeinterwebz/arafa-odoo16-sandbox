@@ -3,6 +3,8 @@ from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
 from odoo.osv import expression
 from odoo.exceptions import UserError
+from odoo.tools import OrderedSet
+
 
 class StockMoveLine(models.Model):
     _inherit = 'stock.move.line'
@@ -44,11 +46,13 @@ class StockMoveLine(models.Model):
                     res['warning'] = {'title': _('Warning'), 'message': message}
         return res
 
+   
+    from odoo import models, fields, api
 
 class StockQuant(models.Model):
     _inherit = 'stock.quant'
 
-    roll = fields.Boolean(
+    roll_value = fields.Boolean(
         string='Roll',
         compute='_compute_roll_value',
         store=True
@@ -57,18 +61,21 @@ class StockQuant(models.Model):
     @api.depends('product_id')
     def _compute_roll_value(self):
         for line in self:
-            roll_value = False
             if line.product_id:
                 # Fetch the attribute values of the product variant
                 attribute_values = line.product_id.product_template_attribute_value_ids
-                if attribute_values:
-                    # Check if any of the attribute values correspond to the 'roll' field
-                    roll_value = any(attr_value.product_attribute_value_id.roll for attr_value in attribute_values if attr_value.product_attribute_value_id)
-                # If no attribute values, roll remains False
-            # If no product_id, roll remains False
-            line.roll = roll_value
+                # Check if any of the attribute values correspond to the 'roll' field
+                line.roll_value = any(
+                    attr_value.product_attribute_value_id.roll 
+                    for attr_value in attribute_values 
+                    if attr_value.product_attribute_value_id
+                )
+            else:
+                # Explicitly set roll_value to False if no product_id
+                line.roll_value = False
 
 
+    
     @api.constrains('quantity')
     def check_quantity(self):
         # Filter serial-tracked quants that are not inventory usage and have a lot
@@ -99,7 +106,7 @@ class StockQuant(models.Model):
 
             # Skip validation for products with `roll=True` in quants
             quant_with_roll = self.filtered(
-                lambda q: q.product_id.id == product.id and q.lot_id.id == lot.id and q.roll
+                lambda q: q.product_id.id == product.id and q.lot_id.id == lot.id and q.roll_value
             )
             if quant_with_roll:
                 continue
@@ -107,33 +114,12 @@ class StockQuant(models.Model):
             # Validate the quantity for other products
             if float_compare(abs(group['quantity']), 1, precision_rounding=uom.rounding) > 0:
                 raise ValidationError(
-                    _('The serial number has already been assigned: \n Product: %s, Serial Number: %s') 
+                    _('Serial number has already been assigned: \n Product: %s, Serial Number: %s') 
                     % (product.display_name, lot.name)
                 )
-            
-class OrderedSet:
-        
-    def __init__(self):
-        self._data = []
-        self._set = set()
-
-    def add(self, item):
-        if item not in self._set:
-            self._data.append(item)
-            self._set.add(item)
-
-    def __contains__(self, item):
-        return item in self._set
-
-    def __iter__(self):
-        return iter(self._data)
-
-    def __len__(self):
-        return len(self._data)
-    
+   
 class StockMove(models.Model):
     _inherit = 'stock.move'
-
     roll = fields.Boolean(
         string='Roll',
         compute='_compute_roll_val',
@@ -155,8 +141,7 @@ class StockMove(models.Model):
             line.roll = roll_value
 
     def _update_reserved_quantity(self, need, available_quantity, location_id, lot_id=None, package_id=None, owner_id=None, strict=True):
-        """ Create or update move lines.
-        """
+        
         self.ensure_one()
 
         if not lot_id:
@@ -215,3 +200,152 @@ class StockMove(models.Model):
                     self.env['stock.move.line'].create(self._prepare_move_line_vals(quantity=quantity, reserved_quant=reserved_quant))
         self.env['stock.move.line'].create(serial_move_line_vals)
         return taken_quantity
+
+ 
+    def _action_assign(self, force_qty=False):
+        """ Reserve stock moves by creating their stock move lines. A stock move is
+        considered reserved once the sum of `reserved_qty` for all its move lines is
+        equal to its `product_qty`. If it is less, the stock move is considered
+        partially available.
+        """
+        StockMove = self.env['stock.move']
+        assigned_moves_ids = OrderedSet()
+        partially_available_moves_ids = OrderedSet()
+        reserved_availability = {move: move.reserved_availability for move in self}
+        roundings = {move: move.product_id.uom_id.rounding for move in self}
+        move_line_vals_list = []
+        moves_to_redirect = OrderedSet()
+        moves_to_assign = self
+
+        if not force_qty:
+            moves_to_assign = self.filtered(lambda m: m.state in ['confirmed', 'waiting', 'partially_available'])
+
+        moves_mto = moves_to_assign.filtered(lambda m: m.move_orig_ids and not m._should_bypass_reservation())
+        quants_cache = self.env['stock.quant']._get_quants_by_products_locations(moves_mto.product_id, moves_mto.location_id)
+
+        for move in moves_to_assign:
+            rounding = roundings[move]
+            missing_reserved_uom_quantity = (move.product_uom_qty if not force_qty else force_qty) - reserved_availability[move]
+            missing_reserved_quantity = move.product_uom._compute_quantity(missing_reserved_uom_quantity, move.product_id.uom_id, rounding_method='HALF-UP')
+
+            if move._should_bypass_reservation():
+                # Directly create move line(s) without impacting quants
+                if move.move_orig_ids:
+                    available_move_lines = move._get_available_move_lines(assigned_moves_ids, partially_available_moves_ids)
+                    for (location_id, lot_id, package_id, owner_id), quantity in available_move_lines.items():
+                        qty_added = min(missing_reserved_quantity, quantity)
+                        move_line_vals = move._prepare_move_line_vals(qty_added)
+                        move_line_vals.update({
+                            'location_id': location_id.id,
+                            'lot_id': lot_id.id,
+                            'lot_name': lot_id.name,
+                            'owner_id': owner_id.id,
+                            'package_id': package_id.id,
+                        })
+                        move_line_vals_list.append(move_line_vals)
+                        missing_reserved_quantity -= qty_added
+                        if float_is_zero(missing_reserved_quantity, precision_rounding=move.product_id.uom_id.rounding):
+                            break
+
+                if missing_reserved_quantity and move.product_id.tracking == 'serial' and (move.picking_type_id.use_create_lots or move.picking_type_id.use_existing_lots):
+                    for i in range(int(missing_reserved_quantity)):
+                        move_line_vals_list.append(move._prepare_move_line_vals(quantity=1))
+                elif missing_reserved_quantity:
+                    to_update = move.move_line_ids.filtered(lambda ml: ml.product_uom_id == move.product_uom and
+                                                            ml.location_id == move.location_id and
+                                                            ml.location_dest_id == move.location_dest_id and
+                                                            ml.picking_id == move.picking_id and
+                                                            not ml.lot_id and
+                                                            not ml.package_id and
+                                                            not ml.owner_id)
+                    if to_update:
+                        to_update[0].reserved_uom_qty += move.product_id.uom_id._compute_quantity(
+                            missing_reserved_quantity, move.product_uom, rounding_method='HALF-UP')
+                    else:
+                        move_line_vals_list.append(move._prepare_move_line_vals(quantity=missing_reserved_quantity))
+                    assigned_moves_ids.add(move.id)
+                    moves_to_redirect.add(move.id)
+            else:
+
+                # Adjust for delivery operations only
+
+                if move.picking_id.picking_type_code == 'outgoing':
+                    # Check for matching barcode_lookup in account.move.line
+                    move_lines = self.env['account.move.line'].search([('move_id', '=', move.picking_id.id)])
+                    barcode_lookup_values = move_lines.mapped('barcode_lookup')
+                    
+                    if barcode_lookup_values:
+                        matching_lots = self.env['stock.quant'].search([
+                            ('product_id', '=', move.product_id.id),
+                            ('lot_id.name', 'in', barcode_lookup_values),
+                            ('location_id', '=', move.location_id.id),
+                        ])
+                        if matching_lots:
+                            for lot in matching_lots:
+                                qty_needed = min(lot.quantity, missing_reserved_quantity)
+                                
+                                # Prepare move line values
+                                move_line_vals = move._prepare_move_line_vals(quantity=qty_needed)
+                                # Assign the lot_id afterwards
+                                move_line_vals['lot_id'] = lot.lot_id.id  # Assuming lot_id is accessible here
+                                
+                                move_line_vals_list.append(move_line_vals)
+                                
+                                missing_reserved_quantity -= qty_needed
+                                if float_is_zero(missing_reserved_quantity, precision_rounding=rounding):
+                                    break
+
+
+                # Proceed with original assignment logic if no matches found
+                if float_is_zero(move.product_uom_qty, precision_rounding=move.product_uom.rounding):
+                    assigned_moves_ids.add(move.id)
+                elif not move.move_orig_ids:
+                    if move.procure_method == 'make_to_order':
+                        continue
+                    need = missing_reserved_quantity
+                    if float_is_zero(need, precision_rounding=rounding):
+                        assigned_moves_ids.add(move.id)
+                        continue
+
+                    forced_package_id = move.package_level_id.package_id or None
+                    available_quantity = move._get_available_quantity(move.location_id, package_id=forced_package_id)
+                    if available_quantity <= 0:
+                        continue
+                    taken_quantity = move._update_reserved_quantity(need, available_quantity, move.location_id, package_id=forced_package_id, strict=False)
+                    if float_is_zero(taken_quantity, precision_rounding=rounding):
+                        continue
+                    moves_to_redirect.add(move.id)
+                    if float_compare(need, taken_quantity, precision_rounding=rounding) == 0:
+                        assigned_moves_ids.add(move.id)
+                    else:
+                        partially_available_moves_ids.add(move.id)
+                else:
+                    # Check what our parents brought and what our siblings took to distribute.
+                    available_move_lines = move._get_available_move_lines(assigned_moves_ids, partially_available_moves_ids)
+                    if not available_move_lines:
+                        continue
+                    for move_line in move.move_line_ids.filtered(lambda m: m.reserved_qty):
+                        if available_move_lines.get((move_line.location_id, move_line.lot_id, move_line.package_id, move_line.owner_id)):
+                            available_move_lines[(move_line.location_id, move_line.lot_id, move_line.package_id, move_line.owner_id)] -= move_line.reserved_qty
+                    for (location_id, lot_id, package_id, owner_id), quantity in available_move_lines.items():
+                        need = move.product_qty - sum(move.move_line_ids.mapped('reserved_qty'))
+                        available_quantity = move._get_available_quantity(location_id, lot_id=lot_id, package_id=package_id, owner_id=owner_id, strict=True)
+                        if float_is_zero(available_quantity, precision_rounding=rounding):
+                            continue
+                        taken_quantity = move.with_context(quants_cache=quants_cache)._update_reserved_quantity(need, min(quantity, available_quantity), location_id, lot_id, package_id, owner_id)
+                        if float_is_zero(taken_quantity, precision_rounding=rounding):
+                            continue
+                        moves_to_redirect.add(move.id)
+                        if float_is_zero(need - taken_quantity, precision_rounding=rounding):
+                            assigned_moves_ids.add(move.id)
+                            break
+                        partially_available_moves_ids.add(move.id)
+            if move.product_id.tracking == 'serial':
+                move.next_serial_count = move.product_uom_qty
+
+        self.env['stock.move.line'].create(move_line_vals_list)
+        StockMove.browse(partially_available_moves_ids).write({'state': 'partially_available'})
+        StockMove.browse(assigned_moves_ids).write({'state': 'assigned'})
+        if not self.env.context.get('bypass_entire_pack'):
+            self.picking_id._check_entire_pack()
+        StockMove.browse(moves_to_redirect).move_line_ids._apply_putaway_strategy()
