@@ -5,8 +5,8 @@
     'summary':'Odoo 16 Customization',
     'version': '1.0',
     'summary': 'Adds enhancements to stock move for unique serial numbers',
-    'depends': ['stock'],
-    'data': ['views/stock_extension.xml' ],
+    'depends': ['stock','invoice_stock_move'],
+    'data': ['views/stock_extension.xml', 'views/stock_picking.xml' ],
     'installable': True,
     'application': False,
 }
