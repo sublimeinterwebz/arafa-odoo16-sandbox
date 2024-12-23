@@ -1,5 +1,5 @@
 from odoo.tools.misc import OrderedSet
-from odoo import models, fields
+from odoo import models, fields, api
 from odoo.tools.float_utils import float_compare, float_is_zero
 import logging
 from ast import literal_eval  # Import literal_eval for barcode parsing
@@ -65,8 +65,30 @@ class StockMove(models.Model):
 
         # Return confirmed moves
         return moves
+    
+class StockLot(models.Model):
+    _inherit = 'stock.lot'
 
+    quantity = fields.Float(
+        string="On Hand Quantity",
+        compute="_compute_quantity",
+        store=True,
+        help="The total quantity on hand for this lot across all locations.",
+    )
 
+    @api.depends('quant_ids.quantity')
+    def _compute_quantity(self):
+        for lot in self:
+            lot.quantity = sum(lot.quant_ids.filtered(lambda q: q.location_id.usage == 'internal').mapped('quantity'))
+
+class StockMoveLine(models.Model):
+    _inherit = 'stock.move.line'
+
+    lot_id = fields.Many2one(
+    'stock.lot', 'Barcode',
+    domain="[('product_id', '=', product_id), ('company_id', '=', company_id), ('quantity', '>', 0)]",
+    check_company=True
+    )
 
 """
 
