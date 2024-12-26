@@ -19,7 +19,19 @@ class SupplierInvoiceLine(models.Model):
 
         # Iterate over grouped lines and create stock moves
         for product_id, lines in grouped_lines.items():
-            barcode_lookups = list(set(line.barcode_lookup for line in lines if line.barcode_lookup))
+            # Prepare barcode_lookup array in the desired format
+            barcode_quantities = {}
+            for line in lines:
+                if line.barcode_lookup:
+                    if line.barcode_lookup in barcode_quantities:
+                        barcode_quantities[line.barcode_lookup] += line.quantity
+                    else:
+                        barcode_quantities[line.barcode_lookup] = line.quantity
+
+            # Format the barcode_lookup array as ['barcode_1-quantity_1', ...] with float quantities formatted to 2 decimal places
+            barcode_lookup_array = [f"{barcode}-{quantity:.2f}" for barcode, quantity in barcode_quantities.items()]
+
+            # Calculate total quantity
             diff_quantity = sum(line.quantity for line in lines)  # Sum quantities for grouped lines
 
             # Create the stock move template
@@ -41,7 +53,7 @@ class SupplierInvoiceLine(models.Model):
                 'route_ids': [(6, 0, [x.id for x in self.env['stock.rule'].search([('id', 'in', (2, 3))])])],
                 'warehouse_id': picking.picking_type_id.warehouse_id.id,
                 'product_uom_qty': diff_quantity,
-                'barcode_lookup': barcode_lookups,  # Add barcode_lookup array to the stock.move
+                'barcode_lookup': str(barcode_lookup_array),  # Store the array as a string
             }
 
             # Create the stock move
@@ -86,5 +98,3 @@ class InvoiceStockMove(models.Model):
                 move_ids = moves._action_confirm_en()
                 move_ids._action_assign()
                 
-    
-    
