@@ -167,9 +167,11 @@
             <field name="asset_category_id" position="attributes">
                 <attribute name="optional">show</attribute>
             </field>
+            <!--
             <xpath expr="//field[@name='invoice_line_ids']/tree/field[@name='product_id']" position="before">
                 <field name="barcode_lookup"/>
             </xpath>
+            -->
         </field>
     </record>
 

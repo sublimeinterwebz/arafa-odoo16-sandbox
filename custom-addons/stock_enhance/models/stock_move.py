@@ -12,7 +12,7 @@ from odoo.exceptions import RedirectWarning, UserError
 class StockMove(models.Model):
     _inherit = 'stock.move'
 
-    barcode_lookup = fields.Char(string="Barcode Lookup", help="The barcode or serial number from the invoice line.")
+    barcode_lookup = fields.Char(string="Barcode Lookup", help="The barcode or serial number from the invoice line.", readonly=True)
 
     def _action_confirm_en(self, merge=True, merge_into=False):
         # Call the existing logic for stock move confirmation
