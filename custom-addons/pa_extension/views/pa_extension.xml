@@ -194,12 +194,16 @@
         <field name="arch" type="xml">
 
             <xpath expr="//field[@name='quantity']" position="attributes">
-                <attribute name="attrs">{'invisible': [('is_quant', '=', False)]}</attribute> 
-                <attribute name="string">Count</attribute>
+                <attribute name="string">On hand Count</attribute>
             </xpath>
             <xpath expr="//field[@name='quantity']" position="after">
                 <field name="tqt"/>
                 <field name="is_quant" invisible="1"/> 
+            </xpath>
+            
+            <xpath expr="//field[@name='tqt']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            <!--    <attribute name="attrs">{'invisible': [('is_quant', '=', False)]}</attribute> -->
             </xpath>
         </field>
     </record>
