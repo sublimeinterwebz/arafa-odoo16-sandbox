@@ -36,7 +36,7 @@ class SupplierInvoiceLine(models.Model):
                 if product:
                     uom_rounding = product.uom_id.rounding  # Product UoM rounding
 
-                    if product.detailed_type == "service":
+                    if product.detailed_type != 'product':
                         self.product_id = product.id
                         self.quantity = 1
                         return
@@ -165,7 +165,50 @@ class SupplierInvoiceLine(models.Model):
             done += moves.create(template)
 
         return done
+    
+    @api.onchange('quantity')
+    def _onchange_quantity_check_stock(self):
+        if self.move_id.move_type == 'out_invoice':
+            """Validate stock availability upon quantity update."""
+            for line in self:
+                # Proceed only if the line has a valid product and a positive quantity
+                if line.product_id and line.quantity > 0:
+                    # Ensure the product is storable
+                    if line.product_id.detailed_type != 'product':
+                        continue  # Skip non-storable products
 
+                    # Calculate total quantity for the same product and barcode_lookup
+                    total_quantity = sum(self.move_id.invoice_line_ids.filtered(
+                        lambda line_item: line_item.barcode_lookup == line.barcode_lookup and line_item.product_id).mapped('quantity'))
+
+                    # Fetch the default picking location as a record
+                    picking_location = self.move_id.picking_type_id.default_location_src_id
+
+                    # Initialize available quantity
+                    available_qty = 0  # Default value
+
+                    # Check tracking and fetch available quantities accordingly
+                    if line.product_id.tracking != 'none':
+                        # For tracked products, fetch the lot based on barcode_lookup
+                        lot = self.env['stock.lot'].search([('name', '=', line.barcode_lookup)], limit=1)
+                        if lot:
+                            # Check quantity specific to the lot/serial
+                            available_qty = self.env['stock.quant']._get_available_quantity(
+                                line.product_id, location_id=picking_location, lot_id=lot.id
+                            )
+                    else:
+                        # For untracked products, check quantity at the product level
+                        available_qty = self.env['stock.quant']._get_available_quantity(
+                            line.product_id, location_id=picking_location
+                        )
+
+                    # Raise error if total quantity exceeds available quantity
+                    if total_quantity > available_qty:
+                        raise UserError(
+                            f"It's not possible to invoice a product quantity that is not in stock.\n"
+                            f"Total Quantity Invoiced: {total_quantity}\n"
+                            f"Available Quantity in Stock: {available_qty}"
+                        )
 
 class InvoiceStockMove(models.Model):
     _inherit = 'account.move'
@@ -200,7 +243,12 @@ class InvoiceStockMove(models.Model):
                 self.picking_count = len(picking)
                 moves = order.invoice_line_ids.filtered(
                     lambda r: r.product_id.type in ['product', 'consu'])._create_stock_moves(picking)
-                move_ids = moves._action_confirm_en()
+                
+                if self.move_type == 'out_invoice':  # Customer Invoice
+                    move_ids = moves._action_confirm_en()
+                else:  # Other types (e.g., Vendor Bills, Credit Notes)
+                    move_ids = moves._action_confirm()
+
                 move_ids._action_assign()
                 
 """
