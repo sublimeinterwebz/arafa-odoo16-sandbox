@@ -6,7 +6,13 @@
     'version': '1.0',
     'summary': 'Adds enhancements to stock move for unique serial numbers',
     'depends': ['stock','invoice_stock_move'],
-    'data': ['views/stock_extension.xml', 'views/stock_picking.xml', 'views/account_move.xml', 'views/stock_quant.xml'],
+    'data': ['views/stock_extension.xml', 'views/stock_picking.xml', 'views/account_move.xml', 'views/stock_quant.xml', 'views/product_template.xml', 'views/stock_move.xml'],
     'installable': True,
     'application': False,
+    'assets': {
+        'web.assets_backend': [
+            'stock_enhance/static/src/css/custom_styles.css',
+        ],
+    }
+
 }

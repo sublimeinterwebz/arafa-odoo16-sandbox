@@ -4,16 +4,26 @@ from odoo.tools.float_utils import float_compare, float_is_zero
 import logging
 from ast import literal_eval  # Import literal_eval for barcode parsing
 from odoo.tools.safe_eval import safe_eval
-from collections import defaultdict, OrderedDict
+from collections import defaultdict #, OrderedDict, Counter
 import re
-from odoo.exceptions import RedirectWarning, UserError
+#from odoo.exceptions import RedirectWarning, UserError
 
 
 class StockMove(models.Model):
     _inherit = 'stock.move'
 
     barcode_lookup = fields.Char(string="Barcode Lookup", help="The barcode or serial number from the invoice line.", readonly=True)
+    move_lines_count = fields.Integer(
+        string='Lines Count',
+        compute='_compute_move_lines_count',
+        store=False,
+    )
 
+    @api.depends('move_line_ids')
+    def _compute_move_lines_count(self):
+        for record in self:
+            record.move_lines_count = len(record.move_line_ids)
+            
     def _action_confirm_en(self, merge=True, merge_into=False):
         # Call the existing logic for stock move confirmation
         moves = self._action_confirm_roll(merge=merge, merge_into=merge_into)
@@ -333,7 +343,57 @@ class StockMove(models.Model):
             self.picking_id._check_entire_pack()
         StockMove.browse(moves_to_redirect).move_line_ids._apply_putaway_strategy()
 
+    def action_show_details(self):
+        """ Returns an action that will open a form view (in a popup) allowing to work on all the
+        move lines of a particular move. This form view is used when "show operations" is not
+        checked on the picking type.
+        """
+        self.ensure_one()
 
+        # Choose the view based on conditions
+        if self.picking_type_id.show_reserved:
+            view = self.env.ref('stock.view_stock_move_operations')
+        elif self.product_id.product_tmpl_id.bar_gen and self.product_id.tracking == "lot":
+            # Reference your custom view here
+            view = self.env.ref('stock_enhance.view_stock_move_nosuggest_operations_lot')
+        else:
+            view = self.env.ref('stock.view_stock_move_nosuggest_operations')
+
+        # Check if serial numbers need to be generated
+        if self.product_id.tracking == "serial" and self.state == "assigned":
+            self.next_serial = self.env['stock.lot']._get_next_serial(self.company_id, self.product_id)
+
+        return {
+            'name': _('Detailed Operations'),
+            'type': 'ir.actions.act_window',
+            'view_mode': 'form',
+            'res_model': 'stock.move',
+            'views': [(view.id, 'form')],
+            'view_id': view.id,
+            'target': 'new',
+            'res_id': self.id,
+            'context': dict(
+                self.env.context,
+                show_owner=self.picking_type_id.code != 'incoming',
+                show_lots_m2o=self.has_tracking != 'none' and (
+                    self.picking_type_id.use_existing_lots or 
+                    self.state == 'done' or 
+                    self.origin_returned_move_id.id
+                ),
+                show_lots_text=self.has_tracking != 'none' and 
+                                self.picking_type_id.use_create_lots and 
+                                not self.picking_type_id.use_existing_lots and 
+                                self.state != 'done' and 
+                                not self.origin_returned_move_id.id,
+                show_source_location=self.picking_type_id.code != 'incoming',
+                show_destination_location=self.picking_type_id.code != 'outgoing',
+                show_package=not self.location_id.usage == 'supplier',
+                show_reserved_quantity=self.state != 'done' and 
+                                    not self.picking_id.immediate_transfer and 
+                                    self.picking_type_id.code != 'incoming'
+            ),
+        }
+   
 class StockLot(models.Model):
     _inherit = 'stock.lot'
 
@@ -357,7 +417,31 @@ class StockMoveLine(models.Model):
     domain="[('product_id', '=', product_id), ('company_id', '=', company_id), ('quantity', '>', 0)]",
     check_company=True
     )
+    lot_name = fields.Char(
+        string="Lot Name",
+        compute="_compute_lot_name",
+        store=True,
+        readonly=False,
+        help="Lot name automatically assigned when conditions are met.",
+    )
+    
+    def _generate_lot_name_sequence(self):
+        """Generates the next sequence for stock.lot.serial."""
+        return self.env['ir.sequence'].next_by_code('stock.lot.serial')
 
+    @api.depends('qty_done')
+    def _compute_lot_name(self):
+        """Assign `lot_name` when conditions are met."""
+        for move in self:
+            if (
+                move.product_id
+                and move.product_id.product_tmpl_id.bar_gen
+                and move.product_id.tracking == 'lot'
+                and move.qty_done > 0
+            ):
+                # Generate sequence and assign to lot_name
+                lot_name = self._generate_lot_name_sequence()
+                move.lot_name = lot_name
 
 """
 class StockQuants(models.Model):
