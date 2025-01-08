@@ -19,11 +19,23 @@ class StockMove(models.Model):
         store=False,
     )
 
-    @api.depends('move_line_ids')
+    @api.depends('move_line_ids', 'move_line_nosuggest_ids')
     def _compute_move_lines_count(self):
         for record in self:
-            record.move_lines_count = len(record.move_line_ids)
-            
+            # Use the `_get_move_lines` method to get the filtered move lines
+            record.move_lines_count = len(record._get_move_lines())
+
+    def action_import_lots_quantities(self):
+        """Opens a wizard to import lots and quantities."""
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Import Lots & Quantities'),
+            'res_model': 'import.lots.quantities.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+        }
+    
+    
     def _action_confirm_en(self, merge=True, merge_into=False):
         # Call the existing logic for stock move confirmation
         moves = self._action_confirm_roll(merge=merge, merge_into=merge_into)
@@ -393,6 +405,13 @@ class StockMove(models.Model):
                                     self.picking_type_id.code != 'incoming'
             ),
         }
+    
+#    @api.depends('move_line_ids', 'move_line_nosuggest_ids')
+#    def _compute_display_clear_serial(self):
+#        self.display_clear_serial = False
+#        for move in self:
+#            move.display_clear_serial = move._get_move_lines()
+
    
 class StockLot(models.Model):
     _inherit = 'stock.lot'
@@ -425,6 +444,7 @@ class StockMoveLine(models.Model):
         help="Lot name automatically assigned when conditions are met.",
     )
     
+
     def _generate_lot_name_sequence(self):
         """Generates the next sequence for stock.lot.serial."""
         return self.env['ir.sequence'].next_by_code('stock.lot.serial')
@@ -443,103 +463,3 @@ class StockMoveLine(models.Model):
                 lot_name = self._generate_lot_name_sequence()
                 move.lot_name = lot_name
 
-"""
-class StockQuants(models.Model):
-    _inherit = 'stock.quant'
-
-    def _raise_fix_unreserve_action(self, product_id):
-        # Ensure product_id is a valid record
-        if not product_id:
-            raise UserError(_('Product ID must be provided.'))
-
-        # Always suppress the warning regardless of the picking origin
-        return  # Return early to suppress any warning logic
-
-        # The original warning logic is commented out and will not be executed
-        action = self.env.ref('stock.stock_quant_stock_move_line_desynchronization', raise_if_not_found=False)
-        if action and self.user_has_groups('base.group_system'):
-            msg = _(
-                'It is not possible to reserve more products of %s than you have in stock.\n\n'
-                'You can fix the discrepancies by clicking on the button below.\n'
-                'The correction will remove the reservation of the impacted operations on all companies.\n'
-                'If the error persists, or you see this message appear often, '
-                'please submit a Support Ticket at https://www.odoo.com/help',
-                product_id.display_name
-            )
-            raise RedirectWarning(msg, action.id, _('Fix discrepancies'))
-
-
-
-
-
-    def _action_confirm_en(self, merge=True, merge_into=False):
-        # Call the existing logic for stock move confirmation
-        moves = super(StockMove, self)._action_confirm_roll(merge=merge, merge_into=merge_into)
-
-        # Process only moves that are part of tracked products
-        tracked_moves = moves.filtered(lambda m: m.product_id.tracking != 'none')
-
-        for move in tracked_moves:
-            if not move.barcode_lookup:
-                continue
-
-            # Parse the barcode_lookup field safely using literal_eval
-            try:
-                barcode_list = literal_eval(move.barcode_lookup)
-                if not isinstance(barcode_list, list):
-                    continue
-            except (ValueError, SyntaxError):
-                continue
-            
-            barcodes = []
-            for barcode_entry in barcode_list:
-                # Ensure the entry is a string
-                if isinstance(barcode_entry, str):
-                    # Use regular expression to extract the barcode
-                    match = re.match(r"^(.*?)-\d+(\.\d+)?$", barcode_entry.strip())
-                    if match:
-                        # The first group is the barcode
-                        barcode = match.group(1).strip()
-                        if barcode:  # Ensure barcode is not empty
-                            barcodes.append(barcode)
-
-            # Clean and process barcodes from the parsed list
-            #barcodes = [barcode.strip() for barcode in barcode_list if isinstance(barcode, str) and barcode.strip()]
-
-            # Fetch or create lots for the barcodes
-            lots = {}
-            for barcode in barcodes:
-                lot = self.env['stock.lot'].search([
-                    ('name', '=', barcode),
-                    ('product_id', '=', move.product_id.id)
-                ], limit=1)
-
-                #if not lot:
-                #    lot = self.env['stock.lot'].create({
-                #        'name': barcode,
-                #        'product_id': move.product_id.id,
-                #        'company_id': move.company_id.id,
-                #    })
-                lots[barcode] = lot
-
-            # Update existing move lines with barcodes
-            move_lines = move.move_line_ids.sorted(key=lambda ml: ml.id)
-            for idx, barcode in enumerate(barcodes):
-                if idx < len(move_lines):
-                    move_line = move_lines[idx]
-                    lot = lots[barcode]
-                    # Update the move line with the corresponding lot/serial
-                    move_line.update({
-                        'lot_id': lot.id,
-                        'lot_name': lot.name,
-                    })
-            # insert here logic to create more stock.move lines to match barcodes and then find a way to assign
-            # respective quantities to barcodes        
-                #else:
-                    # Log a warning if there are more barcodes than move lines
-                    #_logger.warning(f"Not enough move lines to assign barcode {barcode} for move {move.id}")
-
-        # Return confirmed moves
-        return moves
-
-""" 

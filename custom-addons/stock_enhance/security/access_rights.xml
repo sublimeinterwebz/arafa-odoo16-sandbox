@@ -1,0 +1,13 @@
+<odoo>
+    <data>
+        <record id="import_lots_quantities_wizard_access" model="ir.model.access">
+            <field name="name">Import Lots and Quantities Wizard Access</field>
+            <field name="model_id" ref="model_import_lots_quantities_wizard"/>
+            <field name="group_id" ref="base.group_user"/>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="0"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="0"/>
+        </record>
+    </data>
+</odoo>

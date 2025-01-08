@@ -1,4 +1,4 @@
-from odoo import models, api
+from odoo import models, fields, api, _
 from odoo.exceptions import UserError  # Import UserError at the beginning of your file
 
 
@@ -86,18 +86,9 @@ class StockMove(models.Model):
 
         return True
 
-"""
-    @api.model
-    def create(self, vals):
-        record = super(StockMove, self).create(vals)
-        # Ensure only relevant move lines are cleaned up
-        record._remove_duplicates()
-        return record
 
-    def write(self, vals):
-        # Call the original write method to update the record
-        result = super(StockMove, self).write(vals)
-        # Remove duplicates after updating the record
-        self._remove_duplicates()
-        return result
-"""
+
+
+    
+
+  
