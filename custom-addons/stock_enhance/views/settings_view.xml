@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_res_config_settings_inherit_selling_mode" model="ir.ui.view">
+        <field name="name">res.config.settings.inherit.selling.mode</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='invoicing_setting_container']" position="inside">
+                <div class="col-12 col-lg-6 o_setting_box" id="selling_mode_default_setting">
+                    <div class="o_setting_left_pane"/>
+                    <div class="o_setting_right_pane">
+                        <label for="default_selling_mode"/>
+                        <div class="text-muted">
+                            Default selling mode for new transactions
+                        </div>
+                        <div class="content-group">
+                            <field name="default_selling_mode" widget="radio" class="o_light_label"/>
+                        </div>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

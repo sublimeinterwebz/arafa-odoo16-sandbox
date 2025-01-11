@@ -68,6 +68,11 @@ class SupplierInvoiceLine(models.Model):
                 #        }
                 #    }
                     # Check the quantity on hand
+                    if product.tracking != 'none' and self.move_id.selling_mode == 'wholesale' and float_compare(available_quantity, 0.0, precision_rounding=uom_rounding) > 0:
+                        self.product_id = product.id
+                        self.quantity = available_quantity # Set quantity to available quantity
+                        return
+                    
                     if float_compare(available_quantity, 1.0, precision_rounding=uom_rounding) > 0:
                         self.product_id = product.id
                         self.quantity = 1  # Default quantity
@@ -194,7 +199,7 @@ class SupplierInvoiceLine(models.Model):
                         if lot:
                             # Check quantity specific to the lot/serial
                             available_qty = self.env['stock.quant']._get_available_quantity(
-                                line.product_id, location_id=picking_location, lot_id=lot.id
+                                line.product_id, location_id=picking_location, lot_id=lot
                             )
                     else:
                         # For untracked products, check quantity at the product level
