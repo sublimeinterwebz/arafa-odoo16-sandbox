@@ -6,7 +6,7 @@
     'version': '1.0',
     'summary': 'Adds running Sum field',
     'depends': ['account','purchase','pa_extension'],
-    'data': ['views/acc_extension.xml' ,  'security/purchase_order_line_grouped_security.xml' ],
+    'data': ['views/acc_extension.xml' ,  'security/purchase_order_line_grouped_security.xml','views/account_move_line_views.xml' ],
     'installable': True,
     'application': False,
 }

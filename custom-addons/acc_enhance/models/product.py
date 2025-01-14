@@ -118,7 +118,7 @@ class ProductProduct(models.Model):
 
 class ProductSupplierInfo(models.Model):
     _inherit = 'product.supplierinfo'
-    last_updated = fields.Date( string='Last Updated', default=lambda self: date.today() )
+    last_updated = fields.Date( string='Last Updated', readonly=False )
 
 
 class AccountMove(models.Model):
@@ -144,7 +144,7 @@ class AccountMove(models.Model):
                             # Update the price if the record exists
                             existing_supplierinfo.write({
                                 'price': price_unit,
-                                'last_updated': date.today()
+                                'last_updated': move.invoice_date
                             })
                         else:
                             # Create a new supplierinfo record if it doesn't exist
@@ -152,7 +152,9 @@ class AccountMove(models.Model):
                                 'partner_id': partner.id,
                                 'product_tmpl_id': product.product_tmpl_id.id,
                                 'price': price_unit,
+                                'last_updated': move.invoice_date,
                                 'currency_id': move.currency_id.id,  # Use the bill's currency
+                                
                             })
 
     def action_post(self):
@@ -187,11 +189,9 @@ class PurchaseOrderLineGrouped(models.Model):
         store=True,
         readonly=True
     )
-    product_id = fields.Many2one(
-        'product.product',
-        string='Product',
-        required=True
-    )
+    
+    #product_id = fields.Many2one('product.product',string='Product',required=True)
+
     bprice = fields.Float(string='Purchase Price', required=True, readonly=False)
     total_quantity = fields.Float(string='Total Quantity', readonly=True)
     sale_price = fields.Float(string='Selling Price', related='product_template_id.list_price', readonly=True)

@@ -3,7 +3,7 @@
         <!-- Access rights for Purchase Order Line Grouped -->
         <record id="access_purchase_order_line_grouped_user" model="ir.model.access">
             <field name="name">purchase.order.line.grouped user</field>
-            <field name="model_id" ref="model_purchase_order_line_grouped"/> <!-- Correct model reference -->
+            <field name="model_id" ref="model_purchase_order_line_grouped"/>
             <field name="group_id" ref="base.group_user"/> <!-- Standard users -->
             <field name="perm_read" eval="1"/>
             <field name="perm_write" eval="1"/>
@@ -13,24 +13,24 @@
 
         <record id="access_purchase_order_line_grouped_manager" model="ir.model.access">
             <field name="name">purchase.order.line.grouped manager</field>
-            <field name="model_id" ref="model_purchase_order_line_grouped"/> <!-- Correct model reference -->
+            <field name="model_id" ref="model_purchase_order_line_grouped"/>
             <field name="group_id" ref="purchase.group_purchase_manager"/> <!-- Purchase managers -->
             <field name="perm_read" eval="1"/>
             <field name="perm_write" eval="1"/>
-            <field name="perm_create" eval="0"/> <!-- Deny creation -->
-            <field name="perm_unlink" eval="0"/> <!-- Deny deletion -->
+            <field name="perm_create" eval="1"/> <!-- Allow creation -->
+            <field name="perm_unlink" eval="1"/> <!-- Allow deletion -->
         </record>
-    </data>
-    
-    <data noupdate="1">
-        <!-- Record rule to prevent creation and deletion for all users -->
-        <record id="rule_purchase_order_line_grouped_no_create_unlink" model="ir.rule">
-            <field name="name">No Create and Delete for Grouped Lines</field>
-            <field name="model_id" ref="model_purchase_order_line_grouped"/>
-            <field name="domain_force">[(1, '=', 1)]</field> <!-- Deny create and delete -->
-            <field name="groups" eval="False"/> <!-- Applies to all users -->
-        </record>
-    </data>
 
+        <record id="access_purchase_order_line_grouped_admin" model="ir.model.access">
+            <field name="name">purchase.order.line.grouped admin</field>
+            <field name="model_id" ref="model_purchase_order_line_grouped"/>
+            <field name="group_id" ref="base.group_system"/> <!-- Administrators -->
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/> <!-- Allow creation -->
+            <field name="perm_unlink" eval="1"/> <!-- Allow deletion -->
+        </record>
+    </data>
 </odoo>
+
 

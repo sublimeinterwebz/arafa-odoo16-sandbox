@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <record id="view_account_move_line_filter_extension" model="ir.ui.view">
+        <field name="name">account.move.line.search.extension</field>
+        <field name="model">account.move.line</field>
+        <field name="inherit_id" ref="account.view_account_move_line_filter"/> <!-- Parent view ID -->
+        <field name="arch" type="xml">
+            <xpath expr="//filter[last()]" position="after">
+                <filter string="Last 100 Days" 
+                        name="last_100_days"
+                        domain="[('date', '>=', context['100_days_ago'])]" 
+                        
+                        help="Journal items from the last 100 days" />
+            </xpath>
+        </field>
+    </record>
+                    <!-- domain="[('date', '&gt;=', (context['100_days_ago']))]" -->
+
+    <record id="accounting_pdf_reports.action_account_moves_ledger_partner" model="ir.actions.act_window">
+        <field name="context">{'journal_type':'general', 
+                                'search_default_group_by_partner': 1, 
+                                'search_default_posted': 1, 
+                                'search_default_trade_payable': 1, 
+                                'search_default_trade_receivable': 1, 
+                                'search_default_unreconciled': 1,
+                                'search_default_last_100_days': 1,
+                                '100_days_ago': (context_today() - relativedelta(days=10)).strftime('%Y-%m-%d')}
+        </field>
+    </record>
+
+
+</odoo>

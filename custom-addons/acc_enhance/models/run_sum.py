@@ -3,7 +3,7 @@ from odoo import models, fields, api
 class Ledger_RS(models.Model):
     _inherit = 'account.move.line'
 
-    run_sum=fields.Float(string='Running Sum', compute="_compute_running_sum", store=False)
+    run_sum=fields.Float(string='Balance', compute="_compute_running_sum", store=False)
 
     @api.depends('balance')
     def _compute_running_sum(self):
