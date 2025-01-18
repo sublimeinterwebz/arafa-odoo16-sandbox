@@ -11,6 +11,7 @@ class AccountMove(models.Model):
 
 class Ledger_RS(models.Model):
     _inherit = 'account.move.line'
+    _order = 'date asc'
 
     run_sum=fields.Float(string='Balance', compute="_compute_running_sum", store=False)
     
@@ -34,6 +35,8 @@ class Ledger_RS(models.Model):
         store=False,
         help="Count of records with dates smaller than the start_date in the context."
     )
+
+
 
     @api.depends('date', 'partner_id')
     def _compute_count_records_before_start_date(self):
