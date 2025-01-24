@@ -44,14 +44,13 @@
             <xpath expr="//button[@name='button_cancel']" position="attributes">
                 <attribute name="states">draft,to approve,sent,purchase,review</attribute>
             </xpath>
-
             <xpath expr="//button[@name='button_confirm'][@states='sent']" position="replace">
                 <button name="button_confirm" type="object" states="review" string="Confirm Order" class="oe_highlight" data-hotkey="v"/>
             </xpath>
             <xpath expr="//button[@name='button_confirm'][@states='draft']" position="replace">
                 <button/>
             </xpath>
-            <xpath expr="//header" position="inside">
+            <xpath expr="//header/button[1]" position="before">
                 <button name="action_set_to_review"
                     type="object"
                     string="Sumbit to Pricing"

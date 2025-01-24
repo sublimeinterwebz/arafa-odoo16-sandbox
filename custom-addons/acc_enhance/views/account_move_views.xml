@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_account_move_form_inherit" model="ir.ui.view">
+        <field name="name">account.move.form.inherit</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[1]" position="before">
+                <button name="action_set_to_review"
+                    type="object"
+                    string="Submit to Pricing"
+                    class="oe_highlight"
+                    attrs="{'invisible': ['|', ('state', '!=', 'draft'), ('selling_mode', '!=', 'wholesale')]}"/>
+            </xpath>
+
+
+            <xpath expr="//header/button[1]" position="before">
+                <button name="action_post_2"
+                    type="object"
+                    string="Confirm!"
+                    class="oe_highlight"
+                    modifiers='{"invisible": [[ "state", "not in", ["review"] ]]}'/>
+                
+                <button name="action_set_to_unreview"
+                    type="object"
+                    string="Set to draft"
+                    class="oe_highlight"
+                    attrs="{'invisible': [('state', '!=', 'review')]}"/>
+            </xpath>
+
+            <xpath expr="//notebook" position="inside">
+                <page string="Pricing" attrs="{'invisible': [('selling_mode', '!=', 'wholesale')]}">
+                    
+                    <field name="grouped_line_ids" widget="one2many_list" mode="tree,kanban"  on_change="1" modifiers="{&quot;readonly&quot;: [[&quot;state&quot;, &quot;in&quot;, [&quot;done&quot;, &quot;cancel&quot;]]]}">
+                        <tree editable="false">
+                            <field name="move_type" invisible="1"/>
+                            <field name="product_template_id" string="Product" widget="many2one"  options="{'no_create': True}"/> 
+                            <field name="total_quantity" string="Quantity" />
+                            <field name="bprice" string='Price' widget="monetary" options="{'currency_field': 'currency_id'}"/>  
+                            <field name="profit_percentage" string='PP' attrs="{'invisible': [('move_type', '!=', 'in_invoice')]}">
+                                <attribute name="class">text-center</attribute>
+                            </field>
+                            <field name="sale_price" string="SPrice" attrs="{'invisible': [('move_type', '!=', 'in_invoice')]}"/>
+                        </tree>
+                    </field>
+                    <div style="position: relative; min-height: 50px;">
+                        
+                        <div style="position: absolute; bottom: 10px; right: 10px; font-weight: bold;">
+                            <label for="amount_total" style="margin-right: 5px;">Total:</label>
+                            <field name="amount_total" 
+                                widget="monetary" 
+                                options="{'currency_field': 'currency_id'}"
+                                style="display: inline;"/>
+                        </div>
+
+                    </div>
+                </page>
+            </xpath>
+
+        <!--
+            <xpath expr="//header" position="inside">
+                <button name="action_set_to_review"
+                    type="object"
+                    string="Sumbit to Pricing"
+                    class="oe_highlight"
+                    modifiers='{"invisible": [[ "state", "not in", ["draft"] ]]}'/>
+            </xpath>
+            -->
+
+            
+        </field>
+    </record>
+
+
+</odoo>

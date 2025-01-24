@@ -181,7 +181,16 @@ class PurchaseOrderLineGrouped(models.Model):
     _name = 'purchase.order.line.grouped'
     _description = 'Grouped Purchase Order Lines'
 
-    purchase_order_id = fields.Many2one('purchase.order', string='Purchase Order', required=True, ondelete='cascade')
+    purchase_order_id = fields.Many2one('purchase.order', string='Purchase Order', ondelete='cascade')
+    
+    move_id = fields.Many2one('account.move', string='Account Move', ondelete='cascade')
+
+    move_type = fields.Selection(
+        related='move_id.move_type',
+        store=False, 
+        string="Move Type",
+    )
+
     product_template_id = fields.Many2one(
         comodel_name='product.template',
         string='Product Template',
@@ -190,11 +199,12 @@ class PurchaseOrderLineGrouped(models.Model):
         readonly=True
     )
     
-    #product_id = fields.Many2one('product.product',string='Product',required=True)
-
     bprice = fields.Float(string='Purchase Price', required=True, readonly=False)
+    
     total_quantity = fields.Float(string='Total Quantity', readonly=True)
+    
     sale_price = fields.Float(string='Selling Price', related='product_template_id.list_price', readonly=True)
+    
     profit_percentage = fields.Char(
         string="Profit %", 
         compute='_compute_profit_percentage', 
@@ -311,7 +321,9 @@ class PurchaseOrder(models.Model):
 
                 for line in related_lines:
                     line.price_unit = grouped_line.bprice
-
+    
+    
+                
     def button_confirm(self):
         for order in self:
             # Check if the order state is 'draft', 'sent', or 'review'

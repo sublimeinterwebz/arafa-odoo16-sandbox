@@ -1,12 +1,19 @@
 from odoo import models, fields, api
 import json
+from datetime import timedelta
 
 class AccountMoveLineFilterWizard(models.TransientModel):
     _name = 'account.move.line.filter.wizard'
     _description = 'Account Move Line Filter Wizard'
 
-    start_date = fields.Date(string='Start Date')
-    end_date = fields.Date(string='End Date')
+    start_date = fields.Date(
+        string='Start Date',
+        default=lambda self: fields.Date.context_today(self) - timedelta(days=65)  # Uses self for context compatibility
+    )
+    end_date = fields.Date(
+        string='End Date',
+        default=lambda self: fields.Date.context_today(self)   # Subtract 100 days
+    )
     partner_id = fields.Many2one('res.partner', string='Partner')
     
     def apply_filter(self):
