@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <template id="report_simple_barcode">
+            <div class="page" style="width: 100mm; height: 50mm; padding: 5mm; box-sizing: border-box;">
+                <style>
+                    table {
+                        width: 100%;
+                        height: 100%;
+                        border-collapse: collapse;
+                    }
+                    table, th, td {
+                        border: 1px solid black;
+                    }
+                    td {
+                        padding: 2px;
+                        vertical-align: middle;
+                    }
+                    .text-center {
+                        text-align: center;
+                    }
+                    .text-right {
+                        text-align: right;
+                    }
+                    .align-middle {
+                        vertical-align: middle;
+                    }
+                    h5 {
+                        margin: 0;
+                        font-size: 12px;
+                    }
+                    span {
+                        font-size: 10px;
+                        display: block;
+                        word-wrap: break-word;
+                    }
+                </style>
+                <table dir="rtl">
+                    <tr>
+                        <td colspan="2" class="text-center">
+                            <span>
+                                <span t-field="move_line.company_id.name"/>
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+
+                        <t t-if="round(move_line.qty_done, 1) > 1">
+                            <td class="text-center align-middle" style="border: none !important;">
+                                <h5 t-esc="str(round(move_line.qty_done, 1)) + ' ' + move_line.product_uom_id.name"/>
+                            </td>
+                        </t>
+                        <t t-else="">
+                            <td class="text-center align-middle" style="border: none !important;"></td>
+                        </t>
+
+                        <td class="text-center align-middle" style="height: 20mm; border: none !important;">
+                            <t t-if="move_line.lot_name">
+                                <!-- Generate barcode using Odoo's barcode widget -->
+                                <div t-field="move_line.lot_name"
+                                    t-options="{'widget': 'barcode', 'width': 600, 'height': 100, 'img_style': 'width: 100%; height: 15mm;'}"/>
+                                <span t-field="move_line.lot_name"/>
+                            </t>
+                            <t t-else="">
+                                <span class="text-muted">No barcode available</span>
+                            </t>
+                        </td>
+                        
+                    </tr>
+                    <tr>
+
+                        <td colspan="2" class="text-center">
+                            <t t-if="move_line.product_id.product_template_attribute_value_ids">
+                                <span t-esc="move_line.product_id.name + ' - ' + ' - '.join(attr.name for attr in move_line.product_id.product_template_attribute_value_ids)"/>
+                            </t>
+                            <t t-else="">
+                                <span t-esc="move_line.product_id.name"/>
+                            </t>
+                        </td>
+
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="font-size: 4px;" class="text-right">
+                            <t t-if="move_line.company_id.city">
+                                <span t-esc="move_line.company_id.city" style="float:right;"/>
+                                <span style="float:right;">-</span>
+                            </t>
+                            <t t-if="move_line.company_id.street">
+                                <span t-esc="move_line.company_id.street" style="float:right;"/>
+                                <span style="float:right;">-</span>
+                            </t>
+                            <t t-if="move_line.company_id.website">
+                                <span t-esc="move_line.company_id.website" style="float:right;"/>
+                                <span style="float:right;">-</span>
+                            </t>
+                            <t t-if="move_line.company_id.phone">
+                                <span t-esc="move_line.company_id.phone" style="float:right;"/>
+                            </t>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </template>
+
+
+        <template id="barcode_template">
+            <t t-call="web.basic_layout">
+                <div class="page">
+                    <t t-foreach="docs" t-as="move_line">
+                        <t t-call="stock_enhance.report_simple_barcode">
+                            <t t-set="move_line" t-value="move_line"/>
+                        </t>
+                        <!-- Force a page break after each record -->
+                        <div style="page-break-after: always;"></div>
+                    </t>
+                </div>
+            </t>
+        </template>
+
+        <template id="picking_barcode_template">
+            <t t-call="web.basic_layout">
+                <div class="page">
+                    <t t-foreach="docs" t-as="picking">
+                        <t t-foreach="picking.move_line_ids" t-as="move_line">
+                            <t t-call="stock_enhance.report_simple_barcode">
+                                <t t-set="move_line" t-value="move_line"/>
+                            </t>
+                            <!-- Force a page break after each record -->
+                            <div style="page-break-after: always;"></div>
+                        </t>
+                    </t>
+                </div>
+            </t>
+        </template>
+
+        <record id="barcode_format_2w_1h" model="report.paperformat">
+            <field name="name">Barcode Format 2w x 1h</field>
+            <field name="default" eval="False"/>
+            <field name="format">custom</field>
+            <field name="page_width">50</field>
+            <field name="page_height">100</field>
+            <field name="orientation">Landscape</field>
+            <field name="dpi">90</field>
+            <field name="margin_top">0</field>
+            <field name="margin_bottom">0</field>
+            <field name="margin_left">0</field>
+            <field name="margin_right">0</field>
+            <field name="header_spacing">5</field>
+        </record>
+
+        <record id="action_report_stock_move_line_barcode" model="ir.actions.report">
+            <field name="name">Lots Barcode (PDF)</field>
+            <field name="model">stock.picking</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">stock_enhance.picking_barcode_template</field>
+            <field name="report_file">stock_enhance.picking_barcode_template</field>
+            <field name="paperformat_id" ref="stock_enhance.barcode_format_2w_1h"/>
+        </record>
+
+
+    </data>
+</odoo>
