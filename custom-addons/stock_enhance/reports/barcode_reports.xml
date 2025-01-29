@@ -2,7 +2,7 @@
 <odoo>
     <data>
         <template id="report_simple_barcode">
-            <div class="page" style="width: 100mm; height: 50mm; padding: 5mm; box-sizing: border-box;">
+            <div class="page" style="width: 100mm; height: 50mm; padding: 1mm; box-sizing: border-box;">
                 <style>
                     table {
                         width: 100%;
@@ -27,7 +27,8 @@
                     }
                     h5 {
                         margin: 0;
-                        font-size: 12px;
+                        font-weight: bold;
+                        font-size: 16px;
                     }
                     span {
                         font-size: 10px;
@@ -38,9 +39,7 @@
                 <table dir="rtl">
                     <tr>
                         <td colspan="2" class="text-center">
-                            <span>
-                                <span t-field="move_line.company_id.name"/>
-                            </span>
+                            <h5 t-field="move_line.company_id.name"/>
                         </td>
                     </tr>
                     <tr>
@@ -69,7 +68,7 @@
                     </tr>
                     <tr>
 
-                        <td colspan="2" class="text-center">
+                        <td colspan="2" style="font-weight: bold;" class="text-center">
                             <t t-if="move_line.product_id.product_template_attribute_value_ids">
                                 <span t-esc="move_line.product_id.name + ' - ' + ' - '.join(attr.name for attr in move_line.product_id.product_template_attribute_value_ids)"/>
                             </t>
@@ -80,7 +79,7 @@
 
                     </tr>
                     <tr>
-                        <td colspan="2" style="font-size: 4px;" class="text-right">
+                        <td colspan="2" style="text-align: center;" class="text-center">
                             <t t-if="move_line.company_id.city">
                                 <span t-esc="move_line.company_id.city" style="float:right;"/>
                                 <span style="float:right;">-</span>
@@ -137,14 +136,14 @@
             <field name="name">Barcode Format 2w x 1h</field>
             <field name="default" eval="False"/>
             <field name="format">custom</field>
-            <field name="page_width">50</field>
-            <field name="page_height">100</field>
+            <field name="page_width">37</field>
+            <field name="page_height">70</field>
             <field name="orientation">Landscape</field>
             <field name="dpi">90</field>
             <field name="margin_top">0</field>
             <field name="margin_bottom">0</field>
             <field name="margin_left">0</field>
-            <field name="margin_right">0</field>
+            <field name="margin_right">2.5</field>
             <field name="header_spacing">5</field>
         </record>
 

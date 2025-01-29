@@ -1,37 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>    
     
-<!--
-    <record id="view_stock_move_nosuggest_operations_lot_inherit" model="ir.ui.view">
-        <field name="name">stock.move.nosuggest.operations.lot.inherit</field>
-        <field name="model">stock.move</field>
-        <field name="inherit_id" ref="stock_enhance.view_stock_move_nosuggest_operations_lot"/> 
-        <field name="arch" type="xml">
 
-            <field name="move_line_nosuggest_ids" context="{'tree_view_ref': 'stock.view_stock_move_line_operation_tree', 'form_view_ref': 'stock.view_move_line_mobile_form', 'default_picking_id': picking_id, 'default_move_id': id, 'default_product_id': product_id, 'default_location_id': location_id, 'default_location_dest_id': location_dest_id, 'default_company_id': company_id}" on_change="1" modifiers="{&quot;readonly&quot;: [&quot;|&quot;, [&quot;state&quot;, &quot;=&quot;, &quot;cancel&quot;], &quot;&amp;&quot;, [&quot;state&quot;, &quot;=&quot;, &quot;done&quot;], [&quot;is_locked&quot;, &quot;=&quot;, true]]}"><tree editable="bottom" decoration-muted="state == 'done' and is_locked == True" decoration-success="reserved_uom_qty==qty_done" decoration-danger="qty_done &gt; reserved_uom_qty and state != 'done' and picking_code != 'incoming'" default_order="result_package_id desc, location_id asc, location_dest_id asc, picking_id asc, id">
-            <field name="company_id" invisible="1" force_save="1" modifiers="{&quot;readonly&quot;: true, &quot;required&quot;: true, &quot;column_invisible&quot;: true}"/>
-            <field name="picking_id" invisible="1" force_save="1" on_change="1" modifiers="{&quot;column_invisible&quot;: true}" can_create="true" can_write="true"/>
-            <field name="move_id" invisible="1" force_save="1" on_change="1" modifiers="{&quot;column_invisible&quot;: true}" can_create="true" can_write="true"/>
-            <field name="product_uom_category_id" invisible="1" modifiers="{&quot;readonly&quot;: true, &quot;column_invisible&quot;: true}"/>
-            <field name="product_id" on_change="1" invisible="1" modifiers="{&quot;column_invisible&quot;: true}" can_create="true" can_write="true"/>
-            <field name="package_level_id" invisible="1" modifiers="{&quot;column_invisible&quot;: true}" can_create="true" can_write="true"/>
-            <field name="location_id" invisible="1" modifiers="{&quot;required&quot;: true, &quot;column_invisible&quot;: true}" can_create="true" can_write="true"/>
-            <field name="location_dest_id" invisible="1" modifiers="{&quot;required&quot;: true, &quot;column_invisible&quot;: true}" can_create="true" can_write="true"/>   
-            <field name="package_id" invisible="1" modifiers="{&quot;column_invisible&quot;: true}" can_create="true" can_write="true"/>
-            <field name="result_package_id" invisible="1" on_change="1" modifiers="{&quot;column_invisible&quot;: true}" can_create="true" can_write="true"/>
-            <field name="lot_id" invisible="1" domain="[('product_id', '=', parent.product_id), ('company_id', '=', company_id)]" context="{                             'active_picking_id': picking_id,                             'default_company_id': parent.company_id,                             'default_product_id': parent.product_id,                         }" on_change="1" can_create="true" can_write="true" modifiers="{&quot;readonly&quot;: [&quot;&amp;&quot;, [&quot;package_level_id&quot;, &quot;!=&quot;, false], [&quot;parent.picking_type_entire_packs&quot;, &quot;=&quot;, true]], &quot;column_invisible&quot;: true}"/>
-            <field name="qty_done" on_change="1" modifiers="{&quot;readonly&quot;: [&quot;|&quot;, &quot;&amp;&quot;, [&quot;state&quot;, &quot;=&quot;, &quot;done&quot;], [&quot;is_locked&quot;, &quot;=&quot;, true], &quot;&amp;&quot;, [&quot;package_level_id&quot;, &quot;!=&quot;, false], [&quot;parent.picking_type_entire_packs&quot;, &quot;=&quot;, true]]}"/>
-            <field name="lot_name" string="Lot/Serial Number"  placeholder="Write your SN/LN one by one or scan Barcodes" on_change="1" modifiers="{&quot;readonly&quot;: [&quot;&amp;&quot;, [&quot;package_level_id&quot;, &quot;!=&quot;, false], [&quot;parent.picking_type_entire_packs&quot;, &quot;=&quot;, true]]}"/>
-            <field name="reserved_uom_qty" invisible="1"  modifiers="{&quot;readonly&quot;: true, &quot;required&quot;: true, &quot;column_invisible&quot;: true}"/>
-            <field name="state" invisible="1" modifiers="{&quot;readonly&quot;: true, &quot;column_invisible&quot;: true}"/>
-            <field name="is_locked" invisible="1" modifiers="{&quot;readonly&quot;: true, &quot;column_invisible&quot;: true}"/>
-            <field name="picking_code" invisible="1" modifiers="{&quot;readonly&quot;: true, &quot;column_invisible&quot;: true}"/>
-            <field name="product_uom_id" invisible="1" options="{'no_open': True, 'no_create': True}" string="Unit of Measure" on_change="1" modifiers="{&quot;readonly&quot;: [&quot;|&quot;, &quot;|&quot;, [&quot;reserved_uom_qty&quot;, &quot;!=&quot;, 0.0], &quot;&amp;&quot;, [&quot;package_level_id&quot;, &quot;!=&quot;, false], [&quot;parent.picking_type_entire_packs&quot;, &quot;=&quot;, true], &quot;&amp;&quot;, [&quot;state&quot;, &quot;=&quot;, &quot;done&quot;], [&quot;id&quot;, &quot;!=&quot;, false]], &quot;required&quot;: true}" can_create="true" can_write="true"/>
-            </tree></field>
-                
+    <record id="view_stock_move_nosuggest_operations_inherit" model="ir.ui.view">
+        <field name="name">stock.move.nosuggest.operations.inherit</field>
+        <field name="model">stock.move</field>
+        <field name="inherit_id" ref="stock.view_stock_move_nosuggest_operations"/> 
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='sequence']" position="after">
+                <header>
+                    <button string="Import" type="object" name="action_import_lots_quantities" class="btn-primary" icon="fa-upload"/>
+                </header>
+            </xpath>
         </field>
     </record>
--->
+
+
     <record id="view_stock_move_nosuggest_operations_lot" model="ir.ui.view">
         <field name="name">stock_enhance.move.nosuggest.operations.lot</field>
         <field name="model">stock.move</field>
