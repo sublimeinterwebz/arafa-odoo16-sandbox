@@ -147,7 +147,7 @@
             <field name="header_spacing">5</field>
         </record>
 
-        <record id="action_report_stock_move_line_barcode" model="ir.actions.report">
+        <record id="action_report_stock_move_barcode" model="ir.actions.report">
             <field name="name">Lots Barcode (PDF)</field>
             <field name="model">stock.picking</field>
             <field name="report_type">qweb-pdf</field>
@@ -156,6 +156,13 @@
             <field name="paperformat_id" ref="stock_enhance.barcode_format_2w_1h"/>
         </record>
 
-
+        <record id="action_report_stock_move_line_barcode" model="ir.actions.report">
+            <field name="name">Products Barcode (PDF)</field>
+            <field name="model">stock.move.line</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">stock_enhance.barcode_template</field>
+            <field name="report_file">stock_enhance.barcode_template</field>
+            <field name="paperformat_id" ref="stock_enhance.barcode_format_2w_1h"/>
+        </record>
     </data>
 </odoo>

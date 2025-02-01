@@ -6,6 +6,7 @@ from ast import literal_eval  # Import literal_eval for barcode parsing
 from odoo.tools.safe_eval import safe_eval
 from collections import defaultdict #, OrderedDict, Counter
 import re
+from odoo.exceptions import UserError
 #from odoo.exceptions import RedirectWarning, UserError
 
 
@@ -18,6 +19,7 @@ class StockMove(models.Model):
         compute='_compute_move_lines_count',
         store=False,
     )
+    select_all = fields.Boolean(string='Select All', help="Select all move records",default=False)
 
     @api.depends('move_line_ids', 'move_line_nosuggest_ids')
     def _compute_move_lines_count(self):
@@ -406,13 +408,47 @@ class StockMove(models.Model):
             ),
         }
     
+
+    def action_print_barcode(self):
+        self.ensure_one()
+
+        move_lines = self.move_line_nosuggest_ids.filtered(lambda ml: ml.select_print)
+
+        if not move_lines:
+            raise UserError("No move lines selected for printing.")
+
+        report_action = self.env.ref('stock_enhance.action_report_stock_move_line_barcode')
+        if not report_action:
+            raise UserError("Report action not found. Please check your module configuration.")
+
+        return report_action.with_context(discard_logo_check=True).report_action(move_lines)
+
+    def toggle_select_print(self):
+        """Toggle select_print field for all move lines based on select_all field."""
+        self.ensure_one()  # Ensure only one record is processed
+
+        # Toggle select_all value
+        new_select_all = not self.select_all
+        self.update({'select_all': new_select_all})
+
+        # Get all move lines in the view and toggle select_print
+        move_lines = self.move_line_nosuggest_ids
+        if move_lines:
+            move_lines.update({'select_print': new_select_all})
+
+        return self.action_show_details()
+
+
+
+
+
+
 #    @api.depends('move_line_ids', 'move_line_nosuggest_ids')
 #    def _compute_display_clear_serial(self):
 #        self.display_clear_serial = False
 #        for move in self:
 #            move.display_clear_serial = move._get_move_lines()
 
-   
 class StockLot(models.Model):
     _inherit = 'stock.lot'
 
@@ -443,7 +479,7 @@ class StockMoveLine(models.Model):
         readonly=False,
         help="Lot name automatically assigned when conditions are met.",
     )
-    
+    select_print = fields.Boolean(string='Select',default=True)
 
     def _generate_lot_name_sequence(self):
         """Generates the next sequence for stock.lot.serial."""

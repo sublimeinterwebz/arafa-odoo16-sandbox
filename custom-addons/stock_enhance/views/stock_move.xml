@@ -10,6 +10,7 @@
             <xpath expr="//field[@name='sequence']" position="after">
                 <header>
                     <button string="Import" type="object" name="action_import_lots_quantities" class="btn-primary" icon="fa-upload"/>
+                    <button string="Print" type="object" name="action_print_barcode" class="btn-primary" icon="fa-print"/>
                 </header>
             </xpath>
         </field>
@@ -24,6 +25,7 @@
             <form string="Move Detail">
                 <header>
                     <button string="Import" type="object" name="action_import_lots_quantities" class="btn-primary" icon="fa-upload"/>
+                    <button string="Print" type="object" name="action_print_barcode" class="btn-primary" icon="fa-print"/>
                 </header>
                 <field name="sequence" invisible="1"/>
                 <field name="company_id" invisible="1"/>
@@ -38,6 +40,7 @@
                 <field name="from_immediate_transfer" invisible="1"/>
                 <field name="product_uom_category_id" invisible="1"/>
                 <field name="display_clear_serial" invisible="1"/>
+                <field name="select_all" invisible="1"/>
                 <group>
                     <group>
                         <field name="product_id" readonly="1"/>
@@ -57,6 +60,11 @@
                                     title="Clear Lines"
                                     attrs="{'invisible': [('move_lines_count', '=', 0)]}">
                                 <span>Clear All</span>
+                            </button>
+                            <button name="toggle_select_print" type="object"
+                                    class="btn-link" data-hotkey="y"
+                                    title="Select Lines">
+                                <span>Select All</span>
                             </button>
                         </div>
                     </group>
@@ -108,6 +116,7 @@
                     placeholder="Write your SN/LN one by one or copy paste a list."
                     attrs="{'readonly': ['&amp;', ('package_level_id', '!=', False), ('parent.picking_type_entire_packs', '=', True)]}"
                     invisible="not context.get('show_lots_text')"/>
+                <field name="select_print"/>
                 <field name="package_id" attrs="{'readonly': ['&amp;', ('package_level_id', '!=', False), ('parent.picking_type_entire_packs', '=', True)]}" invisible="not context.get('show_package')" groups="stock.group_tracking_lot"/>
                 <field name="result_package_id" attrs="{'readonly': ['&amp;', ('package_level_id', '!=', False), ('parent.picking_type_entire_packs', '=', True)]}" groups="stock.group_tracking_lot" context="{'picking_id': picking_id}"/>
                 <field name="owner_id" attrs="{'readonly': ['&amp;', ('package_level_id', '!=', False), ('parent.picking_type_entire_packs', '=', True)]}" invisible="not context.get('show_owner')" groups="stock.group_tracking_owner"/>
@@ -125,4 +134,39 @@
         </field>
     </record>
 
+        
+
+    <record id="view_stock_move_nosuggest_operations_inherit" model="ir.ui.view">
+        <field name="name">stock_enhance.move.nosuggest.operations.print</field>
+        <field name="model">stock.move</field>
+        <field name="inherit_id" ref="stock.view_stock_move_nosuggest_operations"/> 
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='move_line_nosuggest_ids']/tree/field[@name='qty_done']" position="before">
+                <field name="select_print"/>
+            </xpath>
+            <xpath expr="//button[@name='action_clear_lines_show_details']" position="after">
+                <button name="toggle_select_print" type="object"
+                        class="btn-link" data-hotkey="y"
+                        title="Select Lines">
+                    <span>Select All</span>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='sequence']" position="after">
+                <header>
+                    <button string="Import" type="object" name="action_import_lots_quantities" class="btn-primary" icon="fa-upload"/>
+                    <button string="Print" type="object" name="action_print_barcode" class="btn-primary" icon="fa-print"/>
+                </header>
+            </xpath>
+            <xpath expr="//label[@for='quantity_done']/following-sibling::div" position="replace">
+                <div class="o_row">
+                    <span><field name="move_lines_count" readonly="1" nolabel="1"/></span>
+                    <span attrs="{'invisible': ['|', ('state', '=', 'done'), ('from_immediate_transfer', '=', True)]}"> / </span>
+                    <span><field name="quantity_done" readonly="1" nolabel="1"/></span>
+                    <span><field name="product_uom" readonly="1" nolabel="1" attrs="{'invisible': [('from_immediate_transfer', '=', True)]}"/></span>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    
 </odoo>
