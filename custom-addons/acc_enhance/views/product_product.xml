@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_product_form_inherit_discount" model="ir.ui.view">
+        <field name="name">product.product.normal.form.view.inherit.discount</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="arch" type="xml">
+            <!-- Locate lst_price field and insert new fields before it -->
+            <xpath expr="//field[@name='lst_price']" position="before">
+                <field name="price_before_discount" class="oe_inline" widget='monetary' options="{'currency_field': 'currency_id', 'field_digits': True}"/>
+                <div class="o_form_label">
+                    <div class="o_form_input">
+                        <field name="product_discount" class="oe_inline"/>
+                        <span class="ml-1">%</span>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

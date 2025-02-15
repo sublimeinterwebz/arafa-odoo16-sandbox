@@ -39,7 +39,9 @@
                 <table dir="rtl">
                     <tr>
                         <td colspan="2" class="text-center">
-                            <h5 t-field="move_line.company_id.name"/>
+                            <h5 t-if="env.company">
+                                <span t-esc="env.company.name"/>
+                            </h5>
                         </td>
                     </tr>
                     <tr>
@@ -210,7 +212,7 @@
                         </tr>
                         <tr>
                             <td style="text-decoration: line-through;text-align:center;font-size:20px;font-weight:bold;width:50%;" class="text-center">
-                                <strong t-esc="'%.2f' % product.list_price"/>
+                                <strong t-esc="'%.2f' % product.price_before"/>
                             </td>
                             <td style="text-align:center;font-size:20px;font-weight:bold;width:50%;" class="text-center">
                                 <strong t-esc="'%.2f' % product.list_price"/>
@@ -269,10 +271,12 @@
                             </td>
                         </tr>
                         <tr>
-                            <td style="text-decoration: line-through;text-align:center;font-size:20px;font-weight:bold;width:50%;" class="text-center">
-                                <strong t-esc="'%.2f' % product.list_price"/>
+                            <td style="text-decoration: line-through; text-align:center; font-size:20px; font-weight:bold; width:50%;" 
+                                class="text-center">
+                                <strong t-if="product.price_before_discount &gt; product.list_price" 
+                                        t-esc="'%.2f' % product.price_before_discount"/>
                             </td>
-                            <td style="text-align:center;font-size:20px;font-weight:bold;width:50%;" class="text-center">
+                            <td style="text-align:center; font-size:20px; font-weight:bold; width:50%;" class="text-center">
                                 <strong t-esc="'%.2f' % product.list_price"/>
                             </td>
                         </tr>

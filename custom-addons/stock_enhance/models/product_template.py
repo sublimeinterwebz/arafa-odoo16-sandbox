@@ -28,24 +28,3 @@ class ProductTemplate(models.Model):
             vals['company_id'] = self.env.company.id
         return super(ProductTemplate, self).write(vals)
 
-class ProductProduct(models.Model):
-    _inherit = 'product.product'
-
-    company_id = fields.Many2one(
-        'res.company',
-        string='Company',
-        default=lambda self: self.env.company,  # Set default to the current company
-    )
-
-    @api.model
-    def create(self, vals):
-        # Set the company_id to the current user's company if not provided
-        if 'company_id' not in vals:
-            vals['company_id'] = self.env.company.id
-        return super(ProductProduct, self).create(vals)
-
-    def write(self, vals):
-        # Ensure the company_id is set correctly when updating
-        if 'company_id' not in vals:
-            vals['company_id'] = self.env.company.id
-        return super(ProductProduct, self).write(vals)

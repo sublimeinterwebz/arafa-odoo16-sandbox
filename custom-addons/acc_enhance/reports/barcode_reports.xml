@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <template id="report_simple_barcode">
+            <div class="page" style="width: 100mm; height: 50mm; padding: 1mm; box-sizing: border-box;">
+                <style>
+                    table {
+                        width: 100%;
+                        height: 100%;
+                        border-collapse: collapse;
+                    }
+                    table, th, td {
+                        border: 1px solid black;
+                    }
+                    td {
+                        padding: 2px;
+                        vertical-align: middle;
+                    }
+                    .text-center {
+                        text-align: center;
+                    }
+                    .text-right {
+                        text-align: right;
+                    }
+                    .align-middle {
+                        vertical-align: middle;
+                    }
+                    h5 {
+                        margin: 0;
+                        font-weight: bold;
+                        font-size: 16px;
+                    }
+                    span {
+                        font-size: 10px;
+                        display: block;
+                        word-wrap: break-word;
+                    }
+                </style>
+                <table dir="rtl">
+                    <tr>
+                        <td colspan="2" class="text-center">
+                            <h5 t-if="env.company">
+                                <span t-esc="env.company.name"/>
+                            </h5>
+                        </td>
+                    </tr>
+                    <tr>
+
+                        <t t-if="round(move_line.qty_done, 1) > 1">
+                            <td class="text-center align-middle" style="border: none !important;">
+                                <h5 t-esc="str(round(move_line.qty_done, 1)) + ' ' + move_line.product_uom_id.name"/>
+                            </td>
+                        </t>
+                        <t t-else="">
+                            <td class="text-center align-middle" style="border: none !important;"></td>
+                        </t>
+
+                        <td class="text-center align-middle" style="height: 20mm; border: none !important;">
+                            <t t-if="move_line.lot_name">
+                                <!-- Generate barcode using Odoo's barcode widget -->
+                                <div t-field="move_line.lot_name"
+                                    t-options="{'widget': 'barcode', 'width': 600, 'height': 100, 'img_style': 'width: 100%; height: 15mm;'}"/>
+                                <span t-field="move_line.lot_name"/>
+                            </t>
+                            <t t-else="">
+                                <span class="text-muted">No barcode available</span>
+                            </t>
+                        </td>
+                        
+                    </tr>
+                    <tr>
+
+                        <td colspan="2" style="font-weight: bold;" class="text-center">
+                            <t t-if="move_line.product_id.product_template_attribute_value_ids">
+                                <span t-esc="move_line.product_id.name + ' - ' + ' - '.join(attr.name for attr in move_line.product_id.product_template_attribute_value_ids)"/>
+                            </t>
+                            <t t-else="">
+                                <span t-esc="move_line.product_id.name"/>
+                            </t>
+                        </td>
+
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="text-align: center;" class="text-center">
+                            <t t-if="move_line.company_id.city">
+                                <span t-esc="move_line.company_id.city" style="float:right;"/>
+                                <span style="float:right;">-</span>
+                            </t>
+                            <t t-if="move_line.company_id.street">
+                                <span t-esc="move_line.company_id.street" style="float:right;"/>
+                                <span style="float:right;">-</span>
+                            </t>
+                            <t t-if="move_line.company_id.website">
+                                <span t-esc="move_line.company_id.website" style="float:right;"/>
+                                <span style="float:right;">-</span>
+                            </t>
+                            <t t-if="move_line.company_id.phone">
+                                <span t-esc="move_line.company_id.phone" style="float:right;"/>
+                            </t>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </template>
+
+
+        <template id="barcode_template">
+            <t t-call="web.basic_layout">
+                <div class="page">
+                    <t t-foreach="docs" t-as="move_line">
+                        <t t-call="acc_enhance.report_simple_barcode">
+                            <t t-set="move_line" t-value="move_line"/>
+                        </t>
+                        <!-- Force a page break after each record -->
+                        <div style="page-break-after: always;"></div>
+                    </t>
+                </div>
+            </t>
+        </template>
+
+        <template id="picking_barcode_template">
+            <t t-call="web.basic_layout">
+                <div class="page">
+                    <t t-foreach="docs" t-as="picking">
+                        <t t-foreach="picking.move_line_ids" t-as="move_line">
+                            <t t-call="acc_enhance.report_simple_barcode">
+                                <t t-set="move_line" t-value="move_line"/>
+                            </t>
+                            <!-- Force a page break after each record -->
+                            <div style="page-break-after: always;"></div>
+                        </t>
+                    </t>
+                </div>
+            </t>
+        </template>
+
+        <record id="barcode_format_2w_1h" model="report.paperformat">
+            <field name="name">Barcode Format 2w x 1h</field>
+            <field name="default" eval="False"/>
+            <field name="format">custom</field>
+            <field name="page_width">37</field>
+            <field name="page_height">70</field>
+            <field name="orientation">Landscape</field>
+            <field name="dpi">90</field>
+            <field name="margin_top">0</field>
+            <field name="margin_bottom">0</field>
+            <field name="margin_left">0</field>
+            <field name="margin_right">2.5</field>
+            <field name="header_spacing">5</field>
+        </record>
+
+        <record id="action_report_stock_move_barcode" model="ir.actions.report">
+            <field name="name">Lots Barcode (PDF)</field>
+            <field name="model">stock.picking</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">acc_enhance.picking_barcode_template</field>
+            <field name="report_file">acc_enhance.picking_barcode_template</field>
+            <field name="paperformat_id" ref="acc_enhance.barcode_format_2w_1h"/>
+        </record>
+
+        <record id="action_report_stock_move_line_barcode" model="ir.actions.report">
+            <field name="name">Lots Barcode (PDF)</field>
+            <field name="model">stock.move.line</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">acc_enhance.barcode_template</field>
+            <field name="report_file">acc_enhance.barcode_template</field>
+            <field name="paperformat_id" ref="acc_enhance.barcode_format_2w_1h"/>
+        </record>
+<!--=====================================product barcodes======================================================-->
+
+        <template id="report_product_template_barcode">
+            <!--<t t-call="web.basic_layout">-->
+            <t t-if="product">
+                <div style="width:440px;height:220px; display: inline-table; margin: 0; padding: 0;">
+                    <style>
+                        table {
+                            border-collapse: collapse;
+                            margin: 0;
+                            padding: 0;
+                            width: 100%;
+                        }
+                        table, th, td {
+                            border: 1px solid black;
+                        }
+                        body, html {
+                            margin: 0;
+                            padding: 0;
+                        }
+                    </style>
+                    <table dir="rtl" style="margin-top:10px">
+                        <tr>
+                            <td colspan="2" style="text-align:center" class="text-center">
+                                <t t-if="env.company">
+                                    <span style="font-size:30px;font-weight:bold;" t-esc="env.company.name"/>
+                                </t>
+                                <t t-else="">
+                                    <span class="text-muted">No company information available</span>
+                                </t>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="text-center align-middle" style="height: 20mm; border: none !important;" colspan="2">
+                                <t t-if="product.barcode">
+                                    <div t-field="product.barcode"
+                                        t-options="{'widget': 'barcode', 'width': 750, 'height': 50, 'img_style': 'width: 100%; height: 7.5mm;'}"/>
+                                    <span t-field="product.barcode" style="font-size:16px;font-weight:bold;"/>
+                                </t>
+                                <t t-else="">
+                                    <span class="text-muted">No barcode available</span>
+                                </t>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td style="text-decoration: line-through; text-align:center; font-size:20px; font-weight:bold; width:50%;" 
+                                class="text-center">
+                                <strong t-if="product.price_before_discount &gt; product.list_price" 
+                                        t-esc="'%.2f' % product.price_before_discount"/>
+                            </td>
+                            <td style="text-align:center; font-size:20px; font-weight:bold; width:50%;" class="text-center">
+                                <strong t-esc="'%.2f' % product.list_price"/>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td colspan="2" style="text-align:center;font-size:27px;font-weight:bold;margin-bottom:30px;" class="text-center">
+                                <span t-esc="product.display_name"/>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </t>
+        </template>
+
+        <template id="report_product_product_barcode">
+            <!--<t t-call="web.basic_layout">-->
+            <t t-if="product">
+                <div style="width:440px;height:220px; display: inline-table; margin: 0; padding: 0;">
+                    <style>
+                        table {
+                            border-collapse: collapse;
+                            margin: 0;
+                            padding: 0;
+                            width: 100%;
+                        }
+                        table, th, td {
+                            border: 1px solid black;
+                        }
+                        body, html {
+                            margin: 0;
+                            padding: 0;
+                        }
+                    </style>
+                    <table dir="rtl" style="margin-top:10px">
+                        <tr>
+                            <td colspan="2" style="text-align:center" class="text-center">
+                                <t t-if="env.company">
+                                    <span style="font-size:30px;font-weight:bold;" t-esc="env.company.name"/>
+                                </t>
+                                <t t-else="">
+                                    <span class="text-muted">No company information available</span>
+                                </t>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="text-center align-middle" style="height: 20mm; border: none !important;" colspan="2">
+                                <t t-if="product.barcode">
+                                    <div t-field="product.barcode"
+                                        t-options="{'widget': 'barcode', 'width': 750, 'height': 50, 'img_style': 'width: 100%; height: 7.5mm;'}"/>
+                                    <span t-field="product.barcode" style="font-size:16px;font-weight:bold;"/>
+                                </t>
+                                <t t-else="">
+                                    <span class="text-muted">No barcode available</span>
+                                </t>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td style="text-decoration: line-through; text-align:center; font-size:20px; font-weight:bold; width:50%;" 
+                                class="text-center">
+                                <strong t-if="product.price_before_discount &gt; product.list_price" 
+                                        t-esc="'%.2f' % product.price_before_discount"/>
+                            </td>
+                            <td style="text-align:center; font-size:20px; font-weight:bold; width:50%;" class="text-center">
+                                <strong t-esc="'%.2f' % product.list_price"/>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <td colspan="2" style="text-align:center;font-size:27px;font-weight:bold;margin-bottom:30px;" class="text-center">
+                                <t t-if="product.product_tmpl_id.attribute_line_ids">
+                                    <span t-esc="product.product_tmpl_id.name + ' - ' + ' - '.join(val.name for val in product.product_template_attribute_value_ids)"/>
+                                </t>
+                                <t t-else="">
+                                    <span t-esc="product.product_tmpl_id.name"/>
+                                </t>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </t>
+        </template>
+
+        <template id="report_productlabel_custom">
+            <t t-call="web.basic_layout">
+                <div class="page">
+                    <t t-foreach="docs" t-as="product">
+                        <t t-set="product" t-value="product"/>
+                        <t t-call="acc_enhance.report_product_template_barcode"/>
+                        <div style="page-break-after: always;"></div>
+                    </t>
+                </div>
+            </t>
+        </template>
+
+        <template id="report_pplabel_custom">
+            <t t-call="web.basic_layout">
+                <div class="page">
+                    <t t-foreach="docs" t-as="product">
+                        <t t-set="product" t-value="product"/>
+                        <t t-call="acc_enhance.report_product_product_barcode"/>
+                        <div style="page-break-after: always;"></div>
+                    </t>
+                </div>
+            </t>
+        </template>
+
+
+        <record id="action_report_product_template" model="ir.actions.report">
+            <field name="name">Product Barcode (PDF)</field>
+            <field name="model">product.template</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">acc_enhance.report_productlabel_custom</field>
+            <field name="report_file">acc_enhance.report_productlabel_custom</field>
+            <field name="paperformat_id" ref="acc_enhance.barcode_format_2w_1h"/>
+        </record>
+
+        <record id="action_report_product_product" model="ir.actions.report">
+            <field name="name">Product V Barcode (PDF)</field>
+            <field name="model">product.product</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">acc_enhance.report_pplabel_custom</field>
+            <field name="report_file">acc_enhance.report_pplabel_custom</field>
+            <field name="paperformat_id" ref="acc_enhance.barcode_format_2w_1h"/>
+        </record>
+
+    </data>
+</odoo>

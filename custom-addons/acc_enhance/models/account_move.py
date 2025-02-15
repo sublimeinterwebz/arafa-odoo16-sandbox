@@ -139,6 +139,7 @@ class AccountMove(models.Model):
 
                 for line in related_lines:
                     line.price_unit = grouped_line.bprice
+    
 
     
 class Ledger_RS(models.Model):
@@ -169,34 +170,27 @@ class Ledger_RS(models.Model):
         readonly=True
     )
 
-#    count_records_before_start_date = fields.Integer(
-#        string='Count of Records',
-#        compute='_compute_count_records_before_start_date',
-#        store=False,
-#        help="Count of records with dates smaller than the start_date in the context."
-#    )
+    price_before_discount = fields.Float(string="Price Before Discount", store=True)
+    product_discount = fields.Float(string="Discount (%)", default=0.0)
 
-#    @api.depends('date', 'partner_id')
-#    def _compute_count_records_before_start_date(self):
-#        for record in self:
-            # Retrieve start_date from context or use a default
-#            start_date = self.env.context.get('start_date')  # Use a default if not in context
+    @api.onchange('product_id')
+    def _onchange_product_id_set_price_before_discount(self):
+        """Set the original price before discount when selecting a product."""
+        for line in self:
+            if line.product_id:
+                line.price_before_discount = line.product_id.price_before_discount  # Use the product's sale price
+                line.product_discount = line.product_id.product_discount
 
-            # Ensure start_date is a date object
-#            if isinstance(start_date, str):
-#                start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+    @api.onchange('product_discount', 'price_before_discount')
+    def _onchange_discount_apply(self):
+        """Apply discount to the price unit."""
+        for line in self:
+            if line.product_discount and line.price_before_discount:
+                discount_amount = (line.price_before_discount * line.product_discount) / 100
+                line.price_unit = line.price_before_discount - discount_amount
+            else:
+                line.price_unit = line.price_before_discount  # Ensure price_unit updates correctly
 
-            # Define the domain
-#            domain = [
-#                ('date', '<', start_date),
-#                ('partner_id', '=', record.partner_id.id),
-#                ('parent_state', '=', 'posted'),
-#                ('amount_residual', '!=', 0),  # Ensure the move is posted
-#                ('account_id.reconcile', '=', True),         # Ensure the line is reconciled
-#            ]
-
-            # Count records matching the domain
-#            record.count_records_before_start_date = self.env['account.move.line'].search_count(domain)
 
     @api.depends('date', 'balance', 'partner_id')
     def _compute_pre_balance(self):
