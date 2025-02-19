@@ -212,15 +212,15 @@
                         </tr>
 
                         <tr>
-                            <td t-if="product.price_before_discount &gt; product.list_price" 
+                            <td t-if="product.list_price &gt; product.price_after_discount" 
                                 style="text-decoration: line-through; text-align:center; font-size:20px; font-weight:bold; width:50%;" 
                                 class="text-center">
-                                <strong t-esc="'%.2f' % product.price_before_discount"/>
+                                <strong t-esc="'%.2f' % product.list_price"/>
                             </td>
-                            <td t-att-colspan="product.price_before_discount &lt;= product.list_price and 2 or 1" 
+                            <td t-att-colspan="product.list_price &lt;= product.price_after_discount and 2 or 1" 
                                 style="text-align:center; font-size:20px; font-weight:bold; width:50%;" 
                                 class="text-center">
-                                <strong t-esc="'%.2f' % product.list_price"/>
+                                <strong t-esc="'%.2f' % product.price_after_discount"/>
                             </td>
                         </tr>
 
@@ -283,13 +283,15 @@
                         </tr>
 
                         <tr>
-                            <td style="text-decoration: line-through; text-align:center; font-size:20px; font-weight:bold; width:50%;" 
+                            <td t-if="product.list_price &gt; product.price_after_discount" 
+                                style="text-decoration: line-through; text-align:center; font-size:20px; font-weight:bold; width:50%;" 
                                 class="text-center">
-                                <strong t-if="product.price_before_discount &gt; product.list_price" 
-                                        t-esc="'%.2f' % product.price_before_discount"/>
-                            </td>
-                            <td style="text-align:center; font-size:20px; font-weight:bold; width:50%;" class="text-center">
                                 <strong t-esc="'%.2f' % product.list_price"/>
+                            </td>
+                            <td t-att-colspan="product.list_price &lt;= product.price_after_discount and 2 or 1" 
+                                style="text-align:center; font-size:20px; font-weight:bold; width:50%;" 
+                                class="text-center">
+                                <strong t-esc="'%.2f' % product.price_after_discount"/>
                             </td>
                         </tr>
                         
@@ -362,6 +364,11 @@
                             </td>
                         </tr>
                     </table>
+                    <tr>
+                        <td colspan="2" style="text-align:center; font-size:15px; font-weight:normal;" class="text-center">
+                            <span><t t-esc="'\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0Printed on: ' + datetime.datetime.now().strftime('%Y-%m-%d %I:%M:%S %p')"/></span>
+                        </td>
+                    </tr>
                 </div>
             </t>
         </template>
@@ -420,6 +427,11 @@
                             </td>
                         </tr>
                     </table>
+                    <tr>
+                        <td colspan="2" style="text-align:center; font-size:15px; font-weight:normal;" class="text-center">
+                            <span><t t-esc="'\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0Printed on: ' + datetime.datetime.now().strftime('%Y-%m-%d %I:%M:%S %p')"/></span>
+                        </td>
+                    </tr>
                 </div>
             </t>
         </template>

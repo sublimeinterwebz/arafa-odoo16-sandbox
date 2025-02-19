@@ -6,7 +6,7 @@
     'version': '1.0',
     'summary': 'Adds running Sum field',
     'depends': ['account','purchase','pa_extension'],
-    'data': ['views/acc_extension.xml' ,  'security/purchase_order_line_grouped_security.xml', 'security/partner_date_filter_security.xml', 'views/account_move_line_views.xml', 'views/account_move_views.xml', 'views/partner_date_filter.xml', 'views/product_product.xml', 'views/product_template.xml', 'reports/barcode_reports.xml' ],
+    'data': ['views/acc_extension.xml' ,  'security/purchase_order_line_grouped_security.xml', 'security/partner_date_filter_security.xml', 'views/account_move_line_views.xml', 'views/account_move_views.xml', 'views/partner_date_filter.xml', 'views/product_product.xml', 'views/product_template.xml', 'reports/barcode_reports.xml', 'views/product_attribute_value.xml' ],
     'installable': True,
     'application': False,
 }

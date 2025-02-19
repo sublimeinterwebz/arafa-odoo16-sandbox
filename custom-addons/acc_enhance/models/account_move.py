@@ -67,24 +67,21 @@ class AccountMove(models.Model):
 
     @api.model
     def create(self, vals):
-        # Create the account move record
         move = super(AccountMove, self).create(vals)
-
-        # Call the method to group lines only if the state is 'draft'
-        if move.state == 'draft':
+        # Run action_group_lines() only for customer invoices and credit notes in draft state
+        if move.state == 'draft' and move.move_type in ['out_invoice', 'out_refund']:
             move.action_group_lines()
-
         return move
 
     def write(self, vals):
-        # Call the original write method
         result = super(AccountMove, self).write(vals)
-
-        # Check if the state is 'draft' either in vals or current state
-        if ('state' in vals and vals['state'] == 'draft') or (self.state == 'draft'):
-            self.action_group_lines()
+        # Iterate over the recordset, so that if some moves are customer invoices/credit notes in draft state, run the method.
+        for move in self:
+            if move.state == 'draft' and move.move_type in ['out_invoice', 'out_refund']:
+                move.action_group_lines()
         return result
-    
+
+
     def action_set_to_review(self):
         for record in self:
             # Update the 'review' field to True and set the 'state' to 'review'
@@ -170,26 +167,25 @@ class Ledger_RS(models.Model):
         readonly=True
     )
 
-    price_before_discount = fields.Float(string="Price Before Discount", store=True)
-    product_discount = fields.Float(string="Discount (%)", default=0.0)
+    price_after_discount = fields.Float(string="Discounted Price", store=True)
 
     @api.onchange('product_id')
     def _onchange_product_id_set_price_before_discount(self):
         """Set the original price before discount when selecting a product."""
         for line in self:
-            if line.product_id:
-                line.price_before_discount = line.product_id.price_before_discount  # Use the product's sale price
-                line.product_discount = line.product_id.product_discount
+            if line.move_id.move_type in ['out_invoice', 'out_refund'] and line.product_id:
+                line.price_after_discount = line.product_id.price_after_discount  # Use the product's sale price
+                line.discount = line.product_id.product_discount
 
-    @api.onchange('product_discount', 'price_before_discount')
+    @api.onchange('product_discount', 'price_unit')
     def _onchange_discount_apply(self):
         """Apply discount to the price unit."""
         for line in self:
-            if line.product_discount and line.price_before_discount:
-                discount_amount = (line.price_before_discount * line.product_discount) / 100
-                line.price_unit = line.price_before_discount - discount_amount
+            if line.discount and line.price_unit:
+                discount_amount = (line.price_unit * line.discount) / 100
+                line.price_after_discount = line.price_unit - discount_amount
             else:
-                line.price_unit = line.price_before_discount  # Ensure price_unit updates correctly
+                line.price_after_discount = line.price_unit  # Ensure price_unit updates correctly
 
 
     @api.depends('date', 'balance', 'partner_id')

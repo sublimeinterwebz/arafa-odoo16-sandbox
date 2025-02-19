@@ -3,33 +3,24 @@ from odoo import models, fields, api
 class ProductTemplate(models.Model):
     _inherit = "product.template"
 
-    price_before_discount = fields.Float(string="Price Before Discount", store=True)
+    price_after_discount = fields.Float(string="Discounted Price", store=True)
     product_discount = fields.Float(string="Discount (%)", default=0.0)
+    disable_att_extra_price = fields.Boolean (string="Disable Generic Extra Price", default=False)
 
-    @api.onchange('list_price')
-    def _onchange_list_price_set_price_before_discount(self):
-        """Set price_before_discount when list_price is changed."""
-        for template in self:
-            if not template.price_before_discount:
-                template.price_before_discount = template.list_price  # Store original price
-            if template.price_before_discount:
-                discount_percentage = ((template.price_before_discount - template.list_price) / template.price_before_discount) * 100
-                template.product_discount = max(discount_percentage, 0.0)
-
-    @api.onchange('product_discount', 'price_before_discount')
+    @api.onchange('product_discount', 'list_price')
     def _onchange_discount_apply(self):
-        """Adjust list_price based on discount percentage."""
+        """Adjust price_after_discount based on discount percentage."""
         for template in self:
-            if template.price_before_discount:
-                discount_amount = (template.price_before_discount * template.product_discount) / 100
-                template.list_price = template.price_before_discount - discount_amount
+            if template.product_discount:
+                discount_amount = (template.list_price * template.product_discount) / 100
+                template.price_after_discount = template.list_price - discount_amount
             else:
-                template.list_price = template.price_before_discount
+                template.price_after_discount = template.list_price
 
-    @api.onchange('list_price')
-    def _onchange_list_price_recalculate_discount(self):
+    @api.onchange('price_after_discount')
+    def _onchange_price_after_discount_recalculate_discount(self):
         """Recalculate discount percentage if list_price changes manually."""
         for template in self:
-            if template.price_before_discount and template.list_price:
-                discount_percentage = ((template.price_before_discount - template.list_price) / template.price_before_discount) * 100
+            if template.price_after_discount and template.list_price:
+                discount_percentage = ((template.list_price - template.price_after_discount) / template.list_price) * 100
                 template.product_discount = max(discount_percentage, 0.0)

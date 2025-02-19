@@ -6,14 +6,17 @@
         <field name="inherit_id" ref="product.product_normal_form_view"/>
         <field name="arch" type="xml">
             <!-- Locate lst_price field and insert new fields before it -->
-            <xpath expr="//field[@name='lst_price']" position="before">
-                <field name="price_before_discount" class="oe_inline" widget='monetary' options="{'currency_field': 'currency_id', 'field_digits': True}"/>
+            <xpath expr="//field[@name='lst_price']" position="after">
                 <div class="o_form_label">
                     <div class="o_form_input">
                         <field name="product_discount" class="oe_inline"/>
                         <span class="ml-1">%</span>
                     </div>
                 </div>
+                <field name="price_after_discount" class="oe_inline" widget='monetary' options="{'currency_field': 'currency_id', 'field_digits': True}"/>
+            </xpath>
+            <xpath expr="//field[@name='categ_id']" position="after">
+                <field name="disable_att_extra_price"/>
             </xpath>
         </field>
     </record>

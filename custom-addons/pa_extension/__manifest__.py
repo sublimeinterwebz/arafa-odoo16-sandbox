@@ -6,7 +6,7 @@
     'version': '1.0',
     'summary': 'Adds a Quantifiable field to Product Attribute',
     'depends': ['product', 'sale', 'stock'],
-    'data': ['views/pa_extension.xml', 'views/pa_ext_reports.xml', 'views/stock.xml' ],
+    'data': ['views/pa_extension.xml', 'views/pa_ext_reports.xml', 'views/stock.xml', 'views/product_attribute.xml'],
     'installable': True,
     'application': False,
 }

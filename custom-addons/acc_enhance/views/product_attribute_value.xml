@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>    
+    <record id="view_product_attribute_form_inherit" model="ir.ui.view">
+        <field name="name">product.attribute.form.inherit</field>
+        <field name="model">product.attribute</field>
+        <field name="inherit_id" ref="product.product_attribute_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='value_ids']/tree/field[@name='is_custom']" position="before">
+                <field name="generic_extra_price" widget='monetary' options="{'currency_field': 'currency_id', 'field_digits': True}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_product_attribute_qf_form_inherit" model="ir.ui.view">
+        <field name="name">product.attribute.qf.form.inherit</field>
+        <field name="model">product.attribute</field>
+        <field name="inherit_id" ref="pa_extension.product_attribute_view_form_qf"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='value_ids']/tree/field[@name='size_name']" position="after">
+                <field name="generic_extra_price" widget='monetary' options="{'currency_field': 'currency_id', 'field_digits': True}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
