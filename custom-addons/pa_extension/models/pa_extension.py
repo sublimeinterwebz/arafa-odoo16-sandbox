@@ -8,7 +8,6 @@ from odoo.tools import float_is_zero
 class ProductQF(models.Model):
     _inherit = 'product.product'
     qf_value = fields.Float(string='Quantity Factor', compute='_compute_qf_value',store= True, default = 1)
-    unit_price = fields.Float(string='Unit Price', compute = '_compute_unit_price', store=True)
     is_quantifiable = fields.Boolean(string="Is Quantifiable", compute="_compute_is_quantifiable", store=True)
     tq = fields.Float(string='TQ', compute='_compute_q', store = True)
     tq_sales = fields.Float(string='TQ Sales', compute='_compute_q_s', store = False)
@@ -56,10 +55,7 @@ class ProductQF(models.Model):
             # Set qf_value based on the retrieved qf values or default to 1.0
             product.qf_value = qf_values[0] if qf_values else 1.0
 
-    @api.depends('qf_value', 'lst_price' )
-    def _compute_unit_price(self):        
-         for product in self:
-            product.unit_price = product.qf_value * product.lst_price
+    
 
 class SalesInvoice_QF(models.Model):
     _inherit = 'account.move.line'

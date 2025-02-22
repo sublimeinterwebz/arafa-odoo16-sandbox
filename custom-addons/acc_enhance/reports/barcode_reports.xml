@@ -286,12 +286,12 @@
                             <td t-if="product.list_price &gt; product.price_after_discount" 
                                 style="text-decoration: line-through; text-align:center; font-size:20px; font-weight:bold; width:50%;" 
                                 class="text-center">
-                                <strong t-esc="'%.2f' % product.list_price"/>
+                                <strong t-esc="'%.2f' % (product.list_price * product.qf_value)"/>
                             </td>
                             <td t-att-colspan="product.list_price &lt;= product.price_after_discount and 2 or 1" 
                                 style="text-align:center; font-size:20px; font-weight:bold; width:50%;" 
                                 class="text-center">
-                                <strong t-esc="'%.2f' % product.price_after_discount"/>
+                                <strong t-esc="'%.2f' % product.unit_price"/>
                             </td>
                         </tr>
                         

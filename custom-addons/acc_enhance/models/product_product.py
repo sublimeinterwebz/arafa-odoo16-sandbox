@@ -5,9 +5,9 @@ class ProductProduct(models.Model):
 
     price_after_discount = fields.Float(
         string="Discounted Price",
-        related="product_tmpl_id.price_after_discount",
+        compute='_compute_discounted_price',
         store=True,
-        readonly=False  # Allows updates on variants if needed
+        readonly=True  # Allows updates on variants if needed
     )
     
     product_discount = fields.Float(
@@ -16,24 +16,18 @@ class ProductProduct(models.Model):
         store=True,
         readonly=False
     )
+    
+    unit_price = fields.Float(string='Unit Price', compute ='_compute_unit_price', store=True)
 
-    @api.onchange('product_discount', 'list_price')
-    def _onchange_discount_apply(self):
-        """Adjust price_after_discount based on discount percentage."""
-        for template in self:
-            if template.product_discount:
-                discount_amount = (template.list_price * template.product_discount) / 100
-                template.price_after_discount = template.list_price - discount_amount
-            else:
-                template.price_after_discount = template.list_price
+    @api.depends('qf_value', 'lst_price', 'product_discount')
+    def _compute_unit_price(self):        
+        for product in self:
+            product.unit_price = product.qf_value * product.lst_price * (1-(product.product_discount/100)) 
 
-    @api.onchange('price_after_discount')
-    def _onchange_price_after_discount_recalculate_discount(self):
-        """Recalculate discount percentage if list_price changes manually."""
-        for template in self:
-            if template.price_after_discount and template.list_price:
-                discount_percentage = ((template.list_price - template.price_after_discount) / template.list_price) * 100
-                template.product_discount = max(discount_percentage, 0.0)
+    @api.depends('lst_price', 'product_discount')
+    def _compute_discounted_price(self):        
+        for product in self:
+            product.price_after_discount = product.lst_price * (1-(product.product_discount/100)) 
                 
     def _get_tax_included_unit_price(self, company, currency, document_date, document_type,
                                  is_refund_document=False, product_uom=None, product_currency=None,
