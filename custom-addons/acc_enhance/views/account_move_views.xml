@@ -12,15 +12,12 @@
                     class="oe_highlight"
                     attrs="{'invisible': ['|', ('state', '!=', 'draft'), ('selling_mode', '!=', 'wholesale')]}"/>
             </xpath>
-
-
             <xpath expr="//header/button[1]" position="before">
                 <button name="action_post_2"
                     type="object"
                     string="Confirm!"
                     class="oe_highlight"
                     modifiers='{"invisible": [[ "state", "not in", ["review"] ]]}'/>
-                
                 <button name="action_set_to_unreview"
                     type="object"
                     string="Set to draft"
@@ -30,17 +27,20 @@
 
             <xpath expr="//notebook" position="inside">
                 <page string="Pricing" attrs="{'invisible': [('selling_mode', '!=', 'wholesale')]}">
-                    
                     <field name="grouped_line_ids" widget="one2many_list" mode="tree,kanban"  on_change="1" modifiers="{&quot;readonly&quot;: [[&quot;state&quot;, &quot;in&quot;, [&quot;done&quot;, &quot;cancel&quot;]]]}">
-                        <tree editable="false">
+                        <tree editable="false" create="false" delete="false">
                             <field name="move_type" invisible="1"/>
-                            <field name="product_template_id" string="Product" widget="many2one"  options="{'no_create': True}"/> 
+                            <field name="product_id" string="Product" widget="many2one"  options="{'no_create': True}"/> 
                             <field name="total_quantity" string="Quantity" />
                             <field name="bprice" string='Price' widget="monetary" options="{'currency_field': 'currency_id'}"/>  
-                            <field name="profit_percentage" string='PP' attrs="{'invisible': [('move_type', '!=', 'in_invoice')]}">
+                            <field name="product_discount" string='Discount'>
                                 <attribute name="class">text-center</attribute>
                             </field>
-                            <field name="sale_price" string="SPrice" attrs="{'invisible': [('move_type', '!=', 'in_invoice')]}"/>
+                            <button name="delete_related_move_lines" type="object"
+                                class="btn btn-danger fa fa-trash"
+                                title="Delete Related Move Lines"
+                                confirm="Are you sure you want to delete all related records?"/>
+                            <!--<field name="sale_price" string="SPrice" attrs="{'invisible': [('move_type', '!=', 'in_invoice')]}"/>-->
                         </tree>
                     </field>
                     <div style="position: relative; min-height: 50px;">

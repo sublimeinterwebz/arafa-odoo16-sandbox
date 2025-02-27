@@ -41,29 +41,48 @@ class AccountMove(models.Model):
     def action_group_lines(self):
         """Groups invoice lines by product template for the current account move."""
         for move in self:
-            # Clear existing grouped lines for the current move
-            move.grouped_line_ids.unlink()
-
             # Use a dictionary to group by product_template_id
             grouped_data = {}
             for line in move.invoice_line_ids:
                 product_template_id = line.product_id.product_tmpl_id.id
-                if product_template_id not in grouped_data:
-                    grouped_data[product_template_id] = {
+                product_id = line.product_id.id
+                if product_id not in grouped_data:
+                    grouped_data[product_id] = {
                         'total_quantity': 0.0,
                         'total_price': 0.0,
+                        'count': 0.0,
+                        'product_discount': 0.0,
                     }
-                grouped_data[product_template_id]['total_quantity'] += line.tq  # Assuming `tq` exists
-                grouped_data[product_template_id]['total_price'] += line.price_unit * line.tq
+                grouped_data[product_id]['total_quantity'] += line.tq  # Assuming `tq` exists
+                grouped_data[product_id]['count'] += line.quantity
+                grouped_data[product_id]['total_price'] += line.price_unit * line.tq
+                grouped_data[product_id]['product_discount'] += line.discount * line.tq
 
-            # Create grouped lines for the current move
-            for product_template_id, data in grouped_data.items():
-                self.env['purchase.order.line.grouped'].create({
-                    'move_id': move.id,
-                    'product_template_id': product_template_id,
-                    'bprice': data['total_price'] / data['total_quantity'] if data['total_quantity'] else 0.0,
-                    'total_quantity': data['total_quantity'],
-                })
+            # Find existing grouped lines
+            existing_lines = {line.product_id.id: line for line in move.grouped_line_ids}
+
+            for product_id, data in grouped_data.items():
+                if product_id in existing_lines:
+                    # Update existing record
+                    existing_lines[product_id].write({
+                        'bprice': data['total_price'] / data['total_quantity'] if data['total_quantity'] else 0.0,
+                        'product_discount': data['product_discount'] / data['total_quantity'] if data['total_quantity'] else 0.0,
+                        'total_quantity': data['total_quantity'],
+                    })
+                else:
+                    # Create new record if not found
+                    self.env['purchase.order.line.grouped'].create({
+                        'move_id': move.id,
+                        'product_template_id': product_template_id,
+                        'product_id': product_id,
+                        'bprice': data['total_price'] / data['total_quantity'] if data['total_quantity'] else 0.0,
+                        'product_discount': data['product_discount'] / data['total_quantity'] if data['total_quantity'] else 0.0,
+                        'total_quantity': data['total_quantity'],
+                    })
+
+            # Delete records that are no longer needed
+            to_delete = set(existing_lines.keys()) - set(grouped_data.keys())
+            move.grouped_line_ids.filtered(lambda l: l.product_id.id in to_delete).unlink()
 
     @api.model
     def create(self, vals):
@@ -120,15 +139,15 @@ class AccountMove(models.Model):
         #        raise UserError("You can only update lines for draft invoices.")
 
             for grouped_line in invoice.grouped_line_ids:
-                product_template_id = grouped_line.product_template_id.id if grouped_line.product_template_id else False
+                product_id = grouped_line.product_id.id if grouped_line.product_id else False
                 
-                if not product_template_id:
+                if not product_id:
                     raise UserError(f"Product Template is missing for grouped line ID {grouped_line.id}.")
 
                 # Search for related account.move.line records instead of purchase.order.line
                 related_lines = self.env['account.move.line'].search([
                     ('move_id', '=', invoice.id),
-                    ('product_template_id', '=', product_template_id),
+                    ('product_id', '=', product_id),
                 ])
 
                 if not related_lines:
@@ -136,8 +155,7 @@ class AccountMove(models.Model):
 
                 for line in related_lines:
                     line.price_unit = grouped_line.bprice
-    
-
+                    line.discount = grouped_line.product_discount
     
 class Ledger_RS(models.Model):
     _inherit = 'account.move.line'
