@@ -3,6 +3,8 @@ from datetime import date
 from dateutil.relativedelta import relativedelta
 from datetime import datetime
 from odoo.exceptions import UserError
+import json
+from odoo.tools.misc import formatLang
 
 class AccountMove(models.Model):
     _inherit = 'account.move'
@@ -32,6 +34,30 @@ class AccountMove(models.Model):
     )
 
     hide_post_button = fields.Boolean(compute='_compute_hide_post_button', store=True)
+
+    discount_total = fields.Monetary(string='Discount', compute='_compute_discount_total', store=True)
+
+    amount_before_discount = fields.Monetary(string='Amount Untaxed', compute='_compute_amount_before_discount', store=True)
+
+    @api.depends('invoice_line_ids.price_unit', 'invoice_line_ids.quantity', 'invoice_line_ids.discount', 'invoice_line_ids.tq')
+    def _compute_discount_total(self):
+        for move in self:
+            discount = 0.0
+            for line in move.invoice_line_ids:
+                original_amount = line.price_unit * line.quantity * line.tq
+                # Discount percentage (e.g. 10 for 10%)
+                discount += original_amount * (line.discount / 100.0)
+            move.discount_total = discount
+
+    @api.depends('invoice_line_ids.price_unit', 'invoice_line_ids.quantity', 'invoice_line_ids.tq')
+    def _compute_amount_before_discount(self):
+        for move in self:
+            total = 0.0
+            for line in move.invoice_line_ids:
+                # Calculate original line amount (without discount)
+                total += line.price_unit * line.quantity * line.tq
+            move.amount_before_discount = total
+
 
     @api.depends('selling_mode')
     def _compute_hide_post_button(self):

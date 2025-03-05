@@ -24,7 +24,32 @@
                     class="oe_highlight"
                     attrs="{'invisible': [('state', '!=', 'review')]}"/>
             </xpath>
+            
+            <xpath expr="//field[@name='tax_totals']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
 
+            <!-- Add custom fields -->
+            <xpath expr="//field[@name='tax_totals']" position="after">
+                
+                <field name="amount_before_discount"  nolabel="0" style="margin-bottom: 2px;"/>
+                <field name="discount_total"  nolabel="0" style="margin-bottom: 2px; color: red;" options="{'format': '-{}'}"/>
+                <field name="amount_tax"  nolabel="0" style="margin-bottom: 2px;"/>
+                <field name="amount_total" string="Net Total" nolabel="0" style="font-weight: bold; font-size: 1.2em; margin-bottom: 2px;"/>
+
+            </xpath>
+            <xpath expr="//tree/field[@name='discount']" position="attributes">
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//tree/field[@name='name']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//tree/field[@name='account_id']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//tree/field[@name='analytic_distribution']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Pricing" attrs="{'invisible': [('selling_mode', '!=', 'wholesale')]}">
                     <field name="grouped_line_ids" widget="one2many_list" mode="tree,kanban"  on_change="1" modifiers="{&quot;readonly&quot;: [[&quot;state&quot;, &quot;in&quot;, [&quot;done&quot;, &quot;cancel&quot;]]]}">

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates>
+    <t t-name="account.DiscountTotalsWidgetTemplate" owl="1">
+        <table t-if="totals.value" class="oe_right">
+            <tbody>
+                <!-- Display Amount Before Discount -->
+                <tr>
+                    <td class="o_td_label">
+                        <label class="o_form_label">Amount Before Discount</label>
+                    </td>
+                    <td>
+                        <span t-out="totals.value.formatted_amount_before_discount"
+                              style="white-space: nowrap; font-weight: bold; font-size: 1.1em;"/>
+                    </td>
+                </tr>
+                <!-- Display Discount Total -->
+                <tr>
+                    <td class="o_td_label">
+                        <label class="o_form_label">Discount Total</label>
+                    </td>
+                    <td>
+                        <span t-out="totals.value.formatted_discount_total"
+                              style="white-space: nowrap; font-weight: bold; font-size: 1.1em; color: red;"/>
+                    </td>
+                </tr>
+                <!-- Display Subtotals and Tax Groups (if provided) -->
+                <t t-foreach="totals.value.subtotals" t-as="subtotal">
+                    <tr>
+                        <td class="o_td_label">
+                            <label class="o_form_label o_tax_total_label" t-esc="subtotal.name"/>
+                        </td>
+                        <td>
+                            <span t-out="subtotal.formatted_amount"
+                                  style="white-space: nowrap; font-weight: bold;"/>
+                        </td>
+                    </tr>
+                    <t t-if="totals.value.groups_by_subtotal && totals.value.groups_by_subtotal[subtotal.name]">
+                        <t t-foreach="totals.value.groups_by_subtotal[subtotal.name]" t-as="taxGroup">
+                            <tr>
+                                <td class="o_td_label">
+                                    <label class="o_form_label o_tax_total_label" t-esc="taxGroup.tax_group_name"/>
+                                </td>
+                                <td>
+                                    <span t-out="taxGroup.formatted_tax_group_amount"
+                                          style="white-space: nowrap;"/>
+                                </td>
+                            </tr>
+                        </t>
+                    </t>
+                </t>
+                <!-- Display Total Amount -->
+                <tr>
+                    <td class="o_td_label">
+                        <label class="o_form_label">Total</label>
+                    </td>
+                    <td>
+                        <span t-out="totals.value.formatted_amount_total"
+                              style="white-space: nowrap; font-weight: bold; font-size: 1.3em;"/>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </t>
+</templates>
