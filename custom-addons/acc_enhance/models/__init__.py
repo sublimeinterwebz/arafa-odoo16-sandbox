@@ -6,3 +6,5 @@ from . import product_template_attribute_value
 from . import product_product
 from . import product_template
 from . import date_filter
+from . import account_payment_register
+#from . import res_users

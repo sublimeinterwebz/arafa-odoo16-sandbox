@@ -25,6 +25,10 @@
                     attrs="{'invisible': [('state', '!=', 'review')]}"/>
             </xpath>
             
+            <xpath expr="//button[@name='button_draft']" position="attributes">
+                <attribute name="name">button_draft_and_update</attribute>
+            </xpath>
+            
             <xpath expr="//field[@name='tax_totals']" position="attributes">
                 <attribute name="invisible">1</attribute>
             </xpath>
@@ -49,6 +53,10 @@
             </xpath>
             <xpath expr="//tree/field[@name='analytic_distribution']" position="attributes">
                 <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='discount']" position="attributes">
+                <attribute name="widget">float</attribute>
+                <attribute name="digits">[16, 2]</attribute>
             </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Pricing" attrs="{'invisible': [('selling_mode', '!=', 'wholesale')]}">

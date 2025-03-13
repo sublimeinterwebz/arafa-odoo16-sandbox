@@ -182,6 +182,35 @@ class AccountMove(models.Model):
                 for line in related_lines:
                     line.price_unit = grouped_line.bprice
                     line.discount = grouped_line.product_discount
+
+    def button_draft_and_update(self):  
+        """  
+        Runs button_draft() and then calls update_acc_move_lines()  
+        """  
+        # Call the original button_draft method  
+        self.button_draft() 
+
+        # Check if the move_type is 'out_invoice' (Customer Invoice)
+        if self.move_type == 'out_invoice':
+            self.update_acc_move_lines_price()
+
+    def update_acc_move_lines_price(self):
+        """
+        Updates price_unit and discount in account.move.line 
+        based on lst_price and product_discount from product.product.
+        """
+        for move in self:
+            for line in move.invoice_line_ids:
+                if line.product_id:
+                    # Fetch lst_price and product_discount from product.product
+                    new_price_unit = line.product_id.lst_price
+                    new_discount = line.product_id.product_discount
+
+                    # Update the move line with new values
+                    line.write({
+                        'price_unit': new_price_unit,
+                        'discount': new_discount
+                    })
     
 class Ledger_RS(models.Model):
     _inherit = 'account.move.line'
@@ -212,6 +241,13 @@ class Ledger_RS(models.Model):
     )
 
     price_after_discount = fields.Float(string="Discounted Price", store=True)
+
+    discount = fields.Float(
+        string='Discount (%)',
+        digits=(16, 8),  # 8 decimal places
+        default=0.0,
+    )
+
 
     @api.onchange('product_id')
     def _onchange_product_id_set_price_before_discount(self):

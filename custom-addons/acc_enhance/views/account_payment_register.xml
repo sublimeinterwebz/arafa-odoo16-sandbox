@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    
+    <data>
+         Inherit the existing form view to modify it 
+        <record id="view_account_payment_register_form_inherited" model="ir.ui.view">
+            <field name="name">account.payment.register.form.inherited</field>
+            <field name="model">account.payment.register</field>
+            <field name="inherit_id" ref="account.view_account_payment_register_form"/>  
+            <field name="arch" type="xml">
+                <xpath expr="//group[@name='group3']/div" position="inside">
+                    <field name="cust_invoice" invisible="1"/>   
+                    <field name="payment_difference_handling_2" widget="radio" attrs="{'invisible': ['|', ('payment_difference', '&lt;=', 0.0), ('cust_invoice', '=', False)]}"/>
+                </xpath>
+                <xpath expr="//div[field[@name='writeoff_account_id']]" position="attributes">
+                    <attribute name="attrs">{'invisible': ['|', '|', ('hide_writeoff_section', '=', True), ('payment_difference_handling','=','open'), ('cust_invoice', '=', True)]}</attribute>
+                </xpath>
+                <xpath expr="//field[@name='payment_difference_handling']" position="attributes">
+                    <attribute name="attrs">{'invisible': [('cust_invoice', '=', True)]}</attribute>
+                </xpath>
+                <xpath expr="//footer/button[1]" position="before">
+                    <button name="action_create_payments_2" 
+                            type="object" 
+                            string="Confirm" 
+                            class="oe_highlight" 
+                            attrs="{'invisible': [('cust_invoice', '=', False)]}"/>
+                </xpath>
+                <xpath expr="//button[@name='action_create_payments']" position="attributes">
+                    <attribute name="attrs">{'invisible': [('cust_invoice', '=', True)]}</attribute>
+                </xpath>
+            </field>
+        </record>
+    </data>
+</odoo>
+

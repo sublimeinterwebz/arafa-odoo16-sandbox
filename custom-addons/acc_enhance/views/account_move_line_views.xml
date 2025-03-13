@@ -67,7 +67,6 @@
             <xpath expr="//field[@name='debit']" position="before">
                 <field name="initial_balance"/>
             </xpath>
-            
              <!--
             <xpath expr="//field[@name='run_sum']" position="attributes">
                 <attribute name="string">Balance</attribute>
