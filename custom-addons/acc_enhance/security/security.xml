@@ -1,0 +1,16 @@
+<odoo>
+    <data noupdate="1">
+        <!-- System Group -->
+        <record id="group_system" model="res.groups">
+            <field name="name">System Group</field>
+            <field name="category_id" ref="base.module_category_hidden"/>
+        </record>
+
+        <!-- User Group -->
+        <record id="group_user" model="res.groups">
+            <field name="name">User Group</field>
+            <field name="category_id" ref="base.module_category_hidden"/>
+        </record>
+    </data>
+</odoo>
+  

@@ -1,0 +1,12 @@
+<odoo>
+    <record id="user_discount_config_rule_own" model="ir.rule">
+        <field name="name">User Discount Config: Own Records</field>
+        <field name="model_id" ref="model_user_discount_config"/>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+</odoo>

@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_user_discount_config_admin,access.user.discount.config.admin,model_user_discount_config,base.group_system,1,1,1,1
+access_user_discount_config_user,access.user.discount.config.user,model_user_discount_config,base.group_user,1,1,1,0
+
