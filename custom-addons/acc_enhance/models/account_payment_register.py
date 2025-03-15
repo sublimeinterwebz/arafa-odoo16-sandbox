@@ -1,5 +1,6 @@
-from odoo import models, fields, api
-from odoo.exceptions import ValidationError
+from odoo import models, fields, api, _
+from odoo.exceptions import ValidationError, UserError
+from odoo.tools import formatLang
 
 class AccountPaymentRegister(models.TransientModel):
     _inherit = "account.payment.register"
@@ -85,6 +86,23 @@ class AccountPaymentRegister(models.TransientModel):
         """ Run distribute_payment_difference first if conditions are met, then the original method """
         for record in self:
             if record.cust_invoice and record.payment_difference_handling_2 == 'discount':
+                 # Get the logged-in user's discount limit
+                user_discount_limit = self.env.user.discount_limit
+
+                # Get the total amount from the related invoice
+                invoice_total = sum(record.line_ids.mapped('move_id.amount_total'))
+                max_allowed_discount = (user_discount_limit / 100) * invoice_total
+
+                formatted_discount = formatLang(self.env, max_allowed_discount, currency_obj=record.currency_id)
+
+                # Check if the payment difference exceeds the allowed discount limit
+                if record.payment_difference > max_allowed_discount:
+                    raise UserError(_(
+                        "Discount cannot exceed your approved limit.\n\n"
+                        "Your allowed limit: %s" % formatted_discount
+                    ))
+
+                # If within limit, proceed with distributing payment difference
                 record.distribute_payment_difference()
         
         # Call the original method
