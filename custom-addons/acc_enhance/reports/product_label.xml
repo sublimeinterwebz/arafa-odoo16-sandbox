@@ -24,7 +24,7 @@
         <t t-call="acc_enhance.external_layout_custom">
             <page>
                 <div style="-webkit-transform:rotate(270deg);font-family:Amiri-Regular;">
-                <table style="margin-top:-95px;width:150px;"> 
+                <table style="margin-top:-95px;width:125px;"> 
                         <tr style="border-bottom: 2px solid black;border-top: 0px white;line-height:35px;">
                             <td class="text-center">
                                 <t t-if="o.env.user.lang == 'ar_001'">
@@ -111,7 +111,7 @@
         <field name="margin_top">2.5</field>
         <field name="margin_bottom">0</field>
         <field name="margin_left">0</field>
-        <field name="margin_right">2.5</field>
+        <field name="margin_right">0</field>
         <field name="header_spacing">5</field>
     </record>
 
