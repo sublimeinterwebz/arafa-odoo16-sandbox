@@ -1,0 +1,129 @@
+<?xml version="1.0"?>
+<odoo>
+    <template id="report_productlabel_mall">
+        <t t-set="docs" t-value="docs.with_context({'lang': 'en_GB'})"/>
+        <t t-if="not company">
+            <t t-if="company_id">
+                <t t-set="company" t-value="company_id"/>
+            </t>
+            <t t-elif="o and 'company_id' in o and o.company_id.sudo()">
+                <t t-set="company" t-value="o.company_id.sudo()"/>
+            </t>
+            <t t-else="else">
+                <t t-set="company" t-value="res_company"/>
+            </t>
+        </t>
+        <t t-foreach="docs" t-as="o">
+            <t t-call="web.html_container">
+                <t t-call="acc_enhance.report_simple_label_mall"/>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_simple_label_mall">
+        <t t-call="acc_enhance.external_layout_custom">
+            <page>
+                <div style="-webkit-transform:rotate(270deg);font-family:Amiri-Regular;">
+                <table style="margin-top:-95px;width:150px;"> 
+                        <tr style="border-bottom: 2px solid black;border-top: 0px white;line-height:35px;">
+                            <td class="text-center">
+                                <t t-if="o.env.user.lang == 'ar_001'">
+                                    <strong t-esc="o.setLang(o)"/>
+                                </t>
+                                <t t-else="">
+                                    <strong t-field="o.name" t-options="{'lang': 'ar_001'}"/>
+                                </t>
+                            </td>
+                        </tr>
+                        <tr style="border-bottom: 2px solid black; line-height:42px;">
+
+                           <tr style="border-bottom: 2px solid black; line-height:42px;">
+                                <td class="text-center">
+                                    <t t-if="o.product_template_attribute_value_ids">
+                                        <t t-foreach="o.product_template_attribute_value_ids" t-as="attribute_value">
+                                            <strong t-esc="attribute_value.name"/> 
+                                        </t>
+                                    </t>
+                                    <t t-else="">
+                                        <strong t-esc="o.uom_id.name"/>
+                                    </t>
+                                </td>
+                            </tr>
+
+                        </tr>
+                        <tr style="border-bottom: 2px solid black;line-height:42px;">
+                            <td class="text-center">
+                                <t>
+                                    <strong t-esc="round(o.qf_value * o.lst_price,2)"
+                                            t-options="{'widget': 'monetary', 'display_currency': o.company_id.currency_id}"/>
+                                </t>
+                            </td>
+                        </tr>
+                        <tr style="border-bottom: 2px solid black;line-height:34px;">
+                            <td class="text-center">
+                                <strong t-esc="round(o.product_discount,2)"/> <strong>%</strong>
+                            </td>
+                        </tr>
+<!--                    <tr style="border-bottom: 2px solid black;line-height:42px;"> -->
+                        <tr>
+                            <td class="text-center">
+                                <t>
+                                    <strong t-esc="round(o.unit_price,2)"
+                                            t-options="{'widget': 'monetary', 'display_currency': o.company_id.currency_id}"/>
+                                </t>
+                            </td>
+                        </tr>
+                </table>  
+                </div>
+            </page>
+        </t>
+    </template>
+
+    <template id="external_layout_custom">
+        <t t-if="not o" t-set="o" t-value="doc"/>
+        <t t-if="not company">
+            <t t-if="company_id">
+                <t t-set="company" t-value="company_id"/>
+            </t>
+            <t t-elif="o and 'company_id' in o and o.company_id.sudo()">
+                <t t-set="company" t-value="o.company_id.sudo()"/>
+            </t>
+            <t t-else="else">
+                <t t-set="company" t-value="res_company"/>
+            </t>
+        </t>
+        <div t-attf-class="article o_report_layout_standard o_company_#{company.id}_layout"
+             t-att-data-oe-model="o and o._name"
+             t-att-data-oe-id="o and o.id"
+             t-att-data-oe-lang="o and o.env.context.get('lang')">
+            <t t-raw="0"/>
+        </div>
+    </template>
+
+    <record id="lbl_format_2w_1h" model="report.paperformat">
+        <field name="name">Barcode Format 2w x 1h</field>
+        <field name="default" eval="False"/>
+        <field name="format">custom</field>
+        <field name="page_width">37</field>
+        <field name="page_height">70</field>
+        <field name="orientation">Landscape</field>
+        <field name="dpi">90</field>
+        <field name="margin_top">2.5</field>
+        <field name="margin_bottom">0</field>
+        <field name="margin_left">0</field>
+        <field name="margin_right">2.5</field>
+        <field name="header_spacing">5</field>
+    </record>
+
+    <record id="action_report_productlabel_mall" model="ir.actions.report">
+        <field name="name">Carpet Label </field>
+        <field name="model">product.product</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">acc_enhance.report_productlabel_mall</field>
+        <field name="print_report_name">'Carpet Label %s' % (object.name)</field>
+        <field name="binding_model_id" ref="product.model_product_product"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="acc_enhance.lbl_format_2w_1h"/>
+    </record>
+
+</odoo>
