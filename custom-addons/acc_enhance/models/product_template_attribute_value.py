@@ -1,4 +1,5 @@
 from odoo import fields, models, api
+from odoo.exceptions import UserError
 
 class ProductTemplateAttributeValue(models.Model):
     _inherit = "product.template.attribute.value"
@@ -38,4 +39,5 @@ class ProductTemplateAttributeValue(models.Model):
             if record.disable_att_extra_price:
                 record.price_extra = record.price_extra
             else:
-                record.price_extra = record.generic_extra_price / ((100 - record.product_discount) / 100) if record.product_discount < 100 else 0.0
+                raise UserError("Extra price is only editable when 'Disable Extra Price' is set to True.")
+            
