@@ -12,7 +12,7 @@
         'views/account_move_views.xml', 'views/partner_date_filter.xml', 'views/product_product.xml', 
         'views/product_template.xml', 'reports/barcode_reports.xml', 'views/product_attribute_value.xml',
         'reports/account_move_reports.xml', 'views/account_payment_register.xml', 'views/res_users.xml',
-        'reports/product_label.xml',
+        'reports/product_label.xml', 'views/sale_order.xml', 
     ],
     'installable': True,
     'application': False,

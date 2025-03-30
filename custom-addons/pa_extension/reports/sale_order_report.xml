@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <template id="sale_report_inherit_qf_value" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//td[@name='td_quantity']/span[1]" position="replace">
+            <span t-field="line.product_uom_qty" t-options="{'precision': 1}"/>
+        </xpath>
+        <xpath expr="//td[@name='td_quantity']/span[1]" position="after">
+            <t t-if="line.qf_value != 1">
+                <span> / </span>
+                <span t-field="line.tq"/>
+            </t>
+        </xpath>
+    </template>
+</odoo>

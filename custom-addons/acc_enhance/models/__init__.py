@@ -8,3 +8,4 @@ from . import product_template
 from . import date_filter
 from . import account_payment_register
 from . import user_discount_config
+from . import sale_order

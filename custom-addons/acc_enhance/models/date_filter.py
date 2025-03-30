@@ -49,7 +49,7 @@ class AccountMoveLineFilterWizard(models.TransientModel):
             'search_default_posted': 1,
             'search_default_trade_payable': 1,
             'search_default_trade_receivable': 1,
-            'search_default_unreconciled': 1,
+            'search_default_unreconciled': 0,
             'start_date': self.start_date.strftime('%Y-%m-%d') if self.start_date else False,
             'end_date': self.end_date.strftime('%Y-%m-%d') if self.end_date else False,
         })

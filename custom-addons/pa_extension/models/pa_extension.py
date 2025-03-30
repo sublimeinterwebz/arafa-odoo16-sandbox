@@ -370,7 +370,7 @@ class PO_SO_QF(models.Model):
     qf_value = fields.Float (string = "Quantity Factor", related="product_id.qf_value", store=True)
     tq = fields.Float(compute='_compute_tq', store=True, string="TQ")
     product_qty = fields.Float(string='Count')
-    barcode_lookup = fields.Char(string="Barcode", help="Scan a product barcode to add it to the invoice lines.")
+    #barcode_lookup = fields.Char(string="Barcode", help="Scan a product barcode to add it to the invoice lines.")
 
 ######################################################################################################################################
 
