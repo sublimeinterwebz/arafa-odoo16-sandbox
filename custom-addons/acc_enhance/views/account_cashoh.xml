@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo> 
+
+    <record id="view_bankcash_account_list" model="ir.ui.view">
+        <field name="name">account.bankcash.account.list</field>
+        <field name="model">account.account</field>
+        <field name="arch" type="xml">
+            <tree string="Cash on Hand">
+                <field name="company_id" invisible="1"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="account_type" widget="account_type_selection" optional="hide"/>
+                <field name="group_id" optional="hide"/>
+                <field name="internal_group" invisible="1"/>
+                <field name="non_trade" widget="boolean_toggle" attrs="{'invisible': [('account_type', 'not in', ('liability_payable', 'asset_receivable'))]}" optional="hide"/>
+                <field name="tax_ids" optional="hide" widget="many2many_tags"/>
+                <field name="tag_ids" domain="[('applicability', '=', 'accounts')]" optional="hide" widget="many2many_tags"/>
+                <field name="allowed_journal_ids" optional="hide" widget="many2many_tags"/>
+                <field name="currency_id" options="{'no_create': True}" groups="base.group_multi_currency"/>
+                <field name="company_id" options="{'no_create': True}" groups="base.group_multi_company"/>
+                <field name="current_balance" sum="Total"/>
+                <button name="open_filter_wizard_2" type="object" string="Details" class="float-end btn-secondary"/>
+            <!--<button name="account.action_move_line_select" type="action" string="Details" class="float-end btn-secondary"/> -->
+            </tree>
+        </field>
+    </record>
+
+    <record id="action_bankcash_account_list" model="ir.actions.act_window">
+        <field name="name">Cash On Hand</field>
+        <field name="res_model">account.account</field>
+        <field name="view_mode">tree</field>
+        <field name="view_id" ref="view_bankcash_account_list"/>
+        <field name="domain">[('account_type', '=', 'asset_cash')]</field>
+        <field name="context">{}</field>
+    </record>
+
+    <menuitem id="menu_bankcash_accounts"
+        name="Cash On Hand"
+        parent="om_account_accountant.menu_accounting_bank_and_cash"
+        action="action_bankcash_account_list"
+        sequence="10"/>
+
+</odoo>

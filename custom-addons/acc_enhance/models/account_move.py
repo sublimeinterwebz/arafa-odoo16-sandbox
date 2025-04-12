@@ -271,25 +271,37 @@ class Ledger_RS(models.Model):
     @api.depends('date', 'balance', 'partner_id')
     def _compute_pre_balance(self):
         for record in self:
-            # Retrieve start_date from context or calculate default
+            # Get start_date from context or use today's date
             start_date = self.env.context.get('start_date')
-
-            # Ensure start_date is a date object
+            if not start_date:
+                start_date = fields.Date.today()
             if isinstance(start_date, str):
-                start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+                try:
+                    start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+                except ValueError:
+                    start_date = fields.Date.today()  # fallback
 
-            # Query records with the same partner_id, posted, reconciled, and date < start_date
             domain = [
                 ('date', '<', start_date),
                 ('partner_id', '=', record.partner_id.id),
                 ('parent_state', '=', 'posted'),
-                ('amount_residual', '!=', 0),  # Ensure the move is posted
-                ('account_id.reconcile', '=', True),         # Ensure the line is reconciled
+                ('account_id.account_type', '=', 'liability_payable'),
             ]
-            total_balance = self.env['account.move.line'].search(domain).mapped('balance')
 
-            # Calculate the sum of balances
-            record.pre_balance = sum(total_balance) 
+            domainb = [
+                ('date', '<', start_date),
+                ('partner_id', '=', record.partner_id.id),
+                ('parent_state', '=', 'posted'),
+                ('account_id.account_type', '=', 'asset_receivable'),
+            ]
+
+            lines = self.env['account.move.line'].search(domain)
+            pre_balance1 = sum(lines.mapped('debit')) - sum(lines.mapped('credit'))
+
+            linesb = self.env['account.move.line'].search(domainb)
+            pre_balance2 = sum(linesb.mapped('debit')) - sum(linesb.mapped('credit'))
+
+            record.pre_balance = pre_balance1 + pre_balance2
 
     @api.depends('balance')
     def _compute_running_sum(self):
@@ -304,3 +316,27 @@ class Ledger_RS(models.Model):
             initial_running_total = record.run_sum - record.balance
             record.initial_balance = initial_running_total
 
+"""
+    @api.depends('date', 'balance', 'partner_id')
+    def _compute_pre_balance(self):
+        for record in self:
+            # Retrieve start_date from context or calculate default
+            start_date = self.env.context.get('start_date')
+
+            # Ensure start_date is a date object
+            if isinstance(start_date, str):
+                start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+
+            # Query records with the same partner_id, posted, reconciled, and date < start_date
+            domain = [
+                ('date', '<', start_date),
+                ('partner_id', '=', record.partner_id.id),
+                ('parent_state', '=', 'posted'),
+                ('amount_residual', '!=', 0),  # Ensure the move is posted
+            #    ('account_id.reconcile', '=', True),         # Ensure the line is reconciled
+            ]
+            total_balance = self.env['account.move.line'].search(domain).mapped('balance')
+
+            # Calculate the sum of balances
+            record.pre_balance = sum(total_balance) 
+"""

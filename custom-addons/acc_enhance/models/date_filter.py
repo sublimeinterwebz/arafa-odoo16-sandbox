@@ -15,6 +15,8 @@ class AccountMoveLineFilterWizard(models.TransientModel):
         default=lambda self: fields.Date.context_today(self)   # Subtract 100 days
     )
     partner_id = fields.Many2one('res.partner', string='Partner')
+    account_id = fields.Many2one('account.account', string='Account')  # Optional filter by account
+    from_account = fields.Boolean(string='From Account', readonly=True) 
     
     def apply_filter(self):
         # Get the action reference
@@ -56,13 +58,41 @@ class AccountMoveLineFilterWizard(models.TransientModel):
 
         # Assign the updated context back to the action
         action['context'] = json.dumps(context)  # Convert back to JSON string
-        #_logger.debug("Updated context: %s", action['context'])  # Log the updated context
-
         # Assign the updated domain to the action
         action['domain'] = domain
+        action['limit'] = 1000
 
         return action
     
+    def apply_filter_accounts(self):
+        action = {
+            'name': 'Journal Items',
+            'type': 'ir.actions.act_window',
+            'res_model': 'account.move.line',
+            'view_mode': 'tree,form',
+            'target': 'current',
+            'views': [
+            (self.env.ref('acc_enhance.view_account_move_line_tree_grouped_partner_inherit').id, 'tree'),
+            (False, 'form'),
+            ],
+        }
+
+        domain = []
+
+        if self.start_date:
+            domain.append(('date', '>=', self.start_date))
+        if self.end_date:
+            domain.append(('date', '<=', self.end_date))
+
+        if self.account_id:
+            domain.append(('account_id', '=', self.account_id.id))
+
+        # Only show posted entries
+        domain.append(('move_id.state', '=', 'posted'))
+
+        action['domain'] = domain
+        action['limit'] = 1000
+        return action
 
 class ResPartner(models.Model):
     _inherit = "res.partner"
@@ -77,5 +107,23 @@ class ResPartner(models.Model):
             'target': 'new',
             'context': {
                 'default_partner_id': self.id,  # Pass the active partner ID to the wizard
+                'default_from_account': False,  # Add this flag
+            },
+        }
+
+class AccountAccount(models.Model):
+    _inherit = "account.account"
+
+    def open_filter_wizard_2(self):
+        """Open the wizard for filtering journal items for a specific account."""
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Filter Journal Items',
+            'res_model': 'account.move.line.filter.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_account_id': self.id,  # Pass the active account ID to the wizard
+                'default_from_account': True,  # Add this flag
             },
         }

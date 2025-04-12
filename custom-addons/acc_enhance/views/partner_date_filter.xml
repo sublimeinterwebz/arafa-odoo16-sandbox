@@ -7,13 +7,13 @@
         <field name="arch" type="xml">
             <form string="Filter Journal Items">
                 <group>
-                    
                     <field name="start_date" widget="date"/>
                     <field name="end_date" widget="date"/>
                 </group>
+                <field name="from_account" invisible="1"/>
                 <footer>
-                  
-                    <button string="Apply" type="object" name="apply_filter" class="btn-primary"/>
+                    <button string="Apply" type="object" name="apply_filter" class="btn-primary"  attrs="{'invisible': [('from_account', '=', True)]}"/>
+                    <button string="Apply" type="object" name="apply_filter_accounts" class="btn-primary"  attrs="{'invisible': [('from_account', '=', False)]}"/>
                     <button string="Cancel" class="btn-secondary" special="cancel"/>
                 </footer>
             </form>
