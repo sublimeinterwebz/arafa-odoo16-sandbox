@@ -217,10 +217,19 @@ class Ledger_RS(models.Model):
     _order = 'date asc'
 
     run_sum=fields.Float(string='Balance', compute="_compute_running_sum", store=False)
+
+    run_sum_cash=fields.Float(string='Balance', compute="_compute_running_sum_cash", store=False)
     
     pre_balance = fields.Float(
         string='Initial Balance',
         compute='_compute_pre_balance',
+        store=False,
+        help="Sum of balances for records with dates smaller than the start_date in the context."
+    )
+
+    pre_balance_cash = fields.Float(
+        string='Initial Balance',
+        compute='_compute_pre_balance_cash',
         store=False,
         help="Sum of balances for records with dates smaller than the start_date in the context."
     )
@@ -232,6 +241,13 @@ class Ledger_RS(models.Model):
         help="Sum of balances for records with dates smaller than the start_date in the context."
     )
 
+    initial_balance_cash = fields.Float(
+        string='Initial Balance',
+        compute='_compute_initial_balance_cash',
+        store=False,
+        help="Sum of balances for records with dates smaller than the start_date in the context."
+    )
+    
     product_template_id = fields.Many2one(
         comodel_name='product.template',  
         string='Product ID',
@@ -247,7 +263,6 @@ class Ledger_RS(models.Model):
         digits=(16, 8),  # 8 decimal places
         default=0.0,
     )
-
 
     @api.onchange('product_id')
     def _onchange_product_id_set_price_before_discount(self):
@@ -302,6 +317,22 @@ class Ledger_RS(models.Model):
             pre_balance2 = sum(linesb.mapped('debit')) - sum(linesb.mapped('credit'))
 
             record.pre_balance = pre_balance1 + pre_balance2
+    
+    @api.depends('date', 'balance', 'account_id')
+    def _compute_pre_balance_cash(self):
+        for record in self:
+            # Get start_date from context or use today's date
+            start_date = self.env.context.get('start_date')
+
+            domain = [
+                ('date', '<', start_date),
+                ('account_id', '=', record.account_id.id),
+                ('parent_state', '=', 'posted'),
+            ]
+
+            lines = self.env['account.move.line'].search(domain)
+            record.pre_balance_cash = sum(lines.mapped('balance')) 
+
 
     @api.depends('balance')
     def _compute_running_sum(self):
@@ -309,6 +340,13 @@ class Ledger_RS(models.Model):
         for record in self:
             running_total += record.balance
             record.run_sum = running_total + record.pre_balance
+    
+    @api.depends('balance')
+    def _compute_running_sum_cash(self):
+        running_total = 0
+        for record in self:
+            running_total += record.balance
+            record.run_sum_cash = running_total + record.pre_balance_cash
 
     @api.depends('balance','run_sum')
     def _compute_initial_balance(self):
@@ -316,27 +354,9 @@ class Ledger_RS(models.Model):
             initial_running_total = record.run_sum - record.balance
             record.initial_balance = initial_running_total
 
-"""
-    @api.depends('date', 'balance', 'partner_id')
-    def _compute_pre_balance(self):
+
+    @api.depends('balance','run_sum_cash')
+    def _compute_initial_balance_cash(self):
         for record in self:
-            # Retrieve start_date from context or calculate default
-            start_date = self.env.context.get('start_date')
-
-            # Ensure start_date is a date object
-            if isinstance(start_date, str):
-                start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
-
-            # Query records with the same partner_id, posted, reconciled, and date < start_date
-            domain = [
-                ('date', '<', start_date),
-                ('partner_id', '=', record.partner_id.id),
-                ('parent_state', '=', 'posted'),
-                ('amount_residual', '!=', 0),  # Ensure the move is posted
-            #    ('account_id.reconcile', '=', True),         # Ensure the line is reconciled
-            ]
-            total_balance = self.env['account.move.line'].search(domain).mapped('balance')
-
-            # Calculate the sum of balances
-            record.pre_balance = sum(total_balance) 
-"""
+            initial_running_total = record.run_sum_cash - record.balance
+            record.initial_balance_cash = initial_running_total

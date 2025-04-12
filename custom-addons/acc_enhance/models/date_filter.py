@@ -72,7 +72,7 @@ class AccountMoveLineFilterWizard(models.TransientModel):
             'view_mode': 'tree,form',
             'target': 'current',
             'views': [
-            (self.env.ref('acc_enhance.view_account_move_line_tree_grouped_partner_inherit').id, 'tree'),
+            (self.env.ref('acc_enhance.view_account_move_line_tree_cash').id, 'tree'),
             (False, 'form'),
             ],
         }
@@ -92,7 +92,25 @@ class AccountMoveLineFilterWizard(models.TransientModel):
 
         action['domain'] = domain
         action['limit'] = 1000
+
+        # Process and update context with additional values including start_date and end_date
+        context = action.get('context', {})
+        if isinstance(context, str):
+            try:
+                context = json.loads(context.replace("'", '"'))
+            except json.JSONDecodeError:
+                context = {}
+        elif not isinstance(context, dict):
+            context = {}
+
+        context.update({
+            'start_date': self.start_date.strftime('%Y-%m-%d') if self.start_date else False,
+            'end_date': self.end_date.strftime('%Y-%m-%d') if self.end_date else False,
+        })
+
+        action['context'] = json.dumps(context)
         return action
+
 
 class ResPartner(models.Model):
     _inherit = "res.partner"

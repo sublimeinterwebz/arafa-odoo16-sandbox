@@ -25,6 +25,24 @@
         </field>
     </record>
 
+    <record id="view_account_move_line_tree_cash" model="ir.ui.view">
+        <field name="name">account.move.line.tree.cash</field>
+        <field name="model">account.move.line</field>
+        <field name="arch" type="xml">
+            <tree string="Journal Items">
+                <field name="date"/>
+                <field name="move_name"/>
+                <field name="partner_id" optional="hide"/>
+                <field name="name"/>
+                <field name="initial_balance_cash"/>
+                <field name="debit" optional="show"/>
+                <field name="credit" optional="show"/>
+                <field name="balance" optional="hide"/>
+                <field name="run_sum_cash"/>
+            </tree>
+        </field>
+    </record>
+
     <record id="action_bankcash_account_list" model="ir.actions.act_window">
         <field name="name">Cash On Hand</field>
         <field name="res_model">account.account</field>
