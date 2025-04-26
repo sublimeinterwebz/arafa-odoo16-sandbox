@@ -17,7 +17,9 @@ class AccountMoveLineFilterWizard(models.TransientModel):
     partner_id = fields.Many2one('res.partner', string='Partner')
     account_id = fields.Many2one('account.account', string='Account')  # Optional filter by account
     from_account = fields.Boolean(string='From Account', readonly=True) 
-    
+    product_id = fields.Many2one('product.product', string="Product")
+    from_product = fields.Boolean(string='From Product', readonly=True) 
+
     def apply_filter(self):
         # Get the action reference
         action = self.env.ref('accounting_pdf_reports.action_account_moves_ledger_partner').read()[0]
@@ -110,8 +112,35 @@ class AccountMoveLineFilterWizard(models.TransientModel):
 
         action['context'] = json.dumps(context)
         return action
+    
+    def apply_filter_stockmoves(self):
+        self.ensure_one()
 
+        action = self.env.ref('stock.stock_move_line_action').read()[0]
 
+        domain = [
+            ('product_id', '=', self.product_id.id),
+            ('state', '=', 'done'),
+        ]
+
+        if self.start_date:
+            domain.append(('date', '>=', self.start_date))
+        if self.end_date:
+            domain.append(('date', '<=', self.end_date))
+
+        action.update({
+            'domain': domain,
+            'context': {
+                'start_date': self.start_date.strftime('%Y-%m-%d') if self.start_date else False,
+                'end_date': self.end_date.strftime('%Y-%m-%d') if self.end_date else False,
+            },
+            'views': [(self.env.ref('stock.view_move_line_tree').id, 'tree')],
+            'view_mode': 'tree',
+            'default_order': 'date asc',
+        })
+
+        return action
+    
 class ResPartner(models.Model):
     _inherit = "res.partner"
 
@@ -145,3 +174,21 @@ class AccountAccount(models.Model):
                 'default_from_account': True,  # Add this flag
             },
         }
+
+class ProductProduct(models.Model):
+    _inherit = 'product.product'
+
+    def open_filter_stock_moves_wizard(self):
+        """Open the wizard for filtering stock move lines for this product."""
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Filter Stock Moves',
+            'res_model': 'account.move.line.filter.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_product_id': self.id,
+                'default_from_product': True,
+            },
+        }
+    

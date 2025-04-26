@@ -11,9 +11,11 @@
                     <field name="end_date" widget="date"/>
                 </group>
                 <field name="from_account" invisible="1"/>
+                <field name="from_product" invisible="1"/>
                 <footer>
-                    <button string="Apply" type="object" name="apply_filter" class="btn-primary"  attrs="{'invisible': [('from_account', '=', True)]}"/>
-                    <button string="Apply" type="object" name="apply_filter_accounts" class="btn-primary"  attrs="{'invisible': [('from_account', '=', False)]}"/>
+                    <button string="Apply" type="object" name="apply_filter" class="btn-primary"  attrs="{'invisible': ['|', ('from_account', '=', True), ('from_product', '=', True)]}"/>
+                    <button string="Apply" type="object" name="apply_filter_accounts" class="btn-primary" attrs="{'invisible': [('from_account', '=', False)]}"/>
+                    <button string="Apply" type="object" name="apply_filter_stockmoves" class="btn-primary" attrs="{'invisible': [('from_product', '=', False)]}"/>
                     <button string="Cancel" class="btn-secondary" special="cancel"/>
                 </footer>
             </form>
@@ -59,7 +61,5 @@
 
         </field>
     </record>
-
-
 
 </odoo>

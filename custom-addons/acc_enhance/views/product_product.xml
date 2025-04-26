@@ -33,6 +33,9 @@
             <xpath expr="//div[@name='standard_price_uom']" position="after">
                 <field name="unit_price"  widget='monetary' options="{'currency_field': 'currency_id', 'field_digits': True}"/>
             </xpath>
+            <xpath expr="//button[@name='action_view_stock_move_lines']" position="attributes">
+                <attribute name="name">open_filter_stock_moves_wizard</attribute>
+            </xpath>
         </field>
     </record>
 
@@ -51,6 +54,5 @@
             </field>
         </field>
     </record>
-
     
 </odoo>
