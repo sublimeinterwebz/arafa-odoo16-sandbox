@@ -3,7 +3,7 @@ from odoo import models, fields, api
 class StockMoveLine(models.Model):
     _inherit = 'stock.move.line'
 
-    running_qty = fields.Float(string="Running Qty", compute="_compute_running_qty", store=False)
+    running_qty = fields.Float(string="Balance", compute="_compute_running_qty", store=False)
 
     @api.depends('product_id', 'qty_done', 'state', 'date')
     def _compute_running_qty(self):

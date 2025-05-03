@@ -256,13 +256,44 @@ class Ledger_RS(models.Model):
         readonly=True
     )
 
-    price_after_discount = fields.Float(string="Discounted Price", store=True)
+    price_after_discount = fields.Float(
+        string="Discounted Price",
+        compute="_compute_price_after_discount",
+        store=True
+    )
+
+    @api.depends('price_unit', 'discount')
+    def _compute_price_after_discount(self):
+        for line in self:
+            line.price_after_discount = line.price_unit * (1 - (line.discount or 0.0) / 100)
 
     discount = fields.Float(
         string='Discount (%)',
         digits=(16, 8),  # 8 decimal places
         default=0.0,
     )
+
+    list_price = fields.Float(
+        string="Product List Price",
+        related='product_id.product_tmpl_id.list_price',
+        store=True,
+        readonly=True
+    )
+
+    list_discount = fields.Float(
+        string="Product Discount",
+        related='product_id.product_tmpl_id.price_after_discount',
+        store=True,
+        readonly=True
+    )
+
+    list_price_ad = fields.Float(
+        string="Net Price",
+        related='product_id.product_tmpl_id.product_discount',
+        store=True,
+        readonly=True
+    )
+    
 
     @api.onchange('product_id')
     def _onchange_product_id_set_price_before_discount(self):

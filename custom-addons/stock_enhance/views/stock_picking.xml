@@ -13,4 +13,27 @@
             </field>
         </field>
     </record>
+
+    <record id="view_picking_form_inherit_journal_tab" model="ir.ui.view">
+        <field name="name">stock.picking.journal.items.tab</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='extra']" position="after">
+                <page string="Journal Items">
+                    <field name="journal_item_ids" readonly="1">
+                        <tree>
+                            <field name="date"/>
+                            <field name="account_id"/>
+                            <field name="name"/>
+                            <field name="debit"/>
+                            <field name="credit"/>
+                            <field name="move_id"/>
+                        </tree>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
 </odoo>

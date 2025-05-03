@@ -59,7 +59,7 @@
                 <attribute name="digits">[16, 2]</attribute>
             </xpath>
             <xpath expr="//notebook" position="inside">
-                <page string="Pricing" attrs="{'invisible': [('selling_mode', '!=', 'wholesale')]}">
+                <page string="Pricing" attrs="{'invisible': ['|', ('selling_mode', '!=', 'wholesale'), ('move_type', 'not in', ['out_invoice', 'out_refund'])]}">
                     <field name="grouped_line_ids" widget="one2many_list" mode="tree,kanban"  on_change="1" modifiers="{&quot;readonly&quot;: [[&quot;state&quot;, &quot;in&quot;, [&quot;done&quot;, &quot;cancel&quot;]]]}">
                         <tree editable="false" create="false" delete="false">
                             <field name="move_type" invisible="1"/>
@@ -89,20 +89,34 @@
                     </div>
                 </page>
             </xpath>
-
-        <!--
-            <xpath expr="//header" position="inside">
-                <button name="action_set_to_review"
-                    type="object"
-                    string="Sumbit to Pricing"
-                    class="oe_highlight"
-                    modifiers='{"invisible": [[ "state", "not in", ["draft"] ]]}'/>
+<!--
+            <xpath expr="//notebook" position="inside">
+                <page string="Pricing!" attrs="{'invisible': [('move_type', '!=', 'in_invoice')]}">
+                    <field name="invoice_line_ids"
+                        widget="one2many_list"
+                        readonly="1"
+                        mode="tree"
+                        views="[(ref('acc_enhance.view_account_move_line_pricing_tree'), 'tree')]"/>
+                </page>
             </xpath>
-            -->
-
-            
+-->                        
         </field>
     </record>
 
+<!--
+    <record id="view_account_move_line_pricing_tree" model="ir.ui.view">
+        <field name="name">account.move.line.pricing.tree</field>
+        <field name="model">account.move.line</field>
+        <field name="arch" type="xml">
+            <tree string="Pricing Lines" editable="false" create="false" delete="false">
+                <field name="product_id" string="Product"/>
+                <field name="price_after_discount" string="BPrice"/>
+                <field name="list_price" string="SPrice" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                <field name="list_discount" string="Discount"/>
+                <field name="list_price_ad" string="NSP"/>
+            </tree>
+        </field>
+    </record>
+-->
 
 </odoo>

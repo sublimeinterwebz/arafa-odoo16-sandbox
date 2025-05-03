@@ -7,6 +7,9 @@
             <xpath expr="//tree/field[@name='qty_done']" position="after">
                 <field name="running_qty"/>
             </xpath>
+            <xpath expr="//field[@name='product_uom_id']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
         </field>
     </record>
 
