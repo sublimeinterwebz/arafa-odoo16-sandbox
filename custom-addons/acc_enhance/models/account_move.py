@@ -39,6 +39,16 @@ class AccountMove(models.Model):
 
     amount_before_discount = fields.Monetary(string='Amount Untaxed', compute='_compute_amount_before_discount', store=True)
 
+    custom_line_ids = fields.One2many(
+        'account.move.line',      # same related model
+        'move_id',                # same foreign key
+        string='Pricing Lines',
+        copy=False,
+        readonly=True,
+        domain=[('display_type', 'in', ('product', 'line_section', 'line_note'))],
+        states={'draft': [('readonly', False)]},
+    )
+    
     @api.depends('invoice_line_ids.price_unit', 'invoice_line_ids.quantity', 'invoice_line_ids.discount', 'invoice_line_ids.tq')
     def _compute_discount_total(self):
         for move in self:
@@ -265,7 +275,7 @@ class Ledger_RS(models.Model):
     @api.depends('price_unit', 'discount')
     def _compute_price_after_discount(self):
         for line in self:
-            line.price_after_discount = line.price_unit * (1 - (line.discount or 0.0) / 100)
+            line.price_after_discount = line.price_unit * (1 - (line.discount) / 100)
 
     discount = fields.Float(
         string='Discount (%)',
@@ -275,24 +285,41 @@ class Ledger_RS(models.Model):
 
     list_price = fields.Float(
         string="Product List Price",
-        related='product_id.product_tmpl_id.list_price',
+        related='product_id.lst_price',
         store=True,
         readonly=True
     )
 
     list_discount = fields.Float(
         string="Product Discount",
-        related='product_id.product_tmpl_id.price_after_discount',
+        related='product_id.product_tmpl_id.product_discount',
         store=True,
         readonly=True
     )
 
     list_price_ad = fields.Float(
         string="Net Price",
-        related='product_id.product_tmpl_id.product_discount',
+        related='product_id.price_after_discount',
         store=True,
         readonly=True
     )
+
+    profit_percentage = fields.Char(
+        string="Profit %", 
+        compute='_compute_profit_percentage', 
+        store=False, 
+        readonly=True
+    )
+
+    @api.depends('list_price_ad', 'price_after_discount')
+    def _compute_profit_percentage(self):
+        """Compute the profit percentage and format it as a percentage string."""
+        for record in self:
+            if record.list_price_ad:  # Avoid division by zero
+                profit = (record.list_price_ad - record.price_after_discount) / record.list_price_ad
+                record.profit_percentage = f"{profit:.2%}"  # Format as percentage with two decimals
+            else:
+                record.profit_percentage = "N/A"  # If sale_price is 0 or missing, show 'N/A'
     
 
     @api.onchange('product_id')
@@ -302,17 +329,6 @@ class Ledger_RS(models.Model):
             if line.move_id.move_type in ['out_invoice', 'out_refund'] and line.product_id:
                 line.price_after_discount = line.product_id.price_after_discount  # Use the product's sale price
                 line.discount = line.product_id.product_discount
-
-    @api.onchange('product_discount', 'price_unit')
-    def _onchange_discount_apply(self):
-        """Apply discount to the price unit."""
-        for line in self:
-            if line.discount and line.price_unit:
-                discount_amount = (line.price_unit * line.discount) / 100
-                line.price_after_discount = line.price_unit - discount_amount
-            else:
-                line.price_after_discount = line.price_unit  # Ensure price_unit updates correctly
-
 
     @api.depends('date', 'balance', 'partner_id')
     def _compute_pre_balance(self):

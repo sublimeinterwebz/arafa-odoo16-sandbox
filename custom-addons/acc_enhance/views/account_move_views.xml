@@ -85,38 +85,24 @@
                                 options="{'currency_field': 'currency_id'}"
                                 style="display: inline;"/>
                         </div>
-
                     </div>
                 </page>
             </xpath>
-<!--
             <xpath expr="//notebook" position="inside">
-                <page string="Pricing!" attrs="{'invisible': [('move_type', '!=', 'in_invoice')]}">
-                    <field name="invoice_line_ids"
-                        widget="one2many_list"
-                        readonly="1"
-                        mode="tree"
-                        views="[(ref('acc_enhance.view_account_move_line_pricing_tree'), 'tree')]"/>
+                <page string="Pricing Lines" attrs="{'invisible': [('move_type', '!=', 'in_invoice')]}">
+                     <field name="custom_line_ids" widget="one2many_list" mode="tree" options="{'no_create': True, 'no_open': True}" readonly="1">
+                        <tree editable="false" create="false" delete="false">
+                            <field name="product_id" string="Product" widget="many2one_barcode"/>
+                            <field name="price_after_discount" string="BPrice"/>
+                            <field name="list_price" string="SPrice" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                            <field name="list_discount" string="Discount"/>
+                            <field name="list_price_ad" string="NSP"/>
+                            <field name="profit_percentage" string="PP %"/>
+                        </tree>
+                    </field>
                 </page>
-            </xpath>
--->                        
+            </xpath>  
+
         </field>
     </record>
-
-<!--
-    <record id="view_account_move_line_pricing_tree" model="ir.ui.view">
-        <field name="name">account.move.line.pricing.tree</field>
-        <field name="model">account.move.line</field>
-        <field name="arch" type="xml">
-            <tree string="Pricing Lines" editable="false" create="false" delete="false">
-                <field name="product_id" string="Product"/>
-                <field name="price_after_discount" string="BPrice"/>
-                <field name="list_price" string="SPrice" widget="monetary" options="{'currency_field': 'currency_id'}"/>
-                <field name="list_discount" string="Discount"/>
-                <field name="list_price_ad" string="NSP"/>
-            </tree>
-        </field>
-    </record>
--->
-
 </odoo>
