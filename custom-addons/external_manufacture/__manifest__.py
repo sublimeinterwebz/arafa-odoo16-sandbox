@@ -1,13 +1,14 @@
 {
-    'name': 'Manufacture Order',
+    'name': 'External Manufacture',
     'version': '1.0',
-    'category': 'Manufacturing',
+    'website': 'under construction',
     'summary': 'Custom Manufacture Order module',
-    'author': 'Your Name',
-    'depends': ['base'],
+    'author': 'Sherif Arafa',
+    'depends': ['product','stock','acc_enhance'],
     'data': [
-    #    'views/manufacture_order_views.xml',
+        'views/manufacture_order.xml'
     ],
     'installable': True,
-    'application': True,
+    'application': False,
 }
+

@@ -1,4 +1,4 @@
-from odoo import models, fields
+from odoo import models, fields, api
 
 class ManufactureOrderLinesOut(models.Model):
     _name = 'manufacture.order.lines.out'
@@ -15,7 +15,7 @@ class ManufactureOrderLinesOut(models.Model):
     mo_id = fields.Many2one('manufacture.order', string="Manufacture Order")
 
 
-    @fields.depends('ordered_qty', 'cost')
+    @api.depends('ordered_qty', 'cost')
     def _compute_total_cost(self):
         for record in self:
             record.total_cost = record.ordered_qty * record.cost

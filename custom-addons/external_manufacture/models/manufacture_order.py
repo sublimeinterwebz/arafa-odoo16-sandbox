@@ -2,6 +2,7 @@ from odoo import models, fields, api
 
 class ManufactureOrder(models.Model):
     _name = 'manufacture.order'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _description = 'Manufacture Order'
 
     name = fields.Char(string="Order Name", required=True)
@@ -9,13 +10,18 @@ class ManufactureOrder(models.Model):
     order_date = fields.Date(string="Order Date", default=fields.Date.today)
     description = fields.Text(string="Description")
     responsible_user_id = fields.Many2one('res.users', string="Responsible User")
-    state = fields.Selection([
-        ('draft', 'Draft'),
-        ('cancelled', 'Cancelled')
-        ('in_progress', 'In Progress'),
-   #    ('received', 'Received'),
-        ('finalized', 'Finalized')
-    ], string="State", default='draft')
+
+    state = fields.Selection(
+        [
+            ('draft', 'Draft'),
+            ('cancelled', 'Cancelled'),
+            ('in_progress', 'In Progress'),
+            ('finalized', 'Finalized')
+        ], 
+        
+        string="State", 
+        default='draft'
+    )
 
     material_cost = fields.Float(string="Material Cost")
     service_cost = fields.Float(string="Service Cost")
@@ -26,12 +32,6 @@ class ManufactureOrder(models.Model):
         'manufacture.order.lines.in',
         'mo_id',
         string="Incoming Lines"
-    )
-
-    lines_in_ids = fields.One2many(
-        'manufacture.order.lines.in',
-        'mo_id',
-        string="Raw Material"
     )
 
     lines_out_ids = fields.One2many(
