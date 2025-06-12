@@ -71,4 +71,25 @@
             </form>
         </field>
     </record>
+
+    <!-- Action to open the Manufacture Order form view -->
+    <record id="action_external_manufacture_order" model="ir.actions.act_window">
+        <field name="name">Manufacture Orders</field>
+        <field name="res_model">manufacture.order</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="view_form_manufacture_order"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Manufacture Order
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu item under Inventory > Operations -->
+    <menuitem id="menu_external_manufacture_order"
+        name="External Manufacture"
+        parent="stock.menu_stock_warehouse_mgmt"
+        action="external_manufacture.action_external_manufacture_order"
+        sequence="50"/>
+        
 </odoo>
