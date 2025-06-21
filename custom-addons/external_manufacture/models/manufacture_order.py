@@ -5,7 +5,7 @@ class ManufactureOrder(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _description = 'Manufacture Order'
 
-    name = fields.Char(string="Order Name", required=True)
+    order_name = fields.Char(string="Number", required=True, copy=False, readonly=True, default='New')
     custom_id = fields.Integer(string="Custom ID")
     order_date = fields.Date(string="Order Date", default=fields.Date.today)
     description = fields.Text(string="Description")
@@ -31,13 +31,13 @@ class ManufactureOrder(models.Model):
     lines_in_ids = fields.One2many(
         'manufacture.order.lines.in',
         'mo_id',
-        string="Incoming Lines"
+        string="Manufactured Items"
     )
 
     lines_out_ids = fields.One2many(
         'manufacture.order.lines.out',
         'mo_id',
-        string="Finished Products"
+        string="Raw Materials"
     )
 
     service_lines_ids = fields.One2many(
@@ -54,3 +54,9 @@ class ManufactureOrder(models.Model):
                 (record.service_cost or 0.0) +
                 (record.other_cost or 0.0)
             )
+
+    @api.model
+    def create(self, vals):
+        if vals.get('order_name', 'New') == 'New':
+            vals['order_name'] = self.env['ir.sequence'].next_by_code('manufacture.order') or 'New'
+        return super(ManufactureOrder, self).create(vals)

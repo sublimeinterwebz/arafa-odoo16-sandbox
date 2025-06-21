@@ -6,7 +6,7 @@
     'author': 'Sherif Arafa',
     'depends': ['product','stock','acc_enhance','mrp'],
     'data': [
-        'views/manufacture_order.xml','security/ir.model.access.csv'
+        'views/manufacture_order.xml','security/ir.model.access.csv','data/ir_sequence_data.xml',
     ],
     'installable': True,
     'application': False,

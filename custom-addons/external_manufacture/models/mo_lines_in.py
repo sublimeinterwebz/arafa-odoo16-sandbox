@@ -2,7 +2,7 @@ from odoo import models, fields, api
 
 class ManufactureOrderLinesIn(models.Model):
     _name = 'manufacture.order.lines.in'
-    _description = 'Manufacture Order Lines In'
+    _description = 'Manufactured Products'
 
     product_id = fields.Many2one('product.product', string="Product Variant", required=True)
     expected_qty = fields.Float(string="Expected Quantity", required=True)

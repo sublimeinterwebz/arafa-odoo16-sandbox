@@ -10,35 +10,36 @@
                 </header>
 
                 <sheet>
+                <div class="oe_title">
+                    <h1>
+                        <field name="order_name"
+                            placeholder="Draft"
+                            readonly="1"
+                            modifiers="{'readonly': [['state', '!=', 'draft']]}"/>
+                        <span attrs="{'invisible': ['|', ('state', '!=', 'draft'), ('order_name', '!=', '/')]}"
+                            class="text-muted">
+                            Draft
+                        </span>
+                    </h1>
+                </div>
                     <group>
                         <group>
-                            <field name="name" readonly="1"/>
+                            <!--<field name="order_name" readonly="1"/>
+                            <field name="order_name"/> -->
                             <field name="order_date"/>
                             <field name="responsible_user_id" string="Responsible User"/>
+                            <field name="description"/>
                         </group>
                         <group>
-                            <field name="description"/>
                             <field name="material_cost" readonly="1"/>
                             <field name="service_cost" readonly="1"/>
                             <field name="other_cost" />
-                            <field name="total_cost" readonly="1"/>
+                            <field name="total_cost" readonly="1" style="font-weight:bold;" />
                         </group>
                     </group>
 
                     <notebook>
-                        <page string="Raw Materials In">
-                            <field name="lines_in_ids">
-                                <tree editable="bottom">
-                                    <field name="product_id"/>
-                                    <field name="expected_qty"/>
-                                    <field name="received_qty"/>
-                                    <field name="cost"/>
-                                    <field name="total_cost"/>
-                                </tree>
-                            </field>
-                        </page>
-
-                        <page string="Products Out">
+                        <page string="Dispatched Materials">
                             <field name="lines_out_ids">
                                 <tree editable="bottom">
                                     <field name="product_id"/>
@@ -50,7 +51,7 @@
                             </field>
                         </page>
 
-                        <page string="Service Lines">
+                        <page string="Manufactering Processes">
                             <field name="service_lines_ids">
                                 <tree editable="bottom">
                                     <field name="product_id"/>
@@ -60,6 +61,19 @@
                                 </tree>
                             </field>
                         </page>
+
+                        <page string="Manufactured Items">
+                            <field name="lines_in_ids">
+                                <tree editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="expected_qty"/>
+                                    <field name="received_qty"/>
+                                    <field name="cost"/>
+                                    <field name="total_cost"/>
+                                </tree>
+                            </field>
+                        </page>
+
                     </notebook>
                 </sheet>
 
@@ -72,9 +86,22 @@
         </field>
     </record>
 
+    <record id="view_tree_manufacture_order" model="ir.ui.view">
+        <field name="name">manufacture.order.tree</field>
+        <field name="model">manufacture.order</field>
+        <field name="arch" type="xml">
+            <tree string="Manufacture Orders">
+                <field name="order_name"/>
+                <field name="order_date"/>
+                <field name="state"/>
+                <field name="description" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+
     <!-- Action to open the Manufacture Order form view -->
-    <record id="action_external_manufacture_order" model="ir.actions.act_window">
-        <field name="name">Manufacture Orders</field>
+    <record id="action_new_external_manufacture_order" model="ir.actions.act_window">
+        <field name="name">Manufacture Order</field>
         <field name="res_model">manufacture.order</field>
         <field name="view_mode">tree,form</field>
         <field name="view_id" ref="view_form_manufacture_order"/>
@@ -83,6 +110,14 @@
                 Create your first Manufacture Order
             </p>
         </field>
+    </record>
+
+    <record id="action_external_manufacture_order" model="ir.actions.act_window">
+        <field name="name">Manufacture Orders</field>
+        <field name="res_model">manufacture.order</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="view_tree_manufacture_order"/>
+        <field name="target">current</field>
     </record>
 
     <!-- Menu item under Inventory > Operations -->
