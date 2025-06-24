@@ -72,7 +72,11 @@ class ManufactureOrder(models.Model):
     def action_create_delivery(self):
         StockPicking = self.env['stock.picking']
         StockMove = self.env['stock.move']
-        customers_location = self.env.ref('stock.stock_location_customers')
+        
+        # Dynamically fetch the production location (Virtual Locations/Production)
+        production_location = self.env['stock.location'].search([('usage', '=', 'production')], limit=1)
+        if not production_location:
+            raise UserError("No production location found. Please check your warehouse configuration.")
 
         for order in self:
             lines_to_process = order.lines_out_ids.filtered(lambda l: not l.move_id and l.warehouse_id)
@@ -93,7 +97,7 @@ class ManufactureOrder(models.Model):
                 picking = StockPicking.create({
                     'picking_type_id': warehouse.out_type_id.id,
                     'location_id': warehouse.lot_stock_id.id,
-                    'location_dest_id': customers_location.id,
+                    'location_dest_id': production_location.id,
                     'origin': order.order_name or 'Manufacture Order',
                 })
 
@@ -104,11 +108,13 @@ class ManufactureOrder(models.Model):
                         'product_uom_qty': line.ordered_qty,
                         'product_uom': line.product_id.uom_id.id,
                         'location_id': warehouse.lot_stock_id.id,
-                        'location_dest_id': customers_location.id,
+                        'location_dest_id': production_location.id,
                         'picking_id': picking.id,
                     })
 
+                    # Link the move's picking ID to the line
                     line.move_id = picking.id
 
+                # Confirm and assign the picking
                 picking.action_confirm()
                 picking.action_assign()

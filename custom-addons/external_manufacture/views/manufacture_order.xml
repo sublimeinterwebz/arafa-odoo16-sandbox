@@ -51,7 +51,7 @@
                                     <field name="ordered_qty"/>
                                     <field name="delivered_qty"/>
                                     <field name="warehouse_id"/>
-                                    <field name="move_id" readonly=1/>
+                                    <field name="move_id" readonly="1"/>
                                     <field name="cost"/>
                                     <field name="total_cost"/>
                                 </tree>
