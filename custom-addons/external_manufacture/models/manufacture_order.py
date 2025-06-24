@@ -1,9 +1,12 @@
 from odoo import models, fields, api
+from odoo.exceptions import UserError
 
 class ManufactureOrder(models.Model):
     _name = 'manufacture.order'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _description = 'Manufacture Order'
+    _rec_name = 'order_name'
+
 
     order_name = fields.Char(string="Number", required=True, copy=False, readonly=True, default='New')
     custom_id = fields.Integer(string="Custom ID")
@@ -60,3 +63,52 @@ class ManufactureOrder(models.Model):
         if vals.get('order_name', 'New') == 'New':
             vals['order_name'] = self.env['ir.sequence'].next_by_code('manufacture.order') or 'New'
         return super(ManufactureOrder, self).create(vals)
+    
+    def copy(self, default=None):
+        default = dict(default or {})
+        default['order_name'] = self.env['ir.sequence'].next_by_code('manufacture.order') or _('New')
+        return super().copy(default)
+
+    def action_create_delivery(self):
+        StockPicking = self.env['stock.picking']
+        StockMove = self.env['stock.move']
+        customers_location = self.env.ref('stock.stock_location_customers')
+
+        for order in self:
+            lines_to_process = order.lines_out_ids.filtered(lambda l: not l.move_id and l.warehouse_id)
+            if not lines_to_process:
+                continue
+
+            # Group lines by warehouse
+            warehouse_map = {}
+            for line in lines_to_process:
+                warehouse_map.setdefault(line.warehouse_id.id, []).append(line)
+
+            for warehouse_id, lines in warehouse_map.items():
+                warehouse = self.env['stock.warehouse'].browse(warehouse_id)
+
+                if not warehouse.out_type_id or not warehouse.lot_stock_id:
+                    raise UserError(f"Warehouse '{warehouse.display_name}' is missing required stock configuration.")
+
+                picking = StockPicking.create({
+                    'picking_type_id': warehouse.out_type_id.id,
+                    'location_id': warehouse.lot_stock_id.id,
+                    'location_dest_id': customers_location.id,
+                    'origin': order.order_name or 'Manufacture Order',
+                })
+
+                for line in lines:
+                    move = StockMove.create({
+                        'name': line.product_id.display_name,
+                        'product_id': line.product_id.id,
+                        'product_uom_qty': line.ordered_qty,
+                        'product_uom': line.product_id.uom_id.id,
+                        'location_id': warehouse.lot_stock_id.id,
+                        'location_dest_id': customers_location.id,
+                        'picking_id': picking.id,
+                    })
+
+                    line.move_id = picking.id
+
+                picking.action_confirm()
+                picking.action_assign()
