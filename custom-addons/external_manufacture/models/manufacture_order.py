@@ -8,7 +8,7 @@ class ManufactureOrder(models.Model):
     _rec_name = 'order_name'
 
 
-    order_name = fields.Char(string="Number", required=True, copy=False, readonly=True, default='New')
+    order_name = fields.Char(string="Reference", readonly=True, copy=False, index=True)
     custom_id = fields.Integer(string="Custom ID")
     order_date = fields.Date(string="Order Date", default=fields.Date.today)
     description = fields.Text(string="Description")
@@ -26,7 +26,7 @@ class ManufactureOrder(models.Model):
         default='draft'
     )
 
-    material_cost = fields.Float(string="Material Cost")
+    material_cost = fields.Float(string="Material Cost", compute='_compute_material_cost', store=True)
     service_cost = fields.Float(string="Service Cost")
     other_cost = fields.Float(string="Other Costs")
     total_cost = fields.Float(string="Total Cost", compute="_compute_total_cost", store=True)
@@ -60,20 +60,21 @@ class ManufactureOrder(models.Model):
 
     @api.model
     def create(self, vals):
-        if vals.get('order_name', 'New') == 'New':
-            vals['order_name'] = self.env['ir.sequence'].next_by_code('manufacture.order') or 'New'
-        return super(ManufactureOrder, self).create(vals)
-    
-    def copy(self, default=None):
-        default = dict(default or {})
-        default['order_name'] = self.env['ir.sequence'].next_by_code('manufacture.order') or _('New')
-        return super().copy(default)
+        record = super(ManufactureOrder, self).create(vals)
+        # Set order_name to MO-<record id>
+        record.order_name = f"MO-{record.id:05d}"
+        return record
+
+    @api.depends('lines_out_ids.total_cost')
+    def _compute_material_cost(self):
+        for record in self:
+            record.material_cost = sum(line.total_cost for line in record.lines_out_ids)
+
 
     def action_create_delivery(self):
         StockPicking = self.env['stock.picking']
         StockMove = self.env['stock.move']
         
-        # Dynamically fetch the production location (Virtual Locations/Production)
         production_location = self.env['stock.location'].search([('usage', '=', 'production')], limit=1)
         if not production_location:
             raise UserError("No production location found. Please check your warehouse configuration.")
@@ -83,10 +84,11 @@ class ManufactureOrder(models.Model):
             if not lines_to_process:
                 continue
 
-            # Group lines by warehouse
             warehouse_map = {}
             for line in lines_to_process:
                 warehouse_map.setdefault(line.warehouse_id.id, []).append(line)
+
+            any_picking_created = False  # Track if a picking was created for this order
 
             for warehouse_id, lines in warehouse_map.items():
                 warehouse = self.env['stock.warehouse'].browse(warehouse_id)
@@ -111,10 +113,12 @@ class ManufactureOrder(models.Model):
                         'location_dest_id': production_location.id,
                         'picking_id': picking.id,
                     })
-
-                    # Link the move's picking ID to the line
                     line.move_id = picking.id
 
-                # Confirm and assign the picking
                 picking.action_confirm()
                 picking.action_assign()
+                any_picking_created = True
+
+            # Change order state if at least one picking was created
+            if any_picking_created and order.state == 'draft':
+                order.state = 'in_progress'

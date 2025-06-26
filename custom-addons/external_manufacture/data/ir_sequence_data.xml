@@ -1,4 +1,5 @@
 <odoo>
+<!--
     <record id="seq_manufacture_order" model="ir.sequence">
         <field name="name">Manufacture Order</field>
         <field name="code">manufacture.order</field>
@@ -7,4 +8,5 @@
         <field name="number_next">1</field>
         <field name="number_increment">1</field>
     </record>
+-->
 </odoo>

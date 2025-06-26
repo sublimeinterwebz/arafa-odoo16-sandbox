@@ -6,11 +6,20 @@
         <field name="arch" type="xml">
             <form string="Manufacture Order">
                 <header>
+                    <!-- Button for draft state -->
                     <button name="action_create_delivery"
-                        string="Deliver"
+                        string="Dispatch"
                         type="object"
                         class="btn-primary"
-                        attrs="{'invisible': [('state', 'not in', ['draft','in_progress'])]}"/>
+                        attrs="{'invisible': [('state', '!=', 'draft')]}"/>
+
+                    <!-- Button for in_progress state -->
+                    <button name="action_create_delivery"
+                        string="Dispatch more"
+                        type="object"
+                        class="btn-primary"
+                        attrs="{'invisible': [('state', '!=', 'in_progress')]}"/>
+
                     <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,finalized,cancelled"/>
                 </header>
 
