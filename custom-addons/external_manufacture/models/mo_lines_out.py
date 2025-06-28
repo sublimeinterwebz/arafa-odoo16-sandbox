@@ -16,10 +16,18 @@ class ManufactureOrderLinesOut(models.Model):
     date_dispatched = fields.Date(string="Date Dispatched")
     mo_id = fields.Many2one('manufacture.order', string="Manufacture Order")
 
-    @api.depends('delivered_qty', 'cost')
+    qf_value = fields.Float(
+        string='Quantity Factor', 
+        related='product_id.qf_value', 
+        readonly=True, 
+        store=True
+    )
+
+    @api.depends('delivered_qty', 'cost', 'qf_value')
     def _compute_total_cost(self):
         for record in self:
-            record.total_cost = record.delivered_qty * record.cost
+            record.total_cost = record.delivered_qty * record.cost * record.qf_value
+
 
     @api.onchange('product_id')
     def _onchange_product_id_set_cost(self):

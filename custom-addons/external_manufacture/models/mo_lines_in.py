@@ -8,7 +8,7 @@ class ManufactureOrderLinesIn(models.Model):
     expected_qty = fields.Float(string="Expected Quantity", required=True)
     received_qty = fields.Float(string="Received Quantity")
     picking_id = fields.Many2one('stock.picking', string="Stock Picking")
-    location_id = fields.Many2one('stock.location', string="Location")
+    warehouse_id = fields.Many2one('stock.warehouse', string="Warehouse", required=True)
     cost = fields.Float(string="Unit Cost")
     selling_price = fields.Float(
         string="Selling Price",

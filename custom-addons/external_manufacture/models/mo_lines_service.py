@@ -4,7 +4,12 @@ class ManufactureOrderLinesService(models.Model):
     _name = 'manufacture.order.lines.service'
     _description = 'Manufacture Order Lines Service'
 
-    product_id = fields.Many2one('product.product', string="Service Product", required=True)
+    product_id = fields.Many2one(
+        'product.product',
+        string="Service Product",
+        required=True,
+        domain=[('detailed_type', '=', 'service')]
+    )
     quantity = fields.Float(string="Quantity", required=True)
     vendor_id = fields.Many2one('res.partner', string="Vendor", domain=[('supplier_rank', '>', 0)])
     account_move_id = fields.Many2one('account.move', string="Vendor Bill")

@@ -4,7 +4,7 @@ class ProductTemplate(models.Model):
     _inherit = "product.template"
 
     product_discount = fields.Float(string="Discount (%)", default=0.0)
-    disable_att_extra_price = fields.Boolean (string="Disable Generic Extra Price", default=False)
+    disable_att_extra_price = fields.Boolean (string="Disable Attribute Extra Price", default=False)
     price_after_discount = fields.Float(string="Discounted Price", compute="_compute_discounted_price", inverse="_inverse_discounted_price", store=True)
 
     @api.depends('list_price', 'product_discount')

@@ -18,9 +18,26 @@
                         string="Dispatch more"
                         type="object"
                         class="btn-primary"
+                        attrs="{'invisible': [('state', '!=', 'delivered')]}"/>
+
+                    <button name="action_mark_in_progress"
+                        string="Mark In Progress"
+                        type="object"
+                        class="btn-primary"
+                        attrs="{'invisible': [('state', '!=', 'delivered')]}"/>
+                    
+                    <button name="action_back_to_delivered"
+                        string="Re-deliver"
+                        type="object"
+                        class="btn-primary"
                         attrs="{'invisible': [('state', '!=', 'in_progress')]}"/>
 
-                    <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,finalized,cancelled"/>
+                    <field name="state" widget="statusbar"
+                        statusbar_visible="draft,delivered,in_progress,receipt,finalized"
+                        attrs="{'invisible': [('state', '=', 'cancelled')]}"/>
+                    <field name="state" widget="statusbar"
+                        statusbar_visible="cancelled"
+                        attrs="{'invisible': [('state', '!=', 'cancelled')]}"/>
                 </header>
 
                 <sheet>
@@ -54,7 +71,8 @@
 
                     <notebook>
                         <page string="Dispatched Materials">
-                            <field name="lines_out_ids">
+                            <field name="lines_out_ids"
+                                    attrs="{'readonly': [('state', 'not in', ('draft', 'delivered'))]}">
                                 <tree editable="bottom" class="o_resizable">
                                     <field name="product_id"/>
                                     <field name="ordered_qty"/>
@@ -71,19 +89,25 @@
                             <field name="service_lines_ids">
                                 <tree editable="bottom" class="o_resizable">
                                     <field name="product_id"/>
+                                    <field name="proportional_service"/>
                                     <field name="vendor_id"/>
+                                    <field name="account_move_id"/>
                                     <field name="cost"/>
                                     <field name="quantity"/>
+                                    <field name="total_cost"/>
                                 </tree>
                             </field>
                         </page>
 
                         <page string="Manufactured Items">
-                            <field name="lines_in_ids">
+                            <field name="lines_in_ids"
+                                    attrs="{'readonly': [('state', 'not in', ('draft', 'delivered'))]}">
                                 <tree editable="bottom" class="o_resizable">
                                     <field name="product_id"/>
                                     <field name="expected_qty"/>
                                     <field name="received_qty"/>
+                                    <field name="warehouse_id"/>
+                                    <field name="picking_id" readonly="1"/>
                                     <field name="cost"/>
                                     <field name="total_cost"/>
                                 </tree>
@@ -142,5 +166,25 @@
         parent="stock.menu_stock_warehouse_mgmt"
         action="external_manufacture.action_external_manufacture_order"
         sequence="50"/>
-        
+
+<!--===================Confirmation Wizard=================================================-->
+
+    <record id="view_confirm_back_to_delivered_wizard" model="ir.ui.view">
+        <field name="name">confirm.back.to.delivered.wizard.form</field>
+        <field name="model">confirm.back.to.delivered.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Confirm Revert to Delivered">
+                
+                <div class="alert alert-warning">
+                    <strong> This action will revert the MO to <em>Delivered</em> and delete any associated draft receipt pickings.</strong>
+                </div>
+                
+                <footer>
+                    <button name="confirm_action" type="object" string="Yes, Revert" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
 </odoo>
