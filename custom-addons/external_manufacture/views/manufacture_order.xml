@@ -32,6 +32,12 @@
                         class="btn-primary"
                         attrs="{'invisible': [('state', '!=', 'in_progress')]}"/>
 
+                    <button name="action_reset_to_draft"
+                        string="Reset to Draft"
+                        type="object"
+                        class="btn-primary"
+                        attrs="{'invisible': [('state', '!=', 'delivered')]}"/>
+
                     <field name="state" widget="statusbar"
                         statusbar_visible="draft,delivered,in_progress,receipt,finalized"
                         attrs="{'invisible': [('state', '=', 'cancelled')]}"/>

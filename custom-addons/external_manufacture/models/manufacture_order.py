@@ -107,6 +107,7 @@ class ManufactureOrder(models.Model):
                     'picking_type_id': warehouse.out_type_id.id,
                     'location_id': warehouse.lot_stock_id.id,
                     'location_dest_id': production_location.id,
+                    'from_emo': True,
                     'origin': order.order_name or 'Manufacture Order',
                 })
 
@@ -167,6 +168,7 @@ class ManufactureOrder(models.Model):
                     'picking_type_id': warehouse.in_type_id.id,
                     'location_id': stock_location_prod.id,
                     'location_dest_id': warehouse.lot_stock_id.id,
+                    'from_emo': True,
                     'origin': order.order_name or 'Manufacture Order',
                 })
 
@@ -203,12 +205,69 @@ class ManufactureOrder(models.Model):
             'context': {'default_manufacture_order_id': self.id},
         }
 
+    def action_reset_to_draft(self):
+        StockPicking = self.env['stock.picking']
+        
+        for order in self:
+            if order.state != 'delivered':
+                raise UserError("You can only reset to Draft when the MO is in Delivered state.")
 
+            # Collect all pickings from lines_out_ids
+            pickings = order.lines_out_ids.mapped('move_id').filtered(lambda p: p)
 
+            # Check for any validated pickings
+            validated_pickings = pickings.filtered(lambda p: p.state == 'done')
+            if validated_pickings:
+                raise UserError(
+                    "Cannot reset to Draft because some delivery pickings have already been validated."
+                )
+
+            # Delete unvalidated pickings and unset move_id in lines
+            for line in order.lines_out_ids:
+                if line.move_id and line.move_id.state != 'done':
+                    line.move_id.unlink()
+                    line.move_id = False
+
+            # Reset state
+            order.state = 'draft'
+
+    def action_finalize_receipt(self):
+        for mo in self:
+            if mo.state != 'receipt':
+                raise UserError("Only MOs in 'receipt' state can be finalized.")
+
+            # Get related incoming pickings from line_in records
+            receipt_pickings = mo.lines_in_ids.mapped('picking_id').filtered(
+                lambda p: p.state in ['confirmed', 'assigned'] and p.is_receipt and p.from_emo
+            )
+
+            if not receipt_pickings:
+                raise UserError("No receipt pickings to validate for this MO.")
+
+            for picking in receipt_pickings:
+                picking.action_assign()
+
+                # Inject cost into valuation layer or standard price based on lines_in
+                for move in picking.move_ids:
+                    line_in = mo.lines_in_ids.filtered(
+                        lambda l: l.product_id == move.product_id and l.picking_id == picking
+                    )
+                    if line_in:
+                        cost = line_in.cost
+                        for valuation_layer in move.stock_valuation_layer_ids:
+                            valuation_layer.write({'unit_cost': cost})
+
+                        if move.product_id.cost_method == 'standard':
+                            move.product_id.sudo().with_context(force_company=move.company_id.id).standard_price = cost
+
+            # Validate all relevant pickings
+            receipt_pickings.with_context(skip_sanity_check=True)._action_done()
+
+            # Finalize the MO
+            mo.state = 'finalized'
 
 
 #==============confirmation wizard====================================================================
-
 
 class ConfirmBackToDeliveredWizard(models.TransientModel):
     _name = 'confirm.back.to.delivered.wizard'

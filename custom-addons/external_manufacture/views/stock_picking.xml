@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_picking_form_custom" model="ir.ui.view">
+        <field name="name">stock.picking.form.from.emo.readonly</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <!-- Make origin readonly when from_emo is True -->
+            <field name="origin" position="attributes">
+                <attribute name="attrs">{'readonly': [('from_emo', '=', True)]}</attribute>
+            </field>
+
+            <!-- Add from_emo field (invisible) to support the attrs condition -->
+            <xpath expr="//sheet" position="inside">
+                <field name="from_emo" invisible="1"/>
+                <field name="is_receipt" invisible="1"/>
+                <field name="emo_done" invisible="1"/>
+            </xpath>
+
+            <!-- Update the first Validate button (highlighted) -->
+            <xpath expr="//button[@name='button_validate'][contains(@class, 'oe_highlight')]" position="attributes">
+                <attribute name="attrs">
+                    {
+                        'invisible': [
+                            '|',
+                                '|',
+                                    ('state', 'in', ('waiting','confirmed')),
+                                    ('show_validate', '=', False),
+                                '&amp;',
+                                    ('from_emo', '=', True),
+                                    ('is_receipt', '=', True),
+                                    ('emo_done', '=', False),
+                        ]
+                    }
+                </attribute>
+            </xpath>
+
+            <!-- Update the second Validate button (non-highlighted) 
+            <xpath expr="//button[@name='button_validate'][not(contains(@class, 'oe_highlight'))]" position="attributes">
+                <attribute name="attrs">
+                    {
+                        'invisible': [
+                            '|',
+                                '|',
+                                    ('state', 'not in', ('waiting','confirmed')),
+                                    ('show_validate', '=', False),
+                                '&amp;',
+                                    ('from_emo', '=', True),
+                                    ('is_receipt', '=', True),
+                                    ('emo_done', '=', False),
+                        ]
+                    }
+                </attribute>
+            </xpath>
+            -->
+            
+            <xpath expr="//button[@name='button_validate'][not(contains(@class, 'oe_highlight'))]" position="before">
+                <button name="update_emo_receipt_from_picking"
+                        type="object"
+                        string="Proceed"
+                        class="btn-primary"
+                        attrs="{
+                            'invisible': ['|', '|',
+                                ('from_emo', '!=', True),
+                                ('emo_done', '=', True),
+                                ('is_receipt', '!=', True)
+                            ]
+                        }"/>
+            </xpath>
+
+        </field>
+    </record>
+    
+</odoo>
