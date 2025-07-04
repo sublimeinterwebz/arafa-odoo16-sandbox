@@ -28,7 +28,6 @@ class ManufactureOrderLinesOut(models.Model):
         for record in self:
             record.total_cost = record.delivered_qty * record.cost * record.qf_value
 
-
     @api.onchange('product_id')
     def _onchange_product_id_set_cost(self):
         for line in self:

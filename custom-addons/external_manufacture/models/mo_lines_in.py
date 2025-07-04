@@ -18,9 +18,16 @@ class ManufactureOrderLinesIn(models.Model):
     )
     total_cost = fields.Float(string="Total Cost", compute="_compute_total_cost", store=True)
     mo_id = fields.Many2one('manufacture.order', string="Manufacture Order")
+    qf_value = fields.Float(
+        string='Quantity Factor', 
+        related='product_id.qf_value', 
+        readonly=True, 
+        store=True
+    )
+    state = fields.Selection(related='mo_id.state', store=False)
 
-
-    @api.depends('expected_qty', 'cost')
+    @api.depends('expected_qty', 'cost', 'qf_value')
     def _compute_total_cost(self):
         for record in self:
-            record.total_cost = record.expected_qty * record.cost
+            record.total_cost = record.expected_qty * record.cost * record.qf_value
+

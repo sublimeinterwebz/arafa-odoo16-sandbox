@@ -105,21 +105,43 @@
                             </field>
                         </page>
 
-                        <page string="Manufactured Items">
+                        <page string="Manufactured Items"
+                                attrs="{'invisible': [('state', '!=', 'receipt')]}">
                             <field name="lines_in_ids"
-                                    attrs="{'readonly': [('state', 'not in', ('draft', 'delivered'))]}">
+                                    create="0"
+                                    delete="0"
+                                    attrs="{'invisible': [('state', '!=', 'receipt')]}">
+                                <tree editable="bottom" class="o_resizable"
+                                    create="false" delete="false">
+                                    <field name="product_id" readonly="1"/>
+                                    <field name="expected_qty" readonly="1"/>
+                                    <field name="received_qty" readonly="1"/>
+                                    <field name="warehouse_id" readonly="1"/>
+                                    <field name="picking_id" readonly="1"/>
+                                    <field name="state" invisible="1"/>
+                                    <field name="cost"/>
+                                    <field name="total_cost" readonly="1"/>
+                                </tree>
+                            </field>   
+                        </page>
+                        <page string="Manufactured Items!"
+                                attrs="{'invisible': [('state', '=', 'receipt')]}">
+                            <field name="lines_in_ids_2"
+                                    attrs="{
+                                        'readonly': [('state', 'not in', ('draft', 'delivered'))]
+                                    }">
                                 <tree editable="bottom" class="o_resizable">
                                     <field name="product_id"/>
                                     <field name="expected_qty"/>
-                                    <field name="received_qty"/>
+                                    <field name="received_qty" readonly="1"/>
                                     <field name="warehouse_id"/>
                                     <field name="picking_id" readonly="1"/>
+                                    <field name="state" invisible="1"/>
                                     <field name="cost"/>
                                     <field name="total_cost"/>
                                 </tree>
                             </field>
                         </page>
-
                     </notebook>
                 </sheet>
 

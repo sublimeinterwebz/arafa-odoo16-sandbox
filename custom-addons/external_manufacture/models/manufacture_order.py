@@ -39,6 +39,12 @@ class ManufactureOrder(models.Model):
         string="Manufactured Items"
     )
 
+    lines_in_ids_2 = fields.One2many(
+        'manufacture.order.lines.in',
+        'mo_id',
+        string="Lines (for edit)",
+    )
+
     lines_out_ids = fields.One2many(
         'manufacture.order.lines.out',
         'mo_id',
