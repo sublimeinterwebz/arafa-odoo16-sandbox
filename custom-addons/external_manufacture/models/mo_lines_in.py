@@ -26,8 +26,8 @@ class ManufactureOrderLinesIn(models.Model):
     )
     state = fields.Selection(related='mo_id.state', store=False)
 
-    @api.depends('expected_qty', 'cost', 'qf_value')
+    @api.depends('received_qty', 'cost', 'qf_value')
     def _compute_total_cost(self):
         for record in self:
-            record.total_cost = record.expected_qty * record.cost * record.qf_value
+            record.total_cost = record.received_qty * record.cost * record.qf_value
 

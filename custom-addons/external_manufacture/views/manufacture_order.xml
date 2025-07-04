@@ -37,6 +37,12 @@
                         type="object"
                         class="btn-primary"
                         attrs="{'invisible': [('state', '!=', 'delivered')]}"/>
+                    
+                    <button name="action_finalize_receipt"
+                        string="Finalize"
+                        type="object"
+                        class="btn-primary"
+                        attrs="{'invisible': [('state', '!=', 'receipt')]}"/>
 
                     <field name="state" widget="statusbar"
                         statusbar_visible="draft,delivered,in_progress,receipt,finalized"

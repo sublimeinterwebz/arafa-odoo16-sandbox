@@ -29,7 +29,6 @@
                                 '&amp;',
                                     ('from_emo', '=', True),
                                     ('is_receipt', '=', True),
-                                    ('emo_done', '=', False),
                         ]
                     }
                 </attribute>

@@ -253,24 +253,23 @@ class ManufactureOrder(models.Model):
             for picking in receipt_pickings:
                 picking.action_assign()
 
-                # Inject cost into valuation layer or standard price based on lines_in
                 for move in picking.move_ids:
                     line_in = mo.lines_in_ids.filtered(
                         lambda l: l.product_id == move.product_id and l.picking_id == picking
                     )
                     if line_in:
                         cost = line_in.cost
-                        for valuation_layer in move.stock_valuation_layer_ids:
-                            valuation_layer.write({'unit_cost': cost})
+                        move.price_unit = cost  # ✅ Inject cost BEFORE _action_done()
 
                         if move.product_id.cost_method == 'standard':
                             move.product_id.sudo().with_context(force_company=move.company_id.id).standard_price = cost
 
-            # Validate all relevant pickings
+            # ✅ Now perform the receipt
             receipt_pickings.with_context(skip_sanity_check=True)._action_done()
 
             # Finalize the MO
             mo.state = 'finalized'
+
 
 
 #==============confirmation wizard====================================================================

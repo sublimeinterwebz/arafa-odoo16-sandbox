@@ -41,31 +41,6 @@ class StockPicking(models.Model):
                     for line in lines_out:
                         line.delivered_qty = total_qty
 
-            elif picking.picking_type_id.code == 'incoming':
-                # Receipt: Update received_qty in lines.in
-                if not mo:
-                    raise UserError(_("No related Manufacture Order found for origin %s.") % picking.origin)
-
-                product_done_qty = {}
-                for move in picking.move_ids:
-                    total_done = sum(move.move_line_ids.mapped('qty_done'))
-                    product_id = move.product_id.id
-                    product_done_qty[product_id] = product_done_qty.get(product_id, 0.0) + total_done
-
-                for product_id, total_qty in product_done_qty.items():
-                    lines_in = mo.lines_in_ids.filtered(
-                        lambda l: l.product_id.id == product_id and l.picking_id.id == picking.id
-                    )
-                    for line in lines_in:
-                        line.received_qty = total_qty
-
-                mo.state = 'receipt'
-
-                raise UserError(_(
-                    "Cannot validate picking originating from a Manufacture Order. "
-                    "It will be finalized automatically upon MO finalization."
-                ))
-
         return super()._action_done()
     
     def update_emo_receipt_from_picking(self):
