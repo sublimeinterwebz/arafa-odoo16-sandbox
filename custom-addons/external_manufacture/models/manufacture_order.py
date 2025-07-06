@@ -30,8 +30,9 @@ class ManufactureOrder(models.Model):
 
     material_cost = fields.Float(string="Material Cost", compute='_compute_material_cost', store=True)
     service_cost = fields.Float(string="Service Cost", compute='_compute_service_cost', store=True)
-    other_cost = fields.Float(string="Other Costs")
+    value_out = fields.Float(string="Manufactured Goods Value", compute='_compute_value', store=True)
     total_cost = fields.Float(string="Total Cost", compute="_compute_total_cost", store=True)
+    
 
     lines_in_ids = fields.One2many(
         'manufacture.order.lines.in',
@@ -57,13 +58,12 @@ class ManufactureOrder(models.Model):
         string="Manufacturing Services"
     )
 
-    @api.depends('material_cost', 'service_cost', 'other_cost')
+    @api.depends('material_cost', 'service_cost')
     def _compute_total_cost(self):
         for record in self:
             record.total_cost = (
                 (record.material_cost or 0.0) +
-                (record.service_cost or 0.0) +
-                (record.other_cost or 0.0)
+                (record.service_cost or 0.0) 
             )
 
     @api.model
@@ -82,6 +82,11 @@ class ManufactureOrder(models.Model):
     def _compute_service_cost(self):
         for record in self:
             record.service_cost = sum(line.total_cost for line in record.service_lines_ids)
+
+    @api.depends('lines_in_ids.total_cost')
+    def _compute_value(self):
+        for record in self:
+            record.value_out = sum(line.total_cost for line in record.lines_in_ids)
 
 
     def action_create_delivery(self):
@@ -144,7 +149,6 @@ class ManufactureOrder(models.Model):
         if not stock_location_prod:
             raise UserError("No production location found. Please check your warehouse configuration.")
 
-
         for order in self:
             # Step 1: Check outgoing deliveries are all completed
             incomplete_lines = order.lines_out_ids.filtered(
@@ -157,7 +161,22 @@ class ManufactureOrder(models.Model):
             if not order.lines_in_ids:
                 raise UserError("Cannot proceed to In Progress: No manufactured product lines defined.")
 
-            # Step 3: Group lines_in by warehouse
+            # ✅ Step 3 (moved up): Add zero-expected_qty lines to lines_in_ids for each product in lines_out_ids,
+            # only if that product doesn't already exist in lines_in_ids
+            existing_product_ids = {line.product_id.id for line in order.lines_in_ids}
+
+            for out_line in order.lines_out_ids:
+                if out_line.product_id.id not in existing_product_ids:
+                    order.lines_in_ids.create({
+                        'mo_id': order.id,
+                        'product_id': out_line.product_id.id,
+                        'expected_qty': 0.0,
+                        'warehouse_id': out_line.warehouse_id.id,
+                        'cost': out_line.cost,
+                        # add any other required fields if needed
+                    })
+
+            # ✅ Step 4: Group lines_in by warehouse (after new lines are added)
             lines_by_warehouse = {}
             for line in order.lines_in_ids:
                 if not line.warehouse_id:
@@ -194,7 +213,8 @@ class ManufactureOrder(models.Model):
 
                 picking.action_confirm()
 
-            # Step 4: Finally mark MO as in progress
+
+            # Step 5: Finally mark MO as in progress
             order.state = 'in_progress'
 
     def action_back_to_delivered(self):
@@ -242,13 +262,19 @@ class ManufactureOrder(models.Model):
             if mo.state != 'receipt':
                 raise UserError("Only MOs in 'receipt' state can be finalized.")
 
-            # Get related incoming pickings from line_in records
+            # Step 1: Validate incoming pickings
             receipt_pickings = mo.lines_in_ids.mapped('picking_id').filtered(
                 lambda p: p.state in ['confirmed', 'assigned'] and p.is_receipt and p.from_emo
             )
 
+            not_finalized_pickings = receipt_pickings.filtered(lambda p: not p.emo_done)
+
             if not receipt_pickings:
                 raise UserError("No receipt pickings to validate for this MO.")
+            
+            if not_finalized_pickings:
+                picking_names = ', '.join(not_finalized_pickings.mapped('name'))
+                raise UserError(f"The following incoming pickings must be finalized before proceeding:\n{picking_names}")
 
             for picking in receipt_pickings:
                 picking.action_assign()
@@ -259,17 +285,77 @@ class ManufactureOrder(models.Model):
                     )
                     if line_in:
                         cost = line_in.cost
-                        move.price_unit = cost  # ✅ Inject cost BEFORE _action_done()
+                        move.price_unit = cost
 
                         if move.product_id.cost_method == 'standard':
                             move.product_id.sudo().with_context(force_company=move.company_id.id).standard_price = cost
 
-            # ✅ Now perform the receipt
+            # Step 2: Finalize receipts
             receipt_pickings.with_context(skip_sanity_check=True)._action_done()
 
-            # Finalize the MO
-            mo.state = 'finalized'
+            # Step 3: Create bills per vendor from service lines
+            vendor_groups = {}
+            for line in mo.service_lines_ids:
+                if not line.vendor_id:
+                    continue
+                vendor_groups.setdefault(line.vendor_id, []).append(line)
 
+            for vendor, lines in vendor_groups.items():
+                invoice_vals = {
+                    'move_type': 'in_invoice',
+                    'partner_id': vendor.id,
+                    'invoice_date': fields.Date.context_today(mo),
+                    'invoice_origin': mo.order_name,
+                    'ref': mo.order_name,
+                    'invoice_line_ids': [],
+                }
+
+                invoice_lines = []
+                for line in lines:
+                    if not line.product_id:
+                        continue
+
+                    expense_account = (
+                        line.product_id.property_account_expense_id.id or
+                        line.product_id.categ_id.property_account_expense_categ_id.id
+                    )
+                    if not expense_account:
+                        raise UserError(f"Missing expense account for product {line.product_id.display_name}.")
+
+                    invoice_lines.append((0, 0, {
+                        'product_id': line.product_id.id,
+                        'name': f"{line.product_id.display_name} (MO {mo.order_name})",
+                        'quantity': line.quantity or 1.0,  
+                        'price_unit': line.cost,
+                        'account_id': expense_account,
+                    }))
+
+                invoice_vals['invoice_line_ids'] = invoice_lines
+                bill = self.env['account.move'].create(invoice_vals)
+
+                # Optional: post the bill automatically
+                bill.action_post()
+
+                # Link each service line to the bill
+                for line in lines:
+                    line.account_move_id = bill.id
+
+            # Step 4: Finalize the MO
+            mo.state = 'finalized'
+    
+    def unlink(self):
+        for mo in self:
+            if mo.state != 'draft':
+                raise UserError("You can only delete a manufacturing order in the 'draft' state.")
+
+            # Manually unlink related child records
+            mo.lines_in_ids.unlink()
+            mo.lines_out_ids.unlink()
+            mo.service_lines_ids.unlink()
+            # Add any other child models here
+
+        # Call super AFTER deleting child records
+        return super().unlink()
 
 
 #==============confirmation wizard====================================================================

@@ -63,13 +63,19 @@ class StockPicking(models.Model):
                 product_id = move.product_id.id
                 product_done_qty[product_id] = product_done_qty.get(product_id, 0.0) + qty_done
 
-            # Update lines_in
+            # Update lines_in with received quantities
             for product_id, total_qty in product_done_qty.items():
                 lines_in = mo.lines_in_ids.filtered(
                     lambda l: l.product_id.id == product_id and l.picking_id.id == picking.id
                 )
                 for line in lines_in:
                     line.received_qty = total_qty
+
+            # ✅ Step 2.5: Update proportional service lines with total received incoming quantity
+            total_received_qty = sum(mo.lines_in_ids.filtered(lambda l: l.expected_qty > 0).mapped('received_qty'))
+
+            for line in mo.service_lines_ids.filtered(lambda l: l.proportional_service):
+                line.quantity = total_received_qty
 
             # Update MO state and mark picking as done for EMO
             mo.state = 'receipt'

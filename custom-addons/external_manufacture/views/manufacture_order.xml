@@ -69,15 +69,15 @@
                         <group>
                             <!--<field name="order_name" readonly="1"/>
                             <field name="order_name"/> -->
-                            <field name="order_date"/>
-                            <field name="responsible_user_id" string="Responsible User"/>
-                            <field name="description"/>
+                            <field name="order_date" attrs="{'readonly': [('state', '=', 'finalized')]}"/>
+                            <field name="responsible_user_id" string="Responsible User"  attrs="{'readonly': [('state', '=', 'finalized')]}"/>
+                            <field name="description" attrs="{'readonly': [('state', '=', 'finalized')]}"/>
                         </group>
                         <group>
                             <field name="material_cost" readonly="1"/>
                             <field name="service_cost" readonly="1"/>
-                            <field name="other_cost" />
                             <field name="total_cost" readonly="1" style="font-weight:bold;" />
+                            <field name="value_out" readonly="1" />
                         </group>
                     </group>
 
@@ -98,7 +98,8 @@
                         </page>
 
                         <page string="Manufactering Processes">
-                            <field name="service_lines_ids">
+                            <field name="service_lines_ids"
+                                    attrs="{'readonly': [('state', '=', 'finalized')]}">
                                 <tree editable="bottom" class="o_resizable">
                                     <field name="product_id"/>
                                     <field name="proportional_service"/>

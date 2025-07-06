@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_res_config_settings_external_manufacturing" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.external.manufacturing</field>
+        <field name="model">res.config.settings</field>
+        <!-- Inherit the stock settings form -->
+        <field name="inherit_id" ref="stock.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+
+            <!-- Insert after the Advanced Scheduling container -->
+            <xpath expr="//h2[@id='schedule_info']/following-sibling::div[1]" position="after">
+                <!-- Section title -->
+                <h2>External Manufacturing</h2>
+                <!-- The container that holds settings fields -->
+                <div class="row mt16 o_settings_container">
+                    <!-- Expense account picker -->
+                    <div class="col-12 col-lg-6">
+                        <div class="setting">
+                            <label for="external_manufacturing_expense_account_id" string="Expense Account"/>
+                            <field name="external_manufacturing_expense_account_id" class="w-100"/>
+                            <div class="text-muted">
+                                Account to record manufacturing value or inventory losses  when finished goods cost less than expected.
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Offset (asset) account picker -->
+                    <div class="col-12 col-lg-6">
+                        <div class="setting">
+                            <label for="external_manufacturing_offset_account_id" string="Offset (Asset) Account"/>
+                            <field name="external_manufacturing_offset_account_id" class="w-100"/>
+                            <div class="text-muted">
+                                Current asset account to show the value of dispatched items that are being manufactured.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </xpath>
+        </field>
+    </record>
+</odoo>
