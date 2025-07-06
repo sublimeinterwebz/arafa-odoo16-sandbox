@@ -1,4 +1,4 @@
-from odoo import models, fields, api
+from odoo import models, fields, api,_
 from odoo.exceptions import UserError
 
 class ManufactureOrder(models.Model):
@@ -340,8 +340,59 @@ class ManufactureOrder(models.Model):
                 for line in lines:
                     line.account_move_id = bill.id
 
-            # Step 4: Finalize the MO
+            # Step 4: Validate cost vs value and post accounting adjustment if needed
+            mo.post_external_manufacturing_difference()
+
+            # Finalize the MO
             mo.state = 'finalized'
+    
+    def post_external_manufacturing_difference(self):
+        for mo in self:
+            cost = mo.total_cost
+            value = mo.value_out
+            difference = cost - value
+
+            if difference < 0:
+                raise UserError(_("Cannot finalize: Finished goods value (%s) exceeds total manufacturing cost (%s).") % (value, cost))
+
+            elif difference > 0:
+                # Get accounts from settings
+                company = self.env.company
+                expense_account = company.external_manufacturing_expense_account_id
+                offset_account = company.external_manufacturing_offset_account_id
+
+                if not expense_account or not offset_account:
+                    raise UserError(_("Please configure the External Manufacturing Expense and Offset accounts in Inventory settings."))
+
+                move = self.env['account.move'].create({
+                    'ref': _('External Manufacturing Adjustment for MO %s') % mo.name,
+                    'move_type': 'entry',
+                    'date': fields.Date.context_today(self),
+                    'journal_id': self.env['account.journal'].search([('type', '=', 'general')], limit=1).id,
+                    'line_ids': [
+                        (0, 0, {
+                            'name': _('Manufacturing Cost Adjustment'),
+                            'account_id': expense_account.id,
+                            'debit': difference,
+                            'credit': 0.0,
+                        }),
+                        (0, 0, {
+                            'name': _('Manufacturing Offset'),
+                            'account_id': offset_account.id,
+                            'debit': 0.0,
+                            'credit': difference,
+                        }),
+                    ]
+                })
+                move.action_post()
+
+                mo.message_post(
+                    body=_("A difference of %.2f was detected and posted. Debit: %s, Credit: %s") % (
+                        difference,
+                        expense_account.display_name,
+                        offset_account.display_name
+                    )
+                )
     
     def unlink(self):
         for mo in self:
