@@ -34,10 +34,7 @@ class ProductTemplateAttributeValue(models.Model):
                 record.price_extra = record.generic_extra_price / discount_factor if discount_factor else 0.0
 
     def _inverse_price_extra(self):
-        """Allows setting extra_price only when disable_extra_price is True."""
+        #Allows setting extra_price only when disable_att_extra_price is True, or value is 0.
         for record in self:
-            if record.disable_att_extra_price:
-                record.price_extra = record.price_extra
-            else:
+            if not record.disable_att_extra_price and record.price_extra != 0:
                 raise UserError("Extra price is only editable when 'Disable Extra Price' is set to True.")
-            

@@ -11,8 +11,8 @@ class ManufactureOrderLinesService(models.Model):
         domain=[('detailed_type', '=', 'service')]
     )
     quantity = fields.Float(string="Quantity", required=True)
-    vendor_id = fields.Many2one('res.partner', string="Vendor", readonly=True)
-    account_move_id = fields.Many2one('account.move', string="Vendor Bill")
+    vendor_id = fields.Many2one('res.partner', string="Vendor")
+    account_move_id = fields.Many2one('account.move', string="Vendor Bill", readonly=True)
     proportional_service = fields.Boolean(string="Proportional Service")
     cost = fields.Float(string="Unit Cost")
     total_cost = fields.Float(string="Total Cost", compute="_compute_total_cost", store=True)

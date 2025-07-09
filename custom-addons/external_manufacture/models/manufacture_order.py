@@ -365,7 +365,7 @@ class ManufactureOrder(models.Model):
                     raise UserError(_("Please configure the External Manufacturing Expense and Offset accounts in Inventory settings."))
 
                 move = self.env['account.move'].create({
-                    'ref': _('External Manufacturing Adjustment for MO %s') % mo.name,
+                    'ref': _('External Manufacturing Adjustment for MO %s') % mo.order_name,
                     'move_type': 'entry',
                     'date': fields.Date.context_today(self),
                     'journal_id': self.env['account.journal'].search([('type', '=', 'general')], limit=1).id,
