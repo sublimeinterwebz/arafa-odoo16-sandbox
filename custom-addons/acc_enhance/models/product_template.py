@@ -23,6 +23,32 @@ class ProductTemplate(models.Model):
                 product.product_discount = 100 * (1 - product.price_after_discount / product.list_price)
             else:
                 product.product_discount = 0  # Avoid division by zero
+
+    def _default_property_account_income_id(self):
+        return False
+
+    def _default_property_account_expense_id(self):
+        return False
+
+    property_account_income_id = fields.Many2one(
+        'account.account',
+        company_dependent=True,
+        string='Income Account',
+        domain=[('deprecated', '=', False)],
+        default=_default_property_account_income_id,
+        help="Keep this field empty to use the default value from the product category."
+    )
+
+    property_account_expense_id = fields.Many2one(
+        'account.account',
+        company_dependent=True,
+        string='Expense Account',
+        domain=[('deprecated', '=', False)],
+        default=_default_property_account_expense_id,
+        help="Keep this field empty to use the default value from the product category."
+    )
+
+
 """
     @api.onchange('product_discount', 'list_price')
     def _onchange_discount_apply(self):
