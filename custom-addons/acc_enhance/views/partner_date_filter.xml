@@ -44,7 +44,7 @@
         <field name="model">res.partner</field>
         <field name="inherit_id" ref="base.view_partner_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//div[@class='oe_button_box']/button[8]" position="after">
+            <xpath expr="//div[@class='oe_button_box']/button[@name='action_view_partner_invoices']" position="after">
                 <button class="oe_stat_button"
                         type="object"
                         name="open_filter_wizard"
@@ -53,12 +53,15 @@
                         string="Partner Ledger"/>
             </xpath>
 
-            <xpath expr="//div[@class='oe_button_box']/button[@name='open_filter_wizard']" position="after">
-                <button name="action_view_opportunity" icon="fa-credit-card-alt" string="Opportunities" type="object"/>
+            
+            <xpath expr="//div[@class='oe_button_box']/button[field[@name='supplier_invoice_count']]" position="after">
+                <button name="action_view_opportunity" icon="fa-star" string="Opportunities" type="object"/>
             </xpath>
             
-            <xpath expr="//div[@class='oe_button_box']/button[2]" position="replace"/>
-
+            
+            <xpath expr="//div[@class='oe_button_box']/button[@name='action_view_opportunity']" position="replace"/>
+            
+            
         </field>
     </record>
 

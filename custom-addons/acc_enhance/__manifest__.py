@@ -5,7 +5,7 @@
     'summary':'Odoo 16 Customization',
     'version': '1.0',
     'summary': 'Adds running Sum field',
-    'depends': ['account','purchase','pa_extension','om_account_accountant'],
+    'depends': ['account','purchase','pa_extension','om_account_accountant','stock_enhance'],
     'data': [
         'security/security.xml', 'security/ir.model.access.csv', 'views/acc_extension.xml', 'security/purchase_order_line_grouped_security.xml', 
         'security/partner_date_filter_security.xml', 'views/account_move_line_views.xml', 'security/user_discount_config_rules.xml', 
