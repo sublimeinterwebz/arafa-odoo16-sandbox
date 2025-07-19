@@ -49,30 +49,36 @@ class AccountMove(models.Model):
         states={'draft': [('readonly', False)]},
     )
     
-    @api.depends('invoice_line_ids.price_unit', 'invoice_line_ids.quantity', 'invoice_line_ids.discount', 'invoice_line_ids.tq')
+    @api.depends('invoice_line_ids.price_unit', 'invoice_line_ids.discount', 'invoice_line_ids.tq')
     def _compute_discount_total(self):
         for move in self:
             discount = 0.0
             for line in move.invoice_line_ids:
-                original_amount = line.price_unit * line.quantity * line.tq
+                original_amount = line.price_unit * line.tq
                 # Discount percentage (e.g. 10 for 10%)
                 discount += original_amount * (line.discount / 100.0)
             move.discount_total = discount
 
-    @api.depends('invoice_line_ids.price_unit', 'invoice_line_ids.quantity', 'invoice_line_ids.tq')
+    @api.depends('invoice_line_ids.price_unit', 'invoice_line_ids.tq')
     def _compute_amount_before_discount(self):
         for move in self:
             total = 0.0
             for line in move.invoice_line_ids:
                 # Calculate original line amount (without discount)
-                total += line.price_unit * line.quantity * line.tq
+                total += line.price_unit * line.tq
             move.amount_before_discount = total
 
 
-    @api.depends('selling_mode')
+    @api.depends('selling_mode', 'state')
     def _compute_hide_post_button(self):
         for record in self:
-            record.hide_post_button = record.selling_mode == 'wholesale'
+            if record.selling_mode == 'wholesale':
+                record.hide_post_button = True
+            elif record.selling_mode == 'retail' and record.state == 'posted':
+                record.hide_post_button = True
+            else:
+                record.hide_post_button = False
+
             
     def action_group_lines(self):
         """Groups invoice lines by product template for the current account move."""

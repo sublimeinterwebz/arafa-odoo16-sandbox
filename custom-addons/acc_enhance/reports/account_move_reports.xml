@@ -146,8 +146,10 @@
                                             <td t-attf-class="text-end {{ 'd-none d-md-table-cell' if report_type == 'html' else '' }}" style="width: 15%;">
                                                 <span class="text-nowrap" t-field="line.price_unit"/>
                                             </td>
-                                            <td t-if="display_discount" t-attf-class="text-end {{ 'd-none d-md-table-cell' if report_type == 'html' else '' }}" style="width: 10%;">
-                                                <span class="text-nowrap" t-field="line.discount"/>
+                                            <td t-if="display_discount" 
+                                                t-attf-class="text-end {{ 'd-none d-md-table-cell' if report_type == 'html' else '' }}" 
+                                                style="width: 10%;">
+                                                <span class="text-nowrap" t-esc="'%.2f' % line.discount"/>
                                             </td>
                                             <t t-set="taxes" t-value="', '.join([(tax.description or tax.name) for tax in line.tax_ids])"/>
                                             <td name="td_taxes" t-if="has_taxes" t-attf-class="text-center {{ 'd-none d-md-table-cell' if report_type == 'html' else '' }} {{ 'text-nowrap' if len(taxes) &lt; 10 else '' }}" style="width: 10%;">
