@@ -351,11 +351,31 @@
         <template id="acc_enhance.report_receipt">
             <t t-call="web.html_container">
                 <t t-foreach="docs" t-as="doc">
-                    <div class="receipt">
+                    <div class="receipt-header" style="text-align:center; font-size:12px;">
+                        <div style="margin-bottom: 5px;">
+                            <t t-if="res_company.logo">
+                                <img t-att-src="'data:image/png;base64,%s' % company.logo.decode('utf-8')"
+                                    style="height: 120px;" />
+                            </t>
+                        </div>
+
+                        <!-- Company Name -->
+                        <div style="margin-bottom: 8px; font-size:14px; font-weight: bold;">
+                            <t t-esc="company.name"/>
+                        </div>
                         <!-- Header -->
                         <div class="receipt-header" style="text-align:center; font-size:12px;">
-                            <strong>Invoice: <t t-esc="doc.name"/></strong><br/>
-                            <span>Date:<t t-esc="datetime.datetime.now().strftime('%d-%m-%Y %H:%M')"/></span>
+                            <div style="margin-bottom: 5px;">
+                                <strong><t t-esc="doc.name"/></strong>
+                            </div>
+                            <div style="margin-bottom: 5px;">
+                                <barcode 
+                                    t-field="doc.name" 
+                                    t-options="{'widget': 'barcode', 'width': 300, 'height': 25}"
+                                    t-att-style="'width: 100%; height: auto;'"
+                                />
+                            </div>
+                            <span>Invoice Date: <t t-esc="doc.create_date.strftime('%d-%m-%Y %I:%M %p')"/></span><br/>
                         </div>
 
                         <hr/>
@@ -366,6 +386,7 @@
                                 <thead>
                                     <tr style="border-bottom: 1px solid #000;">
                                         <th style="text-align: left; padding-bottom: 2px;">Item</th>
+                                        <th style="width: 30px; text-align: center; padding-bottom: 2px;">Disc.</th>
                                         <th style="width: 45px; text-align: center; padding-bottom: 2px;">Qty</th>
                                         <th style="width: 45px; text-align: right; padding-bottom: 2px;">Subtotal</th>
                                     </tr>
@@ -378,16 +399,19 @@
                                             <td style="padding: 2px;">
                                                 <t t-esc="line.product_id.display_name"/>
                                             </td>
+                                            <td style="padding: 2px;">
+                                                <t t-esc="str(int(round(line.discount))) + '%'"/>
+                                            </td>
                                             <td style="text-align: center; padding: 2px;">
                                                 <t t-if="line.count != line.tq_total">
-                                                    <t t-esc="line.count"/>/<t t-esc="line.tq_total"/>
+                                                   <t t-esc="'%d' % line.count"/> / <t t-esc="'%.2f' % line.tq_total"/>
                                                 </t>
                                                 <t t-else="">
-                                                    <t t-esc="line.tq_total"/>
+                                                    <t t-esc="'%d' % line.tq_total"/>
                                                 </t>
                                             </td>
                                             <td style="text-align: right; padding: 2px;">
-                                                <t t-esc="line.sub_total"/>
+                                                <t t-esc="'{:,.0f}'.format(round(line.sub_total))"/>
                                             </td>
                                         </tr>
                                     </t>
@@ -396,12 +420,61 @@
                         </div>
 
                         <!-- Footer -->
-                        <div class="receipt-footer" style="font-size:12px;">
-                            <p>Untaxed Total: <strong><t t-esc="doc.amount_untaxed"/></strong></p>
-                            <p>Discount: <strong><t t-esc="doc.discount_total or 0.0"/></strong></p>
-                            <p>Tax Total: <strong><t t-esc="doc.amount_tax"/></strong></p>
-                            <p><strong>Net Amount: <t t-esc="doc.amount_total"/></strong></p>
+                        <div class="receipt-footer" style="font-size:12px; padding: 10px 0; width: 100%;">
+                            <table style="width: 100%; font-size: 14px;">
+                                <t t-if="doc.amount_untaxed != doc.amount_total">
+                                    <tr>
+                                        <td style="text-align: left;">Total Items:</td>
+                                        <td style="text-align: right;"><t t-esc="'{:,.2f}'.format(doc.amount_untaxed)"/></td>
+                                    </tr>
+                                    <tr><td colspan="2"><hr/></td></tr>
+                                </t>
+
+                                <t t-if="doc.discount_total &gt; 0">
+                                    <tr>
+                                        <td style="text-align: left;">Discount:</td>
+                                        <td style="text-align: right;"><t t-esc="'{:,.2f}'.format(doc.discount_total*-1)"/></td>
+                                    </tr>
+                                    <tr><td colspan="2"><hr/></td></tr>
+                                </t>
+
+                                <t t-if="doc.amount_tax &gt; 0">
+                                    <tr>
+                                        <td style="text-align: left;">Tax:</td>
+                                        <td style="text-align: right;"><t t-esc="'{:,.2f}'.format(doc.amount_tax)"/></td>
+                                    </tr>
+                                    <tr><td colspan="2"><hr/></td></tr>
+                                </t>
+
+                                <tr>
+                                    <td style="text-align: left;"><strong>Net:</strong></td>
+                                    <td style="text-align: right;"><strong><t t-esc="'{:,.2f}'.format(doc.amount_total)"/></strong></td>
+                                </tr>
+                                <tr><td colspan="2"><hr/></td></tr>
+
+                                <t t-if="doc.amount_residual != doc.amount_total">
+                                    <tr>
+                                        <td style="text-align: left;"><strong>Paid:</strong></td>
+                                        <td style="text-align: right;">
+                                            <strong><t t-esc="'{:,.2f}'.format(doc.amount_total - doc.amount_residual)"/></strong>
+                                        </td>
+                                    </tr>
+                                    <tr><td colspan="2"><hr/></td></tr>
+                                </t>
+
+                                <t t-if="doc.amount_residual != doc.amount_total">
+                                    <tr>
+                                        <td style="text-align: left;"><strong>Due Amount:</strong></td>
+                                        <td style="text-align: right;">
+                                            <strong><t t-esc="'{:,.2f}'.format(doc.amount_residual)"/></strong>
+                                        </td>
+                                    </tr>
+                                    <tr><td colspan="2"><hr/></td></tr>
+                                </t>
+                            </table>
+                            <span>Printing Date:<t t-esc="datetime.datetime.now().strftime('%d-%m-%Y %I:%M %p')"/></span>
                         </div>
+
                     </div>
                 </t>
             </t>

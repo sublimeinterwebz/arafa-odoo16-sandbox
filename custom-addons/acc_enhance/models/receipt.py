@@ -69,6 +69,8 @@ class ReportReceiptLines(models.AbstractModel):
     @api.model
     def _get_report_values(self, docids, data=None):
         docs = self.env['account.move'].browse(docids)
+        company = self.env.company  # This gets the current company
+
         for doc in docs:
             doc.compute_grouped_lines()
         return {
@@ -77,4 +79,6 @@ class ReportReceiptLines(models.AbstractModel):
             'docs': docs,
             'format_datetime': format_datetime,  # <== this line makes it available
             'datetime': datetime,                # <== so you can use datetime.datetime.now()
+            'company': company,  # Make sure this line is included
         }
+
