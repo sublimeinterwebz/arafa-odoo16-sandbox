@@ -11,3 +11,5 @@ from . import user_discount_config
 from . import sale_order
 from . import stock_move_line
 from . import receipt
+from . import stock_picking
+

@@ -227,7 +227,44 @@ class AccountMove(models.Model):
                         'price_unit': new_price_unit,
                         'discount': new_discount
                     })
-    
+
+    def action_return_or_credit_note(self):
+        self.ensure_one()
+        delivery = self.env['stock.picking'].search([
+            ('origin', '=', self.name),
+            ('picking_type_id.code', '=', 'outgoing'),
+            ('state', '=', 'done')
+        ], limit=1)
+
+        if delivery:
+            return {
+                'name': 'Return Picking',
+                'type': 'ir.actions.act_window',
+                'res_model': 'stock.return.picking',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {
+                    'active_id': delivery.id,
+                    'active_ids': [delivery.id],
+                    'active_model': 'stock.picking',
+                    'return_from_credit_note': True,  # ← important!
+                },
+            }
+        else:
+            return {
+                'name': 'Reverse Invoice',
+                'type': 'ir.actions.act_window',
+                'res_model': 'account.move.reversal',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {
+                    'default_move_ids': [self.id],
+                    'active_model': 'account.move',
+                    'active_ids': [self.id],
+                },
+            }
+
+
 class Ledger_RS(models.Model):
     _inherit = 'account.move.line'
     _order = 'date asc'
