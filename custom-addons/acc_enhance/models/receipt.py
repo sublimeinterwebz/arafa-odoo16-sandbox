@@ -96,3 +96,6 @@ class ReportReceiptLines(models.AbstractModel):
             'company': company,  # Make sure this line is included
         }
 
+ 
+
+

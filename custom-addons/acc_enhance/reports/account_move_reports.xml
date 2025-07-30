@@ -472,6 +472,12 @@
                                     <tr><td colspan="2"><hr/></td></tr>
                                 </t>
                             </table>
+                            <t t-if="res_company.report_footer">
+                                <div class="footer-text" style="font-size:10px; text-align:left;">
+                                    <t t-raw="res_company.report_footer"/>
+                                </div>
+                            </t>
+                            <hr/>
                             <span>Printing Date:<t t-esc="datetime.datetime.now().strftime('%d-%m-%Y %I:%M %p')"/></span>
                         </div>
 

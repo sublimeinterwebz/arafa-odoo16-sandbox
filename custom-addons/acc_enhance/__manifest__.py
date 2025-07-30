@@ -13,7 +13,7 @@
         'views/product_template.xml', 'reports/barcode_reports.xml', 'views/product_attribute_value.xml',
         'reports/account_move_reports.xml', 'views/account_payment_register.xml', 'views/res_users.xml',
         'reports/product_label.xml', 'views/sale_order.xml', 'views/account_cashoh.xml',
-        'views/stock_move_line.xml',
+        'views/stock_move_line.xml',#'views/res_company.xml',
     ],
     'installable': True,
     'application': False,
