@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_picking_form_inherit" model="ir.ui.view">
+        <field name="name">stock.picking.form.inherit</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_generate_credit_note"
+                    string="Create Credit Note"
+                    type="object"
+                    class="btn-secondary"
+                    attrs="{'invisible': [
+                        '|', '|', '|',
+                        ('origin_cn', '=', False),
+                        ('invoice_id', '=', False),
+                        ('state', '!=', 'done'),
+                        ('cn_id', '!=', False)
+                    ]}"
+                />
+            </xpath>
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="origin_cn" invisible="0"/>
+                <field name="invoice_id" invisible="0"/>
+                <field name="cn_id" invisible="0"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

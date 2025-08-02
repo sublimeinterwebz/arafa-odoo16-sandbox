@@ -247,7 +247,8 @@ class AccountMove(models.Model):
                     'active_id': delivery.id,
                     'active_ids': [delivery.id],
                     'active_model': 'stock.picking',
-                    'return_from_credit_note': True,  # ← important!
+                    'return_from_credit_note': True,
+                    'source_invoice_id': self.id,              # ← pass original invoice
                 },
             }
         else:
@@ -263,6 +264,7 @@ class AccountMove(models.Model):
                     'active_ids': [self.id],
                 },
             }
+
 
 
 class Ledger_RS(models.Model):

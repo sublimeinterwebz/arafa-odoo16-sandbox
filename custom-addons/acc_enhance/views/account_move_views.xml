@@ -10,7 +10,10 @@
                     string="Add Credit Note!!"
                     type="object"
                     class="oe_highlight"
-                    attrs="{'invisible': [('state', '!=', 'posted')]}"/>
+                    attrs="{'invisible': ['|', ('state', '!=', 'posted'), ('move_type', '!=', 'out_invoice')]}"/>
+            </xpath>
+            <xpath expr="//field[@name='picking_type_id']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state', '=', 'posted')]}</attribute>
             </xpath>
             <xpath expr="//header/button[1]" position="before">
                 <button name="action_set_to_review"
@@ -40,6 +43,14 @@
                 <attribute name="invisible">1</attribute>
             </xpath>
 
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="invoice_origin" invisible="1"/>
+                <field name="invoice_picking_id" invisible="1"/>
+                <field name="picking_count" invisible="1"/> 
+            </xpath>
+            <xpath expr="//button[@name='action_reverse']" position="attributes">
+                <attribute name="attrs">{'invisible': [('picking_count', '>', 0)]}</attribute>
+            </xpath>
             <!-- Add custom fields -->
             <xpath expr="//field[@name='tax_totals']" position="after">
                 
