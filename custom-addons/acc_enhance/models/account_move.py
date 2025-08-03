@@ -48,6 +48,33 @@ class AccountMove(models.Model):
         domain=[('display_type', 'in', ('product', 'line_section', 'line_note'))],
         states={'draft': [('readonly', False)]},
     )
+
+    credit_note_count = fields.Integer(
+        string='Credit Notes',
+        compute='_compute_credit_note_count',
+        store=False,
+    )
+
+    def action_view_credit_notes(self):
+        self.ensure_one()
+        credit_notes = self.env['account.move'].search([
+            ('move_type', '=', 'out_refund'),
+            ('invoice_origin', '=', self.name),
+        ])
+        action = self.env.ref('account.action_move_out_refund_type').read()[0]
+        if len(credit_notes) == 1:
+            action.update({
+                'res_id': credit_notes.id,
+                'view_mode': 'form',
+                'views': [(False, 'form')],
+                'target': 'current',
+            })
+        else:
+            action.update({
+                'domain': [('id', 'in', credit_notes.ids)],
+                'view_mode': 'tree,form',
+            })
+        return action
     
     @api.depends('invoice_line_ids.price_unit', 'invoice_line_ids.discount', 'invoice_line_ids.tq')
     def _compute_discount_total(self):
@@ -265,7 +292,20 @@ class AccountMove(models.Model):
                 },
             }
 
+    @api.depends('name')
+    def _compute_credit_note_count(self):
+        for move in self:
+            if move.move_type != 'out_invoice' or not move.name:
+                move.credit_note_count = 0
+                continue
 
+            # Count credit notes where invoice_origin matches this invoice's name
+            count = self.env['account.move'].search_count([
+                ('move_type', '=', 'out_refund'),
+                ('invoice_origin', '=', move.name),
+                ('state', '!=', 'cancel')
+            ])
+            move.credit_note_count = count
 
 class Ledger_RS(models.Model):
     _inherit = 'account.move.line'

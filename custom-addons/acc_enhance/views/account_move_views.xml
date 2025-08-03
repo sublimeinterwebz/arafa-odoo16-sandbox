@@ -34,6 +34,16 @@
                     class="oe_highlight"
                     attrs="{'invisible': [('state', '!=', 'review')]}"/>
             </xpath>
+
+            <xpath expr="//div[hasclass('oe_button_box')]" position="inside">
+                <button type="object"
+                        name="action_view_credit_notes" states="open,paid"
+                        class="oe_stat_button"
+                        attrs="{'invisible':['|',('state','=','draft'),('credit_note_count', '&lt;', 1)]}"
+                        icon="fa-file-text-o">
+                    <field name="credit_note_count" string="Credit Note(s)" widget="statinfo"/>
+                </button>
+            </xpath>
             
             <xpath expr="//button[@name='button_draft']" position="attributes">
                 <attribute name="name">button_draft_and_update</attribute>
@@ -47,6 +57,7 @@
                 <field name="invoice_origin" invisible="1"/>
                 <field name="invoice_picking_id" invisible="1"/>
                 <field name="picking_count" invisible="1"/> 
+                <field name="credit_note_count" invisible="1"/> 
             </xpath>
             <xpath expr="//button[@name='action_reverse']" position="attributes">
                 <attribute name="attrs">{'invisible': [('picking_count', '>', 0)]}</attribute>

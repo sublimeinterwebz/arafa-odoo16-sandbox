@@ -38,7 +38,7 @@ class InvoiceStockMove(models.Model):
                 if line.code == 'incoming':
                     return line
 
-    picking_count = fields.Integer(string="Count", copy=False)
+    picking_count = fields.Integer(string="Shipment", copy=False)
     invoice_picking_id = fields.Many2one('stock.picking', string="Picking Id", copy=False)
 
     picking_type_id = fields.Many2one('stock.picking.type', 'Picking Type',
