@@ -1,10 +1,12 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 from datetime import date
 from dateutil.relativedelta import relativedelta
 from datetime import datetime
 from odoo.exceptions import UserError
 import json
 from odoo.tools.misc import formatLang
+from odoo.tools.float_utils import float_round
+
 
 class AccountMove(models.Model):
     _inherit = 'account.move'
@@ -54,6 +56,13 @@ class AccountMove(models.Model):
         compute='_compute_credit_note_count',
         store=False,
     )
+
+#    employee_id = fields.Many2one(
+#        'hr.employee',
+#        string='Employee',
+#        help='Select the employee associated with this invoice.',
+#        required=True,
+#    )
 
     def action_view_credit_notes(self):
         self.ensure_one()
@@ -184,6 +193,9 @@ class AccountMove(models.Model):
             })
 
     def action_post_2(self):
+        # First, check available quantities for all moves
+        self._check_available_quantities()
+
         moves_with_payments = self.filtered('payment_id')
         other_moves = self - moves_with_payments
         
@@ -306,6 +318,67 @@ class AccountMove(models.Model):
                 ('state', '!=', 'cancel')
             ])
             move.credit_note_count = count
+
+    def _check_available_quantities(self):
+        for move in self:
+            if move.move_type != 'out_invoice':
+                continue
+
+            if not move.invoice_origin or move.invoice_origin == '0':
+                continue
+
+            source_location = move.picking_type_id.default_location_src_id
+            if not source_location:
+                raise UserError(_("No source location is defined for this operation."))
+
+            seen_lines = {}
+            for line in move.invoice_line_ids:
+                product = line.product_id
+                if not product or product.detailed_type != 'product':
+                    continue
+
+                lot = None
+                if product.tracking != 'none' and line.barcode_lookup:
+                    lot = self.env['stock.lot'].search([
+                        ('name', '=', line.barcode_lookup),
+                        ('product_id', '=', product.id)
+                    ], limit=1)
+
+                key = (product.id, lot.id if lot else None)
+
+                if key in seen_lines:
+                    seen_lines[key] += line.quantity
+                else:
+                    seen_lines[key] = line.quantity
+
+                uom_rounding = product.uom_id.rounding
+
+                if product.tracking != 'none' and lot:
+                    quantity_on_hand = self.env['stock.quant']._get_available_quantity(
+                        product, location_id=source_location, lot_id=lot
+                    )
+                else:
+                    quantity_on_hand = self.env['stock.quant']._get_available_quantity(
+                        product, location_id=source_location
+                    )
+
+                quantity_on_hand = float_round(quantity_on_hand, precision_rounding=uom_rounding)
+
+                if seen_lines[key] > quantity_on_hand:
+                    lot_msg = f" (Lot/Serial: {lot.name})" if lot else ""
+                    warehouse = move.picking_type_id.warehouse_id
+                    raise UserError(_(
+                        f"Not enough stock for product {product.display_name}{lot_msg}.\n"
+                        f"Warehouse: {warehouse.display_name if warehouse else 'N/A'}\n"
+                        f"Location: {source_location.display_name}\n"
+                        f"Available: {quantity_on_hand:.2f}, Requested: {seen_lines[key]:.2f}"
+                    ))
+
+    def action_post_3(self):
+        self._check_available_quantities()
+        return super().action_post()
+    
+#####################################################################################################################    
 
 class Ledger_RS(models.Model):
     _inherit = 'account.move.line'
