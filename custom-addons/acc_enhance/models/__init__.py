@@ -1,5 +1,6 @@
 from . import sales_count
 from . import account_move
+from . import account_move_line
 from . import product
 from . import product_attribute
 from . import product_template_attribute_value
