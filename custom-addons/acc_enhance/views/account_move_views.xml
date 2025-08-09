@@ -70,6 +70,8 @@
             
             <xpath expr="//field[@name='partner_id']" position="after">
                 <field name="team_id"/>
+                <field name="employee_id"/>
+                <field name="pricelist_id"/>
                 <field name="invoice_origin" invisible="1"/>
                 <field name="invoice_picking_id" invisible="1"/>
                 <field name="picking_count" invisible="1"/> 

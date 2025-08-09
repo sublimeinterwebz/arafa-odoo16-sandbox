@@ -15,3 +15,4 @@ from . import receipt
 from . import stock_picking
 from . import account_invoice_report
 from . import sale
+from . import product_pricelist
