@@ -410,10 +410,11 @@ class AccountMove(models.Model):
 
         # Call your normal draft + update process
         return self.button_draft_and_update()
-    
+
+"""   
     @api.onchange('pricelist_id')
     def _onchange_pricelist_id(self):
-        """Update all invoice lines prices when the pricelist changes."""
+        #Update all invoice lines prices when the pricelist changes.
         for move in self:
             if not move.pricelist_id:
                 continue
@@ -425,3 +426,4 @@ class AccountMove(models.Model):
                         move.partner_id
                     )
                     line.price_unit = price
+""" 

@@ -1,6 +1,9 @@
 from odoo import models, fields, api, _    
 from datetime import datetime
 from odoo.exceptions import ValidationError
+import logging
+
+_logger = logging.getLogger(__name__)
 
 
 class Ledger_RS(models.Model):
@@ -102,14 +105,6 @@ class Ledger_RS(models.Model):
             else:
                 record.profit_percentage = "N/A"  # If sale_price is 0 or missing, show 'N/A'
     
-
-    @api.onchange('product_id')
-    def _onchange_product_id_set_price_before_discount(self):
-        """Set the original price before discount when selecting a product."""
-        for line in self:
-            if line.move_id.move_type in ['out_invoice', 'out_refund'] and line.product_id:
-                line.price_after_discount = line.product_id.price_after_discount  # Use the product's sale price
-                line.discount = line.product_id.product_discount
 
     @api.depends('date', 'balance', 'partner_id')
     def _compute_pre_balance(self):
@@ -221,21 +216,79 @@ class Ledger_RS(models.Model):
                         'type': 'notification',
                     }
                 }
-            
-    @api.onchange('product_id', 'quantity', 'move_id.pricelist_id')
-    def _onchange_product_or_pricelist(self):
-        """Apply pricelist rule when product or quantity changes,
-        or when pricelist changes at the invoice level."""
-        for line in self:
-            move = line.move_id
-            if move.move_type not in ('out_invoice', 'out_refund'):  # Only for customer invoices/credit notes
-                continue
-            if not line.product_id or not move.pricelist_id:
-                continue
 
-            price = move.pricelist_id.get_product_price(
-                line.product_id,
-                line.quantity or 1.0,
-                move.partner_id
-            )
-            line.price_unit = price
+    #@api.onchange('product_id')
+    #def _onchange_product_id_set_price_before_discount(self):
+    #    """Set the original price before discount when selecting a product."""
+    #    for line in self:
+    #        if line.move_id.move_type in ['out_invoice', 'out_refund'] and line.product_id:
+    #            line.price_after_discount = line.product_id.price_after_discount  # Use the product's sale price
+    #            line.discount = line.product_id.product_discount
+
+
+
+    @api.onchange('product_id', 'quantity', 'move_id.pricelist_id', 'move_id.partner_id')
+    def _onchange_check_pricelist_rule_and_discount_policy(self):
+        for line in self:
+            # Guard clauses
+            if not line.move_id.pricelist_id:
+                if line.move_id.move_type in ['out_invoice', 'out_refund'] and line.product_id:
+    #            line.price_after_discount = line.product_id.price_after_discount  # Use the product's sale price
+                    line.discount = line.product_id.product_discount
+                return          
+
+            pricelist = line.move_id.pricelist_id
+            qty = float(line.quantity or 1.0)
+            uom = getattr(line, 'product_uom', False) or getattr(line, 'product_uom_id', False) or False
+            date = getattr(line.move_id, 'invoice_date', None) or getattr(line.move_id, 'date', None)
+
+            price_pl = None
+            rule_id = None
+
+            try:
+                # Use Odoo 16 API style
+                if hasattr(pricelist, '_compute_price_rule'):
+                    price_data = pricelist._compute_price_rule(line.product_id, qty, uom, date)
+                    if isinstance(price_data, dict):
+                        price_pl, rule_id = price_data.get(line.product_id.id, (None, None))
+                    elif isinstance(price_data, (list, tuple)):
+                        price_pl = price_data[0] if len(price_data) > 0 else None
+                        rule_id = price_data[1] if len(price_data) > 1 else None
+                elif hasattr(pricelist, '_get_product_price'):
+                    price_pl = pricelist._get_product_price(line.product_id, qty, uom=uom, date=date)
+                    rule_id = None
+            except Exception as e:
+                return {
+                    'warning': {
+                        'title': 'Pricelist check error',
+                        'message': f'Error while checking pricelist: {e}'
+                    }
+                }
+
+            # Check if rule exists
+            if rule_id:
+                discount_policy = getattr(pricelist, 'discount_policy', 'unknown')
+
+                if discount_policy == 'with_discount':
+                    # Apply price directly, no discount
+                    if price_pl is not None:
+                        line.price_unit = price_pl
+                    line.discount = 0.0
+                else:
+                    # Compute discount based on base price
+                    base_price = float(getattr(line.product_id.product_tmpl_id, 'list_price', 0.0) or 0.0)
+                    if price_pl is not None and base_price:
+                        computed_discount = round((1.0 - (float(price_pl) / base_price)) * 100.0, 2)
+                        line.discount = computed_discount
+                        line.price_unit = base_price
+                    else:
+                        # If something is missing, just set default
+                        line.discount = 0.0
+                        line.price_unit = base_price
+            else:
+                if line.move_id.move_type in ['out_invoice', 'out_refund'] and line.product_id:
+    #            line.price_after_discount = line.product_id.price_after_discount  # Use the product's sale price
+                    line.discount = line.product_id.product_discount
+
+            
+        
