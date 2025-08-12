@@ -217,25 +217,43 @@ class Ledger_RS(models.Model):
                     }
                 }
 
-    #@api.onchange('product_id')
-    #def _onchange_product_id_set_price_before_discount(self):
-    #    """Set the original price before discount when selecting a product."""
-    #    for line in self:
-    #        if line.move_id.move_type in ['out_invoice', 'out_refund'] and line.product_id:
-    #            line.price_after_discount = line.product_id.price_after_discount  # Use the product's sale price
-    #            line.discount = line.product_id.product_discount
+    def is_not_in_pricelist(self):
+        """
+        Return True if product is not included in the pricelist
+        for the current line's quantity & uom.
+        """
+        for line in self:
+            pricelist = line.move_id.pricelist_id
+            product = line.product_id
+            qty = line.quantity
+            uom = line.product_uom_id
 
+            if not pricelist or not product:
+                return True  # No pricelist or product, treat as not included
 
+            # Try to get rule
+            rule_id = pricelist._get_product_rule(
+                product=product,
+                quantity=qty,
+                uom=uom,
+                date=line.move_id.invoice_date or fields.Date.today(),
+                partner=line.move_id.partner_id,
+            )
 
+            if not rule_id:
+                return True  # No rule matches for this quantity/UOM
+
+        return False
+    
     @api.onchange('product_id', 'quantity', 'move_id.pricelist_id', 'move_id.partner_id')
     def _onchange_check_pricelist_rule_and_discount_policy(self):
         for line in self:
-            # Guard clauses
+            # No pricelist → reset to product defaults
             if not line.move_id.pricelist_id:
-                if line.move_id.move_type in ['out_invoice', 'out_refund'] and line.product_id:
-    #            line.price_after_discount = line.product_id.price_after_discount  # Use the product's sale price
-                    line.discount = line.product_id.product_discount
-                return          
+                if line.move_id.move_type == 'out_invoice' and line.product_id:
+                    line.price_unit = line.product_id.lst_price
+                    line.discount = line.product_id.product_discount or 0.0
+                continue
 
             pricelist = line.move_id.pricelist_id
             qty = float(line.quantity or 1.0)
@@ -246,7 +264,6 @@ class Ledger_RS(models.Model):
             rule_id = None
 
             try:
-                # Use Odoo 16 API style
                 if hasattr(pricelist, '_compute_price_rule'):
                     price_data = pricelist._compute_price_rule(line.product_id, qty, uom, date)
                     if isinstance(price_data, dict):
@@ -265,30 +282,24 @@ class Ledger_RS(models.Model):
                     }
                 }
 
-            # Check if rule exists
-            if rule_id:
-                discount_policy = getattr(pricelist, 'discount_policy', 'unknown')
+            # If NO pricelist rule applies, revert to default price & discount
+            if not rule_id:
+                line.price_unit = line.product_id.lst_price
+                line.discount = line.product_id.product_discount or 0.0
+                continue
 
-                if discount_policy == 'with_discount':
-                    # Apply price directly, no discount
-                    if price_pl is not None:
-                        line.price_unit = price_pl
-                    line.discount = 0.0
-                else:
-                    # Compute discount based on base price
-                    base_price = float(getattr(line.product_id.product_tmpl_id, 'list_price', 0.0) or 0.0)
-                    if price_pl is not None and base_price:
-                        computed_discount = round((1.0 - (float(price_pl) / base_price)) * 100.0, 2)
-                        line.discount = computed_discount
-                        line.price_unit = base_price
-                    else:
-                        # If something is missing, just set default
-                        line.discount = 0.0
-                        line.price_unit = base_price
+            # If pricelist rule applies
+            discount_policy = getattr(pricelist, 'discount_policy', 'unknown')
+            if discount_policy == 'with_discount':
+                if price_pl is not None:
+                    line.price_unit = price_pl
+                line.discount = 0.0
             else:
-                if line.move_id.move_type in ['out_invoice', 'out_refund'] and line.product_id:
-    #            line.price_after_discount = line.product_id.price_after_discount  # Use the product's sale price
-                    line.discount = line.product_id.product_discount
-
-            
-        
+                base_price = float(getattr(line.product_id.product_tmpl_id, 'list_price', 0.0) or 0.0)
+                if price_pl is not None and base_price:
+                    computed_discount = round((1.0 - (float(price_pl) / base_price)) * 100.0, 2)
+                    line.discount = computed_discount
+                    line.price_unit = base_price
+                else:
+                    line.discount = 0.0
+                    line.price_unit = base_price

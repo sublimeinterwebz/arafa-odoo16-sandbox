@@ -411,19 +411,59 @@ class AccountMove(models.Model):
         # Call your normal draft + update process
         return self.button_draft_and_update()
 
-"""   
     @api.onchange('pricelist_id')
-    def _onchange_pricelist_id(self):
-        #Update all invoice lines prices when the pricelist changes.
-        for move in self:
-            if not move.pricelist_id:
+    def _onchange_pricelist_update_lines(self):
+        """Update invoice line prices and (when appropriate) discounts when the pricelist changes in the UI."""
+        if not self or not self.pricelist_id or self.move_type not in ('out_invoice'):
+
+            for line in self.invoice_line_ids:
+                line.price_unit = line.product_id.lst_price
+                line.discount = line.product_id.product_discount
+            return
+
+        for line in self.invoice_line_ids:
+
+            if line.is_not_in_pricelist():
+                line.price_unit = line.product_id.lst_price
+                line.discount = line.product_id.product_discount
                 continue
-            for line in move.invoice_line_ids:
-                if line.product_id:
-                    price = move.pricelist_id.get_product_price(
-                        line.product_id,
-                        line.quantity or 1.0,
-                        move.partner_id
-                    )
-                    line.price_unit = price
-""" 
+
+            if not line.product_id:
+                continue
+
+            # 1) compute the price the pricelist returns (final price)
+            final_price = self.pricelist_id._get_product_price(
+                product=line.product_id,
+                quantity=line.quantity or 1.0,
+                uom=line.product_uom_id,
+                date=self.invoice_date or fields.Date.context_today(self),
+                partner=self.partner_id,
+            ) or 0.0
+
+            base_price = line.product_id.with_context(
+                    uom=line.product_uom_id.id,
+                    partner_id=self.partner_id.id,
+                    date=self.invoice_date or fields.Date.context_today(self),
+                ).lst_price or 0.0
+
+            # 2) behave depending on discount_policy:
+            #    - 'with_discount'  -> price already includes discount (show only final price)
+            #    - 'without_discount' -> show base price and a discount percent
+            if self.pricelist_id.discount_policy == 'without_discount':
+                # compute the public/base price in the correct uom (lst_price respects uom via context)
+                
+                if base_price and base_price != 0.0:
+                    # discount percent = (base - final) / base * 100
+                    discount_pct = (base_price - final_price) / base_price * 100.0
+                    # round & clamp to sane bounds
+                    discount_pct = float_round(discount_pct, precision_digits=2)
+                    discount_pct = max(min(discount_pct, 100.0), -100.0)
+                    line.price_unit = base_price
+                    line.discount = discount_pct
+            
+            else:
+                # discount included in price: write final price and clear discounts
+                line.price_unit = final_price
+                line.discount = 0.0
+
+    
