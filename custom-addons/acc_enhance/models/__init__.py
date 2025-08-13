@@ -9,10 +9,10 @@ from . import product_template
 from . import date_filter
 from . import account_payment_register
 from . import user_discount_config
-from . import sale_order
+from . import sale_order_line
 from . import stock_move_line
 from . import receipt
 from . import stock_picking
 from . import account_invoice_report
-from . import sale
+from . import sale_order
 from . import product_pricelist
