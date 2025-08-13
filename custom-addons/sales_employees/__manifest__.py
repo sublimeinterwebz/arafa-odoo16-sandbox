@@ -7,7 +7,7 @@
     'summary': 'Transforms SalesTeam Members to employees instead of users',
     'depends': ['account','acc_enhance','crm','om_account_accountant','hr'],
     'data': [
-        'views/crm_team.xml','views/crm_team_member.xml',
+        'views/crm_team.xml','views/crm_team_member.xml','views/account_move.xml',
     ],
     'installable': True,
     'application': False,

@@ -57,13 +57,6 @@ class AccountMove(models.Model):
         store=False,
     )
 
-    employee_id = fields.Many2one(
-        'hr.employee',
-        string='Employee',
-        help='Select the employee associated with this invoice.',
-        required=True,
-    )
-
     pricelist_id = fields.Many2one(
         'product.pricelist',
         string='Pricelist',
