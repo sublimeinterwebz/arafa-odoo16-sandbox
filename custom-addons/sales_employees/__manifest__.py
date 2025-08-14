@@ -8,13 +8,13 @@
     'depends': ['account','acc_enhance','crm','om_account_accountant','hr'],
     'data': [
         'views/crm_team.xml','views/crm_team_member.xml','views/account_move.xml',
+        'views/sale_order.xml',
     ],
     'installable': True,
     'application': False,
     'assets': {
         'web.assets_backend': [
-            #'acc_enhance/static/src/xml/account_discount_totals.xml',
-            #'acc_enhance/static/src/js/account_discount_totals.js',
+
         ],
     },
 

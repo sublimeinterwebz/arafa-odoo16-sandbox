@@ -10,6 +10,15 @@ class SaleOrder(models.Model):
 
         for order in self:
             for move in moves.filtered(lambda m: m.invoice_origin == order.name):
+
+                # --- New part: Copy team_id & employee_id if present ---
+                if order.team_id:
+                    move.team_id = order.team_id.id
+                if getattr(order, 'employee_id', False):
+                    move.employee_id = order.employee_id.id
+                if order.pricelist_id:
+                    move.pricelist_id = order.pricelist_id.id
+
                 # Find the first picking linked to this sale order
                 picking = order.picking_ids.filtered(
                     lambda p: p.state in ['done', 'assigned', 'confirmed']
@@ -22,7 +31,6 @@ class SaleOrder(models.Model):
                         move.invoice_picking_id = picking.id
 
         return moves
-
 
     @api.onchange('pricelist_id')
     def _onchange_pricelist_update_lines(self):

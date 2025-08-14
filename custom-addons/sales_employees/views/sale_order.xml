@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_order_form_inherit_allowed_team_ids" model="ir.ui.view">
+        <field name="name">sale.order.form.inherit.allowed.team.ids</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+
+            <!-- Insert allowed_team_ids before team_id -->
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="allowed_team_ids" invisible="1"/>
+            </xpath>
+
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="team_id" invisible="0"/>
+                <field name="employee_id" invisible="0"/>
+            </xpath>
+
+            <!-- Ensure team_id uses our domain -->
+            <xpath expr="//field[@name='team_id']" position="attributes">
+                <attribute name="domain">[('id', 'in', allowed_team_ids)]</attribute>
+            </xpath>
+
+            <!-- Insert team_employee_ids before employee_id -->
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="team_employee_ids" invisible="1"/>
+            </xpath>
+
+        </field>
+    </record>
+</odoo>
