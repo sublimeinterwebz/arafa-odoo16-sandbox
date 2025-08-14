@@ -55,12 +55,4 @@ class SaleOrder(models.Model):
         default=_default_team_id
     )
 
-    @api.onchange('user_id')
-    def _onchange_user_id(self):
-        if self.user_id:
-            teams = self.env['crm.team'].search([
-                ('member_ids', 'in', self.user_id.id)
-            ], limit=1)
-            self.team_id = teams.id if teams else False
-        else:
-            self.team_id = False
+    
