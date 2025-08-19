@@ -107,9 +107,11 @@ class AccountMove(models.Model):
     @api.depends('selling_mode', 'state')
     def _compute_hide_post_button(self):
         for record in self:
-            if record.selling_mode == 'wholesale':
+            if record.selling_mode == 'wholesale' and record.move_type != 'in_refund':
                 record.hide_post_button = True
             elif record.selling_mode == 'retail' and record.state == 'posted':
+                record.hide_post_button = True
+            elif record.state =='posted':
                 record.hide_post_button = True
             else:
                 record.hide_post_button = False
@@ -383,6 +385,8 @@ class AccountMove(models.Model):
 
             # Case 3: No associated transfer → default behavior
             if not picking:
+                move.picking_count = 0
+                move.invoice_picking_id = False
                 continue
 
             # Case 1: Transfer exists but not validated

@@ -10,6 +10,8 @@ class StockPicking(models.Model):
         store=False
     )
 
+    from_rbill= fields.Boolean(string='From Rbill',default=False)
+
     @api.depends('move_ids')
     def _compute_journal_items(self):
         for picking in self:

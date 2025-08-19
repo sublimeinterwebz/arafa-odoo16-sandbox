@@ -20,30 +20,71 @@
 #
 #############################################################################
 
-from odoo.exceptions import UserError
 from odoo import models, fields, api, _
+from odoo.exceptions import UserError
 
 
 class InvoiceStockMove(models.Model):
-    _inherit = 'account.move'
+    _inherit = "account.move"
 
-    def _get_stock_type_ids(self):
-        data = self.env['stock.picking.type'].search([])
-        if self._context.get('default_move_type') == 'out_invoice':
-            for line in data:
-                if line.code == 'outgoing':
-                    return line
-        if self._context.get('default_move_type') == 'in_invoice':
-            for line in data:
-                if line.code == 'incoming':
-                    return line
-
+    warehouse_id = fields.Many2one(
+        'stock.warehouse',
+        string="Warehouse",
+        help="Select the warehouse to determine the correct picking type.",
+        default=lambda self: self._default_warehouse_id()
+    )
+    picking_type_id = fields.Many2one(
+        'stock.picking.type',
+        string="Picking Type",
+        help="Determined automatically from the warehouse and move type."
+    )
     picking_count = fields.Integer(string="Shipment", copy=False)
     invoice_picking_id = fields.Many2one('stock.picking', string="Picking Id", copy=False)
 
-    picking_type_id = fields.Many2one('stock.picking.type', 'Picking Type',
-                                      default=_get_stock_type_ids,
-                                      help="This will determine picking type of incoming shipment")
+    @api.model
+    def _default_warehouse_id(self):
+        """Get default warehouse for current company."""
+        warehouse = self.env['stock.warehouse'].search(
+            [('company_id', '=', self.env.company.id)],
+            limit=1
+        )
+        return warehouse.id if warehouse else False
+
+    @api.onchange('warehouse_id', 'move_type')
+    def _onchange_warehouse_and_move_type(self):
+        """Automatically assign picking type based on warehouse & invoice type."""
+        for move in self:
+            if not move.warehouse_id:
+                move.picking_type_id = False
+                return
+
+            picking_type = False
+
+            if move.move_type == 'out_invoice':  # Customer Invoice
+                picking_type = move.warehouse_id.out_type_id
+            elif move.move_type == 'in_invoice':  # Vendor Bill
+                picking_type = move.warehouse_id.in_type_id
+            elif move.move_type == 'out_refund':  # Credit Note
+                picking_type = move.warehouse_id.return_type_id
+            elif move.move_type == 'in_refund':  # Refund
+                picking_type = move.warehouse_id.out_type_id
+
+            move.picking_type_id = picking_type.id if picking_type else False
+
+    @api.model
+    def create(self, vals):
+        """Ensure warehouse is selected when creating."""
+        if not vals.get('warehouse_id'):
+            vals['warehouse_id'] = self._default_warehouse_id()
+        if not vals.get('warehouse_id'):
+            raise UserError(_("Please select a Warehouse before creating this invoice."))
+        return super(InvoiceStockMove, self).create(vals)
+
+    def write(self, vals):
+        """Ensure warehouse is selected when updating."""
+        if 'warehouse_id' in vals and not vals['warehouse_id']:
+            raise UserError(_("Please select a Warehouse before saving this invoice."))
+        return super(InvoiceStockMove, self).write(vals)
 
     state = fields.Selection([
         ('draft', 'Draft'),
@@ -88,7 +129,7 @@ class InvoiceStockMove(models.Model):
                     lambda r: r.product_id.type in ['product', 'consu'])._create_stock_moves(picking)
                 move_ids = moves._action_confirm()
                 move_ids._action_assign()
-
+            
     def action_view_picking(self):
         action = self.env.ref('stock.action_picking_tree_ready')
         result = action.read()[0]
@@ -110,7 +151,6 @@ class InvoiceStockMove(models.Model):
                                     ('type' & 'reversed_entry_id' are computed in the method).
         :return:                    An account.move recordset, reverse of the current self.
         '''
-
         if self.picking_type_id.code == 'outgoing':
             data = self.env['stock.picking.type'].search(
                 [('company_id', '=', self.company_id.id), ('code', '=', 'incoming')], limit=1)

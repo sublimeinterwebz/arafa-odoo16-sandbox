@@ -52,3 +52,56 @@ class ResConfigSettings(models.TransientModel):
         )
         return res
 
+class InvoiceStockMove(models.Model):
+    _inherit = 'account.move'
+
+    def action_stock_move(self):
+        if not self.picking_type_id:
+            raise UserError(_(
+                " Please select a picking type"))
+        for order in self:
+            if not self.invoice_picking_id:
+                pick = {}
+                if self.picking_type_id.code == 'outgoing' and self.move_type != 'in_refund':
+                    pick = {
+                        'picking_type_id': self.picking_type_id.id,
+                        'partner_id': self.partner_id.id,
+                        'origin': self.name,
+                        'location_dest_id': self.partner_id.property_stock_customer.id,
+                        'location_id': self.picking_type_id.default_location_src_id.id,
+                        'move_type': 'direct'
+                    }
+
+                if self.picking_type_id.code == 'outgoing' and self.move_type == 'in_refund':
+                    pick = {
+                        'picking_type_id': self.picking_type_id.id,
+                        'partner_id': self.partner_id.id,
+                        'origin': self.name,
+                        'location_dest_id': self.env.ref('stock.stock_location_suppliers').id,
+                        'location_id': self.picking_type_id.default_location_src_id.id,
+                        'move_type': 'direct',
+                        'from_rbill': True,
+                    }
+
+                if self.picking_type_id.code == 'incoming':
+                    pick = {
+                        'picking_type_id': self.picking_type_id.id,
+                        'partner_id': self.partner_id.id,
+                        'origin': self.name,
+                        'location_dest_id': self.picking_type_id.default_location_dest_id.id,
+                        'location_id': self.partner_id.property_stock_supplier.id,
+                        'move_type': 'direct'
+                    }
+                picking = self.env['stock.picking'].create(pick)
+                self.invoice_picking_id = picking.id
+                self.picking_count = len(picking)
+                moves = order.invoice_line_ids.filtered(
+                    lambda r: r.product_id.type in ['product', 'consu'])._create_stock_moves(picking)
+                
+                if self.move_type == 'out_invoice':  # Customer Invoice
+                    move_ids = moves._action_confirm_en()
+                else:  # Other types (e.g., Vendor Bills, Credit Notes)
+                    move_ids = moves._action_confirm()
+
+                move_ids._action_assign()
+   

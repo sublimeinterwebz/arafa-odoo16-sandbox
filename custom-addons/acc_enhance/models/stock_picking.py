@@ -89,6 +89,40 @@ class StockPicking(models.Model):
             'target': 'current',
         }
 
+    def _adjust_rbill_journal_entries(self):
+        """If origin = RBill, replace stock output account lines with stock input account"""
+        for picking in self:
+            if not picking.from_rbill:
+                continue  # do nothing if origin not RBill
+
+            # find all journal entries related to the stock moves of this picking
+            account_moves = self.env['account.move'].search([
+                ('stock_move_id', 'in', picking.move_ids.ids)
+            ])
+
+            for move in account_moves:
+                for line in move.line_ids:
+                    stock_valuation_account = line.account_id
+
+                    # for each stock move, get product category accounts
+                    stock_move = move.stock_move_id
+                    if not stock_move:
+                        continue
+
+                    categ = stock_move.product_id.categ_id
+                    stock_input_account = categ.property_stock_account_input_categ_id
+                    stock_output_account = categ.property_stock_account_output_categ_id
+
+                    # replace only if the line uses stock output account
+                    if stock_output_account and stock_input_account and line.account_id.id == stock_output_account.id:
+                        line.write({'account_id': stock_input_account.id})
+
+    def button_validate(self):
+        res = super().button_validate()
+        if self.from_rbill:
+            self._adjust_rbill_journal_entries()
+        return res
+
 class StockReturnPicking(models.TransientModel):
     _inherit = 'stock.return.picking'
 

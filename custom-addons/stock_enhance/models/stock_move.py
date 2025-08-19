@@ -439,16 +439,6 @@ class StockMove(models.Model):
         return self.action_show_details()
 
 
-
-
-
-
-#    @api.depends('move_line_ids', 'move_line_nosuggest_ids')
-#    def _compute_display_clear_serial(self):
-#        self.display_clear_serial = False
-#        for move in self:
-#            move.display_clear_serial = move._get_move_lines()
-
 class StockLot(models.Model):
     _inherit = 'stock.lot'
 

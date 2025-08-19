@@ -20,9 +20,9 @@
                 />
             </xpath>
             <xpath expr="//field[@name='origin']" position="after">
-                <field name="origin_cn" invisible="0"/>
-                <field name="invoice_id" invisible="0"/>
-                <field name="cn_id" invisible="0"/>
+                <field name="origin_cn" invisible="1"/>
+                <field name="invoice_id" invisible="1"/>
+                <field name="cn_id" invisible="1"/>
             </xpath>
         </field>
     </record>
