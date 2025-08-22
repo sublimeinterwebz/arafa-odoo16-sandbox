@@ -16,3 +16,4 @@ from . import stock_picking
 from . import account_invoice_report
 from . import sale_order
 from . import product_pricelist
+from . import allowed_pricelists

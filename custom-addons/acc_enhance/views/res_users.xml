@@ -13,10 +13,34 @@
            
             <xpath expr="//page[1]/group[3]/group[2]" position="inside">
            ====================================================================================
-        -->
+        
             <xpath expr="//page[@name='access_rights']/group[group]/group[2]" position="inside">
                 <field name="discount_limit"/>
             </xpath>
+        -->    
+
+            <xpath expr="//notebook" position="inside">
+                <page string="Custom Settings" name="custom_settings">
+                    <group string="Custom User Settings">
+                        <field name="discount_limit"/>
+                    </group>
+                    <group string="Custom User Groups">
+                        <field name="groups_id" widget="many2many_checkboxes"
+                            domain="[('id','in',[
+                                %(acc_enhance.group_lock_invoice_price)d,
+                                %(acc_enhance.group_hide_otherinfo)d,
+                            ])]"/>
+                    </group>
+                    <group string="Allowed Price Lists">
+                        <field name="allowed_pricelist_ids">
+                            <tree editable="bottom">
+                                <field name="pricelist_id"/>
+                            </tree>
+                        </field>
+                    </group>    
+                </page>
+            </xpath>
+
             
         </field>
     </record>

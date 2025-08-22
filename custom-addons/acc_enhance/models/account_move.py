@@ -57,10 +57,16 @@ class AccountMove(models.Model):
         store=False,
     )
 
+#    pricelist_id = fields.Many2one(
+#        'product.pricelist',
+#        string='Pricelist',
+#        help='Pricelist applied to this invoice.'
+#    )
+
     pricelist_id = fields.Many2one(
-        'product.pricelist',
-        string='Pricelist',
-        help='Pricelist applied to this invoice.'
+        "product.pricelist",
+        string="Pricelist",
+        domain=lambda self: [("id", "in", self.env.user.allowed_pricelist_ids.mapped("pricelist_id").ids)],
     )
 
     def action_view_credit_notes(self):
@@ -463,4 +469,13 @@ class AccountMove(models.Model):
                 line.price_unit = final_price
                 line.discount = 0.0
 
-    
+    is_lock_group_user = fields.Boolean(
+        string="Is Lock Group User",
+        compute="_compute_is_lock_group_user",
+        store=False  # not stored, recalculated every time
+    )
+
+    @api.depends()
+    def _compute_is_lock_group_user(self):
+        for move in self:
+            move.is_lock_group_user = self.env.user.has_group("acc_enhance.group_lock_invoice_price")

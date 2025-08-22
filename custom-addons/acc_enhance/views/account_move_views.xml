@@ -73,6 +73,7 @@
                         'readonly': [('state', '=', 'posted')],
                         'invisible': [('move_type', '!=', 'out_invoice')]
                     }"/>
+                <field name="is_lock_group_user" invisible="1"/>
                 <field name="invoice_origin" invisible="1"/>
                 <field name="invoice_picking_id" invisible="1"/>
                 <field name="picking_count" invisible="1"/> 
@@ -112,12 +113,40 @@
             <xpath expr="//tree/field[@name='account_id']" position="attributes">
                 <attribute name="optional">hide</attribute>
             </xpath>
+
+            <xpath expr="//tree/field[@name='name']" position="after">
+                <field name="is_lock_group_user" invisible="1"/>
+            </xpath>
+            
+            <xpath expr="//tree/field[@name='price_unit']" position="attributes">
+                <attribute name="optional">hide</attribute>
+                <attribute name="attrs">{'invisible': [('is_lock_group_user', '=', True)]}</attribute>
+            </xpath>
+
+            <xpath expr="//tree/field[@name='price_unit']" position="after">
+                <field name="price_unit_locked"
+                    groups="acc_enhance.group_lock_invoice_price"/>
+                <field name="price_unit"
+                    groups="!acc_enhance.group_lock_invoice_price"/>
+            </xpath>
+
+            <xpath expr="//tree/field[@name='discount']" position="after">
+                <field name="discount_locked"
+                    groups="acc_enhance.group_lock_invoice_price"/>
+                <field name="discount"
+                    groups="!acc_enhance.group_lock_invoice_price"
+                    widget="float"
+                    digits="[16, 2]"/>
+            </xpath>
+            
             <xpath expr="//tree/field[@name='analytic_distribution']" position="attributes">
                 <attribute name="optional">hide</attribute>
             </xpath>
             <xpath expr="//field[@name='discount']" position="attributes">
                 <attribute name="widget">float</attribute>
                 <attribute name="digits">[16, 2]</attribute>
+                <attribute name="optional">hide</attribute>
+                <attribute name="attrs">{'invisible': [('is_lock_group_user', '=', True)]}</attribute>
             </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Pricing" attrs="{'invisible': ['|', ('selling_mode', '!=', 'wholesale'), ('move_type', 'not in', ['out_invoice', 'out_refund'])]}">
@@ -163,6 +192,12 @@
                     </field>
                 </page>
             </xpath>  
+
+            <xpath expr="//page[@name='other_info']" position="attributes">
+                <attribute name="groups">!acc_enhance.group_hide_otherinfo</attribute>
+            </xpath>
+
         </field>
     </record>
+
 </odoo>

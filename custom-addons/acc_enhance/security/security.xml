@@ -11,6 +11,17 @@
             <field name="name">User Group</field>
             <field name="category_id" ref="base.module_category_hidden"/>
         </record>
+
+        <record id="group_lock_invoice_price" model="res.groups">
+            <field name="name">Lock Invoice Price</field>
+            <field name="category_id" ref="base.module_category_hidden"/>
+        </record>
+        
+        <record id="group_hide_otherinfo" model="res.groups">
+            <field name="name">Hide Other Info Tab</field>
+            <field name="category_id" ref="base.module_category_hidden"/>
+        </record>
+        
     </data>
 </odoo>
   

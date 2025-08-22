@@ -2,6 +2,8 @@ from odoo import models, fields, api, _
 from datetime import datetime
 from odoo.exceptions import ValidationError
 import logging
+from odoo.exceptions import AccessError
+
 
 _logger = logging.getLogger(__name__)
 
@@ -94,6 +96,41 @@ class Ledger_RS(models.Model):
         store=False, 
         readonly=True
     )
+
+    price_unit_locked = fields.Float(
+        string="Locked Unit Price",
+        compute="_compute_price_unit_locked",
+        store=True,
+        readonly=True,
+    )
+
+    discount_locked = fields.Float(
+        string="Locked Discount",
+        compute="_compute_discount_locked",
+        store=True,
+        readonly=True,
+    )
+
+    is_lock_group_user = fields.Boolean(
+        related="move_id.is_lock_group_user",
+        store=False
+    )
+
+    @api.depends("discount")
+    def _compute_discount_locked(self):
+        for line in self:
+            if line.discount:
+                line.discount_locked = line.discount
+            else:
+                line.discount_locked = 0.0
+
+    @api.depends("price_unit")
+    def _compute_price_unit_locked(self):
+        for line in self:
+            if line.price_unit:
+                line.price_unit_locked = line.price_unit
+            else:
+                line.price_unit_locked = 0.0
 
     @api.depends('list_price_ad', 'price_after_discount')
     def _compute_profit_percentage(self):
@@ -303,3 +340,5 @@ class Ledger_RS(models.Model):
                 else:
                     line.discount = 0.0
                     line.price_unit = base_price
+
+    
