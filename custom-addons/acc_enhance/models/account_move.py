@@ -479,3 +479,14 @@ class AccountMove(models.Model):
     def _compute_is_lock_group_user(self):
         for move in self:
             move.is_lock_group_user = self.env.user.has_group("acc_enhance.group_lock_invoice_price")
+    
+    increase_price = fields.Boolean(
+        string="Increase Price?",
+        compute="_compute_increase_price",
+        store=False  # not stored, recalculated every time
+    )
+
+    @api.depends()
+    def _compute_increase_price(self):
+        for move in self:
+            move.increase_price = self.env.user.has_group("acc_enhance.group_invoice_price_user")

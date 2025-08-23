@@ -1,8 +1,10 @@
-from odoo import models, fields, api, _    
+from odoo import models, fields, api,exceptions, _   
 from datetime import datetime
 from odoo.exceptions import ValidationError
 import logging
 from odoo.exceptions import AccessError
+from odoo.exceptions import UserError
+from odoo.tools.float_utils import float_round
 
 
 _logger = logging.getLogger(__name__)
@@ -341,4 +343,144 @@ class Ledger_RS(models.Model):
                     line.discount = 0.0
                     line.price_unit = base_price
 
+
+    def _get_pricelist_reference_price(self, product=None, qty=None, uom=None, date=None):
+        """Compute reference (listprice, listdiscount) for given product/move.
+        If product is None, use self.product_id.
+        This mirrors the onchange logic but returns values instead of writing fields.
+        """
+        self.ensure_one()
+        move = self.move_id
+        product = product or self.product_id
+        if not product:
+            return 0.0, 0.0
+
+        qty = float(qty if qty is not None else (self.quantity or 1.0))
+        uom = uom or getattr(self, "product_uom", False) or getattr(self, "product_uom_id", False) or False
+        date = date or getattr(move, "invoice_date", None) or getattr(move, "date", None)
+
+        # defaults from product
+        listprice = product.lst_price or 0.0
+        listdiscount = product.product_discount or 0.0
+
+        pricelist = move.pricelist_id
+        if not pricelist:
+            return listprice, listdiscount
+
+        price_pl = None
+        rule_id = None
+        try:
+            if hasattr(pricelist, "_compute_price_rule"):
+                price_data = pricelist._compute_price_rule(product, qty, uom, date)
+                if isinstance(price_data, dict):
+                    price_pl, rule_id = price_data.get(product.id, (None, None))
+                elif isinstance(price_data, (list, tuple)):
+                    price_pl = price_data[0] if len(price_data) > 0 else None
+                    rule_id = price_data[1] if len(price_data) > 1 else None
+            elif hasattr(pricelist, "_get_product_price"):
+                price_pl = pricelist._get_product_price(product, qty, uom=uom, date=date)
+                rule_id = None
+        except Exception:
+            # fallback to defaults
+            return listprice, listdiscount
+
+        if not rule_id:
+            return product.lst_price or 0.0, (product.product_discount or 0.0)
+
+        discount_policy = getattr(pricelist, "discount_policy", "unknown")
+        if discount_policy == "with_discount":
+            if price_pl is not None:
+                listprice = float(price_pl)
+            listdiscount = 0.0
+        else:
+            base_price = float(getattr(product.product_tmpl_id, "list_price", 0.0) or 0.0)
+            if price_pl is not None and base_price:
+                listdiscount = round((1.0 - (float(price_pl) / base_price)) * 100.0, 2)
+                listprice = base_price
+            else:
+                listdiscount = 0.0
+                listprice = base_price
+
+        return float(listprice), float(listdiscount)
     
+    @api.onchange('price_unit', 'discount', 'move_id.increase_price')
+    def _onchange_check_min_price_priceunit_discount(self):
+        """Onchange: block immediately when attempted effective price < reference effective price.
+        Triggered when price_unit or discount edits happen, and when parent move's increase_price changes.
+        """
+        for line in self:
+            move = line.move_id
+            # only run when the parent move explicitly requests the increase_price policy
+            if not move or not getattr(move, 'increase_price', False):
+                continue
+
+            # need a product to compute reference
+            if not line.product_id:
+                continue
+
+            # attempted values (onchange has edited values on the record)
+            attempted_price = float(line.price_unit or 0.0)
+            attempted_discount = float(line.discount or 0.0)
+            attempted_effective = attempted_price * (1.0 - (attempted_discount / 100.0))
+
+            # reference list price & discount using the helper
+            listprice, listdiscount = line._get_pricelist_reference_price(product=line.product_id)
+            reference_effective = listprice * (1.0 - (listdiscount or 0.0) / 100.0)
+
+            # round to product price precision to avoid float noise
+            precision = self.env['decimal.precision'].precision_get('Product Price')
+            attempted_effective = float_round(attempted_effective, precision_digits=precision)
+            reference_effective = float_round(reference_effective, precision_digits=precision)
+
+            if attempted_effective < reference_effective:
+                prod_name = line.product_id.display_name
+                raise UserError(_(
+                    "You are not authorized to set price below the allowed minimum.\n\n"
+                    "Product: %s\n"
+                    "Minimum allowed effective price: %.2f (List: %.2f, Discount: %.2f%%)\n"
+                    "Your attempted effective price: %.2f (Unit: %.2f, Discount: %.2f%%)"
+                ) % (
+                    prod_name,
+                    reference_effective, listprice, listdiscount,
+                    attempted_effective, attempted_price, attempted_discount
+                ))
+   
+"""   
+    def write(self, vals):
+        for line in self:
+            move = line.move_id
+            if move.increase_price:
+                ref_price, ref_discount = line._get_reference_price_and_discount()
+                net_ref_price = ref_price * (1 - (ref_discount or 0.0) / 100.0)
+
+                # Determine the new values (attempted to save)
+                new_price_unit = vals.get('price_unit', line.price_unit)
+                new_discount = vals.get('discount', line.discount)
+
+                # Effective selling price per unit (new attempted values)
+                effective_price = new_price_unit * (1 - (new_discount / 100.0))
+
+                # Round to 2 decimals (or company's precision)
+                precision = self.env['decimal.precision'].precision_get('Product Price')
+                effective_price = float_round(effective_price, precision_digits=precision)
+                net_ref_price = float_round(net_ref_price, precision_digits=precision)
+
+                if effective_price < net_ref_price:
+                    raise UserError(_(
+                        "You are not authorized to decrease Prices.\n"
+                        "Product: %s\n"
+                        "Minimum allowed price: %.2f\n"
+                        "Your attempted price: %.2f\n\n"
+                        "Current values before saving:\n"
+                        " - Unit Price: %.2f\n"
+                        " - Discount: %.2f%%"
+                    ) % (
+                        line.product_id.display_name,
+                        net_ref_price,
+                        effective_price,
+                        line.price_unit,
+                        line.discount,
+                    ))
+                
+        return super().write(vals)
+"""
