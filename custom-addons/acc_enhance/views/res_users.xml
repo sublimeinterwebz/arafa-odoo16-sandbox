@@ -27,8 +27,9 @@
                     <group string="Custom User Groups">
                         <field name="groups_id" widget="many2many_checkboxes"
                             domain="[('id','in',[
-                                %(acc_enhance.group_lock_invoice_price)d,
                                 %(acc_enhance.group_hide_otherinfo)d,
+                                %(acc_enhance.group_invoice_price_user)d,
+                                %(acc_enhance.group_lock_invoice_price)d
                             ])]"/>
                     </group>
                     <group string="Allowed Price Lists">
@@ -44,5 +45,8 @@
             
         </field>
     </record>
+
+    
+
 
 </odoo>

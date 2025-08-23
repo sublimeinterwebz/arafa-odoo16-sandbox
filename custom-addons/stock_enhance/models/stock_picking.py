@@ -1,4 +1,5 @@
 from odoo import models, fields, api
+from ast import literal_eval
 
 class StockPicking(models.Model):
     _inherit = 'stock.picking'
@@ -26,3 +27,14 @@ class StockPicking(models.Model):
                 ('move_id', 'in', account_moves.ids)
             ])
             picking.journal_item_ids = journal_items
+
+    def action_view_stock_valuation_layers2(self):
+        self.ensure_one()
+        scraps = self.env['stock.scrap'].search([('picking_id', '=', self.id)])
+        domain = [('id', 'in', (self.move_ids + scraps.move_id).stock_valuation_layer_ids.ids)]
+        # Call the NEW action instead of the old one
+        action = self.env["ir.actions.actions"]._for_xml_id("your_module.stock_valuation_layer_action2")
+        context = literal_eval(action['context'])
+        context.update(self.env.context)
+        context['no_at_date'] = True
+        return dict(action, domain=domain, context=context)

@@ -1,0 +1,75 @@
+<odoo>
+    <!-- Allow Accounting & Billing group to read action windows -->
+    <record id="access_ir_actions_act_window_accounting" model="ir.model.access">
+        <field name="name">ir.actions.act_window accounting access</field>
+        <field name="model_id" ref="base.model_ir_actions_act_window"/>
+        <field name="group_id" ref="account.group_account_invoice"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+
+    <!-- Allow Auditor group -->
+    <record id="access_ir_actions_act_window_auditor" model="ir.model.access">
+        <field name="name">ir.actions.act_window auditor access</field>
+        <field name="model_id" ref="base.model_ir_actions_act_window"/>
+        <field name="group_id" ref="account.group_account_readonly"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+
+    <!-- Allow Accounting & Billing group to read Action Window Views -->
+    <record id="access_ir_actions_act_window_view_accounting" model="ir.model.access">
+        <field name="name">ir.actions.act_window.view accounting access</field>
+        <field name="model_id" ref="base.model_ir_actions_act_window_view"/>
+        <field name="group_id" ref="account.group_account_invoice"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+
+    <!-- Allow Auditor group -->
+    <record id="access_ir_actions_act_window_view_auditor" model="ir.model.access">
+        <field name="name">ir.actions.act_window.view auditor access</field>
+        <field name="model_id" ref="base.model_ir_actions_act_window_view"/>
+        <field name="group_id" ref="account.group_account_readonly"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+
+    <record id="access_stock_valuation_layer_inventory_user" model="ir.model.access">
+        <field name="name">stock.valuation.layer inventory user access</field>
+        <field name="model_id" ref="stock_account.model_stock_valuation_layer"/>
+        <field name="group_id" ref="stock.group_stock_user"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+
+    <record id="access_stock_valuation_layer_inventory_user" model="ir.model.access">
+        <field name="name">stock.valuation.layer inventory user access</field>
+        <field name="model_id" ref="stock_account.model_stock_valuation_layer"/>
+        <field name="group_id" ref="account.group_account_invoice"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+
+    <record id="access_stock_valuation_layer_inventory_user" model="ir.model.access">
+        <field name="name">stock.valuation.layer inventory user access</field>
+        <field name="model_id" ref="stock_account.model_stock_valuation_layer"/>
+        <field name="group_id" ref="account.group_account_manager"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+</odoo>
