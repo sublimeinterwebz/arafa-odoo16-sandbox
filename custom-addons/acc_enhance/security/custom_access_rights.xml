@@ -72,4 +72,69 @@
         <field name="perm_create" eval="1"/>
         <field name="perm_unlink" eval="0"/>
     </record>
+
+    <record id="account.access_account_payment" model="ir.model.access">
+        <field name="group_id" ref="account.group_account_manager"/>
+    </record>
+    
+    <record id="account.menu_finance_payables" model="ir.ui.menu">
+        <!-- Remove billing group -->
+        <field name="groups_id" eval="[(3, ref('account.group_account_invoice'))]"/>
+        <!-- Add advisor group -->
+        <field name="groups_id" eval="[(4, ref('account.group_account_manager'))]"/>
+    </record>
+
+    <record id="contacts.menu_contacts" model="ir.ui.menu">
+        <!-- Add advisor group -->
+        <field name="groups_id" eval="[(6, 0, [ref('account.group_account_manager')])]"/>
+    </record>
+
+    <record id="account.menu_action_account_payments_receivable" model="ir.ui.menu">
+        <!-- Add advisor and allow payments groups -->
+        <field name="groups_id" eval="[(6, 0, [ref('acc_enhance.group_allow_payments'), ref('account.group_account_manager')])]"/>
+    </record>
+
+   <!-- Override stock.access_stock_quant_user -->
+    <record id="stock.access_stock_quant_user" model="ir.model.access">
+        <field name="name">stock.quant user readonly</field>
+        <field name="model_id" ref="stock.model_stock_quant"/>
+        <field name="group_id" ref="stock.group_stock_user"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+
+    <!-- Override stock.access_stock_quant_user -->
+    <record id="stock.access_stock_quant_user" model="ir.model.access">
+        <field name="name">stock.quant user readonly</field>
+        <field name="model_id" ref="stock.model_stock_quant"/>
+        <field name="group_id" ref="stock.group_stock_manager"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_unlink" eval="1"/>
+    </record>
+
+    <!-- Give group_allow_payments full access to account.payment -->
+        <record id="access_account_payment_group_allow" model="ir.model.access">
+            <field name="name">access.account.payment.group.allow</field>
+            <field name="model_id" ref="account.model_account_payment"/>
+            <field name="group_id" ref="acc_enhance.group_allow_payments"/>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="1"/>
+        </record>
+
+        <record id="read_account_payment" model="ir.model.access">
+            <field name="name">access.account.payment.group.allow</field>
+            <field name="model_id" ref="account.model_account_payment"/>
+            <field name="group_id" ref="account.group_account_invoice"/>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="0"/>
+            <field name="perm_create" eval="0"/>
+            <field name="perm_unlink" eval="0"/>
+        </record>
+
 </odoo>

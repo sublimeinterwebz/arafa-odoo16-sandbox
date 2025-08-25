@@ -22,6 +22,17 @@ class ProductTemplate(models.Model):
         default=lambda self: self.env['account.tax']
     )
 
+    hide_product_cost = fields.Boolean(
+        string="Lock cost and purchase",
+        compute="_compute_hide_product_cost",
+        store=False  # not stored, recalculated every time
+    )
+
+    @api.depends()
+    def _compute_hide_product_cost(self):
+        for move in self:
+            move.hide_product_cost = self.env.user.has_group("acc_enhance.group_product_cost")
+
     @api.depends('list_price', 'product_discount')
     def _compute_discounted_price(self):
         """ Compute the discounted price based on list_price and product_discount """

@@ -29,12 +29,19 @@
             </xpath>
             <xpath expr="//field[@name='categ_id']" position="after">
                 <field name="disable_att_extra_price"/>
+                <field name="hide_product_cost" invisible="1"/>
             </xpath>
             <xpath expr="//div[@name='standard_price_uom']" position="after">
                 <field name="unit_price"  widget='monetary' options="{'currency_field': 'currency_id', 'field_digits': True}"/>
             </xpath>
             <xpath expr="//button[@name='action_view_stock_move_lines']" position="attributes">
                 <attribute name="name">open_filter_stock_moves_wizard</attribute>
+            </xpath>
+            <xpath expr="//field[@name='standard_price']" position="attributes">
+                <attribute name="attrs">{'invisible': [('hide_product_cost', '=', True)]}</attribute>
+            </xpath>
+            <xpath expr="//page[@name='purchase']" position="attributes">
+                <attribute name="attrs">{'invisible': [('hide_product_cost', '=', True)]}</attribute>
             </xpath>
         </field>
     </record>
@@ -48,6 +55,9 @@
             <xpath expr="//field[@name='lst_price']" position="after">
                 <field name="unit_price"/>
                 <field name="purchase_ok"/>
+            </xpath>
+            <xpath expr="//field[@name='standard_price']" position="attributes">
+                <attribute name="groups">account.group_account_manager</attribute>
             </xpath>
             <field name="purchase_ok" position="attributes">
                 <attribute name="optional">hide</attribute>

@@ -35,13 +35,14 @@
                         ]
                     }"/>
             </xpath>
-                
+            
             <xpath expr="//header/button[1]" position="before">
                 <button name="action_post_2"
                     type="object"
                     string="Confirm!"
                     class="oe_highlight"
-                    modifiers='{"invisible": [[ "state", "not in", ["review"] ]]}'/>
+                    modifiers='{"invisible": [[ "state", "not in", ["review"] ]]}'
+                    groups="!acc_enhance.group_hide_buttons"/>
                 <button name="action_set_to_unreview"
                     type="object"
                     string="Set to draft"
@@ -73,6 +74,7 @@
                         'readonly': [('state', '=', 'posted')],
                         'invisible': [('move_type', '!=', 'out_invoice')]
                     }"/>
+                <field name="is_billing" invisible="1"/>
                 <field name="is_lock_group_user" invisible="1"/>
                 <field name="invoice_origin" invisible="1"/>
                 <field name="invoice_picking_id" invisible="1"/>
@@ -93,6 +95,18 @@
                         ]
                     }
                 </attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_stock_move']" position="attributes">
+                <attribute name="groups">account.group_account_manager</attribute>
+            </xpath>
+
+            <xpath expr="//header" position="inside">
+                <button name="action_stock_move" string="Transfer" type="object" class="oe_highlight" groups="account.group_account_invoice"
+                    attrs="{'invisible': ['|', '|',
+                                            ('state', '!=', 'posted'),
+                                            ('picking_count', '=', 1),
+                                            ('payment_state', '!=', 'paid')
+                                        ]}"/>
             </xpath>
 
             <!-- Add custom fields -->
@@ -167,7 +181,6 @@
                         </tree>
                     </field>
                     <div style="position: relative; min-height: 50px;">
-                        
                         <div style="position: absolute; bottom: 10px; right: 10px; font-weight: bold;">
                             <label for="amount_total" style="margin-right: 5px;">Total:</label>
                             <field name="amount_total" 
@@ -192,12 +205,34 @@
                     </field>
                 </page>
             </xpath>  
-
             <xpath expr="//page[@name='other_info']" position="attributes">
                 <attribute name="groups">!acc_enhance.group_hide_otherinfo</attribute>
             </xpath>
 
+             <xpath expr="//button[@name='action_post'][@attrs[contains(., 'display_inactive_currency_warning')]]" position="attributes">
+                <attribute name="groups">!acc_enhance.group_hide_buttons</attribute>
+            </xpath>
+
+            <xpath expr="//button[@name='action_stock_move']" position="attributes">
+                <attribute name="groups">account.group_account_manager</attribute>
+            </xpath>
+
+            <xpath expr="//button[@name='action_register_payment']" position="attributes">
+                <attribute name="groups">!acc_enhance.group_hide_buttons</attribute>
+            </xpath>
+
+            <xpath expr="//button[@name='button_draft_2']" position="attributes">
+                <attribute name="groups">!acc_enhance.group_hide_buttons</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='invoice_outstanding_credits_debits_widget']" position="attributes">
+                <attribute name="groups">!acc_enhance.group_hide_buttons</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='invoice_payments_widget']" position="attributes">
+                <attribute name="groups">!acc_enhance.group_hide_buttons</attribute>
+            </xpath>
+            
         </field>
     </record>
-
 </odoo>

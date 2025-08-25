@@ -444,6 +444,7 @@ class Ledger_RS(models.Model):
                     reference_effective, listprice, listdiscount,
                     attempted_effective, attempted_price, attempted_discount
                 ))
+    
    
 """   
     def write(self, vals):

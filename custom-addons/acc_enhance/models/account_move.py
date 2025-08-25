@@ -1,4 +1,4 @@
-from odoo import models, fields, api, _
+from odoo import models, fields, api, _, exceptions
 from datetime import date
 from dateutil.relativedelta import relativedelta
 from datetime import datetime
@@ -6,6 +6,9 @@ from odoo.exceptions import UserError
 import json
 from odoo.tools.misc import formatLang
 from odoo.tools.float_utils import float_round
+import logging
+
+_logger = logging.getLogger(__name__)
 
 
 class AccountMove(models.Model):
@@ -56,12 +59,6 @@ class AccountMove(models.Model):
         compute='_compute_credit_note_count',
         store=False,
     )
-
-#    pricelist_id = fields.Many2one(
-#        'product.pricelist',
-#        string='Pricelist',
-#        help='Pricelist applied to this invoice.'
-#    )
 
     pricelist_id = fields.Many2one(
         "product.pricelist",
@@ -490,3 +487,38 @@ class AccountMove(models.Model):
     def _compute_increase_price(self):
         for move in self:
             move.increase_price = self.env.user.has_group("acc_enhance.group_invoice_price_user")
+
+    is_billing = fields.Boolean(
+        string="Is Billing?",
+        compute="_compute_is_billing",
+        store=False  # not stored, recalculated every time
+    )
+
+    @api.depends()
+    def _compute_is_billing(self):
+        for move in self:
+            # True if user is NOT an account manager
+            move.is_billing = not self.env.user.has_group("account.group_account_manager")
+
+    def js_remove_outstanding_partial(self, partial_id):
+        """
+        Called by the payment widget to remove a reconciled entry on this invoice.
+        Block the action when the move is a supplier/customer invoice or refund
+        AND the move has is_billing = True.
+        """
+        # ensure one because the original method uses self.ensure_one()
+        self.ensure_one()
+
+        # Check move type and is_billing flag
+        if self.is_billing :
+            _logger.info(
+                "Blocking js_remove_outstanding_partial on move %s (type=%s, is_billing=%s)",
+                self.id, self.move_type, self.is_billing
+            )
+            raise exceptions.UserError(
+                _("Not authorized to unreconcile payments for billing invoices/refunds.")
+            )
+
+        # Otherwise delegate to original implementation
+        return super(AccountMove, self).js_remove_outstanding_partial(partial_id)
+    

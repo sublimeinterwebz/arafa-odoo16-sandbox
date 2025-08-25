@@ -19,6 +19,17 @@ class ProductProduct(models.Model):
     
     unit_price = fields.Float(string='Unit Price', compute ='_compute_unit_price', store=True)
 
+    hide_product_cost = fields.Boolean(
+        string="Lock cost and purchase",
+        compute="_compute_hide_product_cost",
+        store=False  # not stored, recalculated every time
+    )
+
+    @api.depends()
+    def _compute_hide_product_cost(self):
+        for move in self:
+            move.hide_product_cost = self.env.user.has_group("acc_enhance.group_product_cost")
+
     @api.depends('qf_value', 'lst_price', 'product_discount')
     def _compute_unit_price(self):        
         for product in self:
