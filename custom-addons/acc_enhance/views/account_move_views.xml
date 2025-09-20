@@ -235,4 +235,41 @@
             
         </field>
     </record>
+
+    <record id="view_out_invoice_tree_inherit_delivery_date" model="ir.ui.view">
+        <field name="name">account.move.tree.inherit.delivery_date</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_out_invoice_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='invoice_date']" position="after">
+                <field name="delivery_date" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Extra search view that adds Pre-delivery filter -->
+    <record id="acc_enhance.view_account_move_filter_inherit_pre_delivery" model="ir.ui.view">
+        <field name="name">account.move.filter.inherit.pre_delivery</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_account_invoice_filter"/>
+        <field name="arch" type="xml">
+            <!-- Insert before the Group By section -->
+            <xpath expr="//filter[@name='myinvoices']" position="after">
+                <separator/>
+                <filter string="Pre-delivery"
+                        name="pre_delivery"
+                        domain="[('picking_count', '&gt;', 0)]"/>
+                        
+                <filter string="Delivered Invoices"
+                    name="delivered_invoices"
+                    domain="[('picking_count','&gt;',0), ('delivery_date','!=',False)]"/>
+
+                <filter string="Pending Delivery"
+                    name="delivered_invoices"
+                    domain="[('picking_count','&gt;',0), ('delivery_date','=',False)]"/>
+                
+            </xpath>
+        </field>
+    </record>
+    
 </odoo>

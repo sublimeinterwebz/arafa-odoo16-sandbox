@@ -16,6 +16,8 @@ class AccountMove(models.Model):
 
     invoice_date = fields.Date(default=fields.Date.today)
 
+    delivery_date = fields.Datetime(string='Delivery Date',readonly=True)
+
     grouped_line_ids = fields.One2many(
         'purchase.order.line.grouped',
         'move_id',

@@ -6,6 +6,7 @@ class StockPicking(models.Model):
     _inherit = 'stock.picking'
 
     origin_cn = fields.Boolean(string='From Credit Note',default=False)
+    
     invoice_id = fields.Many2one(
         'account.move',
         string='Related Invoice',
@@ -116,11 +117,21 @@ class StockPicking(models.Model):
                     # replace only if the line uses stock output account
                     if stock_output_account and stock_input_account and line.account_id.id == stock_output_account.id:
                         line.write({'account_id': stock_input_account.id})
+    
+    def action_update_invoice_delivery_date(self):
+        """Update delivery_date on related invoice if invoice_id exists"""
+        for picking in self:
+            if picking.invoice_id:
+                picking.invoice_id.write({
+                    'delivery_date': fields.Datetime.now()
+                })
 
     def button_validate(self):
         res = super().button_validate()
         if self.from_rbill:
             self._adjust_rbill_journal_entries()
+        if self.invoice_id:
+            self.action_update_invoice_delivery_date()
         return res
 
 class StockReturnPicking(models.TransientModel):

@@ -67,6 +67,7 @@ class InvoiceStockMove(models.Model):
                         'picking_type_id': self.picking_type_id.id,
                         'partner_id': self.partner_id.id,
                         'origin': self.name,
+                        'invoice_id': self.id,
                         'location_dest_id': self.partner_id.property_stock_customer.id,
                         'location_id': self.picking_type_id.default_location_src_id.id,
                         'move_type': 'direct'
@@ -77,6 +78,7 @@ class InvoiceStockMove(models.Model):
                         'picking_type_id': self.picking_type_id.id,
                         'partner_id': self.partner_id.id,
                         'origin': self.name,
+                        'invoice_id': self.id,
                         'location_dest_id': self.env.ref('stock.stock_location_suppliers').id,
                         'location_id': self.picking_type_id.default_location_src_id.id,
                         'move_type': 'direct',
@@ -88,6 +90,7 @@ class InvoiceStockMove(models.Model):
                         'picking_type_id': self.picking_type_id.id,
                         'partner_id': self.partner_id.id,
                         'origin': self.name,
+                        'invoice_id': self.id,
                         'location_dest_id': self.picking_type_id.default_location_dest_id.id,
                         'location_id': self.partner_id.property_stock_supplier.id,
                         'move_type': 'direct'

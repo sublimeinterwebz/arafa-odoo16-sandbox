@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
+
     <record id="view_product_attribute_value_tree_custom" model="ir.ui.view">
         <field name="name">product.attribute.value.tree.custom</field>
         <field name="model">product.attribute.value</field>

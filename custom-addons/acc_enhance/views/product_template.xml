@@ -39,4 +39,33 @@
         </field>
     </record>
 
+    <!-- Tree view for Product Template Attribute Values -->
+    <record id="view_product_template_attribute_value_tree" model="ir.ui.view">
+        <field name="name">product.template.attribute.value.tree</field>
+        <field name="model">product.template.attribute.value</field>
+        <field name="arch" type="xml">
+            <tree string="Product Template Attribute Values">
+                <field name="product_tmpl_id"/>
+                <field name="attribute_id"/>
+                <field name="product_attribute_value_id"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_product_template_attribute_value" model="ir.actions.act_window">
+        <field name="name">Product Template Attribute Values</field>
+        <field name="res_model">product.template.attribute.value</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="view_product_template_attribute_value_tree"/>
+    </record>
+
+    <!-- Menu -->
+    <menuitem id="menu_product_template_attribute_value" 
+        name="Product Template Attribute Values" 
+        parent="stock.menu_stock_config_settings" 
+        action="action_product_template_attribute_value"/>
+
+
+
 </odoo>
