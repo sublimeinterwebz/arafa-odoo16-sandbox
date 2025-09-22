@@ -15,6 +15,7 @@
                     attrs="{
                         'readonly': [('state', '=', 'posted')],
                     }"/>
+                <field name="restrict_salesteams" invisible="1"/>
             </xpath>
 
             <!-- Insert allowed_team_ids before team_id -->

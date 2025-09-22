@@ -20,7 +20,8 @@
                                 %(acc_enhance.group_hide_buttons)d,
                                 %(acc_enhance.group_product_cost)d,
                                 %(acc_enhance.group_invoice_price_user)d,
-                                %(acc_enhance.group_lock_invoice_price)d
+                                %(acc_enhance.group_lock_invoice_price)d,
+                                %(sales_employees.group_restrict_salesteams)d
                             ])]"/>
                     </group>
                     <group string="Salesmen Invoice Privileges ">

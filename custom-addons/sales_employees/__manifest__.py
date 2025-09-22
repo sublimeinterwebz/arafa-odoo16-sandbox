@@ -8,7 +8,7 @@
     'depends': ['account','acc_enhance','crm','om_account_accountant','hr'],
     'data': [
         'views/crm_team.xml','views/crm_team_member.xml','views/account_move.xml',
-        'views/sale_order.xml',
+        'views/sale_order.xml','accessrights/user_groups.xml',
     ],
     'installable': True,
     'application': False,

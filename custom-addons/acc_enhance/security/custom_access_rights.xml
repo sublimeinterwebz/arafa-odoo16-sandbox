@@ -156,5 +156,19 @@
             <field name="groups" eval="[(4, ref('account.group_account_invoice'))]"/>
         </record>
         -->
+        
+        <!--restrict invoices to only those of the same sales team-->
+        <record id="account_move_team_rule" model="ir.rule">
+            <field name="name">Account Moves: Same Sales Team Only</field>
+            <field name="model_id" ref="account.model_account_move"/>
+            <field name="groups" eval="[(4, ref('sales_employees.group_restrict_salesteams'))]"/>
+            <field name="domain_force">
+                [('team_id', 'in', [(
+                    'select crm_team.id from crm_team '
+                    'join crm_team_res_users_rel rel on rel.crm_team_id = crm_team.id '
+                    'where rel.res_users_id = uid'
+                )])]
+            </field>
+        </record>
 
 </odoo>
