@@ -18,7 +18,6 @@ class AccountMove(models.Model):
     restrict_salesteams = fields.Boolean(
         string="Restrict Sales Teams", compute="_compute_salesteam_restriction",
         store=False,
-        default=lambda self: self.env.user.has_group("sales_employees.group_restrict_salesteams")
     )
 
     @api.model
@@ -27,14 +26,31 @@ class AccountMove(models.Model):
         if self.env.user.has_group("sales_employees.group_restrict_salesteams"):
             team = self.env['crm.team'].search([('member_ids', 'in', [self.env.user.id])], limit=1)
             return team.id if team else False
-        return False
+        else:
+            return False
 
     team_id = fields.Many2one(
         'crm.team',
         string="Sales Team",
-        domain="[('id', 'in', allowed_team_ids)]",
+    #    domain="[('id', 'in', allowed_team_ids)]",
         default=_default_team_id
     )
+
+    @api.onchange('invoice_user_id', 'restrict_salesteams')
+    def _onchange_team_domain(self):
+        """Dynamically restrict teams when user or restriction changes"""
+        if self.env.user.has_group("sales_employees.group_restrict_salesteams")and self.invoice_user_id:
+            return {
+                'domain': {
+                    'team_id': [('member_ids', 'in', [self.invoice_user_id.id])]
+                }
+            }
+        else:
+            return {
+                'domain': {
+                    'team_id': []
+                }
+            }
 
     @api.depends()
     def _compute_salesteam_restriction(self):
