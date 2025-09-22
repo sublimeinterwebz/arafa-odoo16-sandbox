@@ -68,6 +68,23 @@ class AccountMove(models.Model):
         domain=lambda self: [("id", "in", self.env.user.allowed_pricelist_ids.mapped("pricelist_id").ids)],
     )
 
+    warehouse_id = fields.Many2one(
+        'stock.warehouse',
+        string="Warehouse",
+        domain=lambda self: [("id", "in", self.env.user.allowed_warehouse_ids.ids)],
+        default=lambda self: self._default_allowed_warehouse_id(),
+        help="Select the warehouse to determine the correct picking type.",
+    )
+
+    def _default_allowed_warehouse_id(self):
+        """Pick the first allowed warehouse for the user as default."""
+        allowed_whs = self.env.user.allowed_warehouse_ids
+        return allowed_whs[0] if allowed_whs else False
+
+    def _default_warehouse_id(self):
+        """Disabled old default warehouse logic."""
+        return False
+    
     def action_view_credit_notes(self):
         self.ensure_one()
         credit_notes = self.env['account.move'].search([

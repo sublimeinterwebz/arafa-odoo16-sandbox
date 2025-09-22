@@ -62,6 +62,7 @@
             
             <xpath expr="//button[@name='button_draft']" position="attributes">
                 <attribute name="name">button_draft_2</attribute>
+                <attribute name="groups">account.group_account_manager,!acc_enhance.group_hide_buttons</attribute>
             </xpath>
             
             <xpath expr="//field[@name='tax_totals']" position="attributes">
@@ -101,12 +102,16 @@
             </xpath>
 
             <xpath expr="//header" position="inside">
-                <button name="action_stock_move" string="Transfer" type="object" class="oe_highlight" groups="account.group_account_invoice"
+                <button name="action_stock_move" string="Transfer" type="object" class="oe_highlight" groups="account.group_account_invoice,!account.group_account_manager"
                     attrs="{'invisible': ['|', '|',
                                             ('state', '!=', 'posted'),
                                             ('picking_count', '=', 1),
                                             ('payment_state', '!=', 'paid')
                                         ]}"/>
+
+                <button name="button_draft_2" string="Reset to Draft" type="object" class="oe_highlight" groups="account.group_account_invoice,!account.group_account_manager,!acc_enhance.group_hide_buttons"
+                    attrs="{'invisible': [('payment_state', '!=', 'not_paid')]}" />
+
             </xpath>
 
             <!-- Add custom fields -->
@@ -217,11 +222,11 @@
                 <attribute name="groups">account.group_account_manager</attribute>
             </xpath>
 
-            <xpath expr="//button[@name='action_register_payment']" position="attributes">
-                <attribute name="groups">!acc_enhance.group_hide_buttons</attribute>
+            <xpath expr="//button[@name='action_reverse']" position="attributes">
+                <attribute name="groups">account.group_account_manager,account.group_account_user</attribute>
             </xpath>
 
-            <xpath expr="//button[@name='button_draft_2']" position="attributes">
+            <xpath expr="//button[@name='action_register_payment']" position="attributes">
                 <attribute name="groups">!acc_enhance.group_hide_buttons</attribute>
             </xpath>
 

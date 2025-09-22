@@ -15,7 +15,7 @@
         'reports/product_label.xml', 'views/sale_order.xml', 'views/account_cashoh.xml',
         'views/stock_move_line.xml','views/stock_picking.xml','views/account_invoice_report.xml',
         'views/product_pricelist.xml','security/allowed_pricelists_security.xml',
-        'security/custom_access_rights.xml','views/account_payment.xml',
+        'security/custom_access_rights.xml','views/account_payment.xml','views/res_partner.xml',
     ],
     'installable': True,
     'application': False,

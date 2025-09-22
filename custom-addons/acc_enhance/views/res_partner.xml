@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_res_partner_form_hide_vendor_bills" model="ir.ui.view">
+        <field name="name">res.partner.form.hide_vendor_bills</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/> 
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='410']" position="attributes">
+                <attribute name="groups">account.group_account_manager,account.group_account_user,account.group_account_readonly</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

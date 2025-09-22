@@ -5,23 +5,11 @@
         <field name="name">res.users.form.inherit.payment_limit</field>
         <field name="model">res.users</field>
         <field name="inherit_id" ref="base.view_users_form"/>
-        <field name="arch" type="xml">
-        <!--
-            <xpath expr="//page[@name='access_rights']" position="inside">
-                <field name="discount_limit"/>
-            </xpath>
-           
-            <xpath expr="//page[1]/group[3]/group[2]" position="inside">
-           ====================================================================================
-        
-            <xpath expr="//page[@name='access_rights']/group[group]/group[2]" position="inside">
-                <field name="discount_limit"/>
-            </xpath>
-        -->    
+        <field name="arch" type="xml"> 
 
             <xpath expr="//notebook" position="inside">
                 <page string="Custom Settings" name="custom_settings">
-                    <group string="Custom User Settings">
+                    <group string="Cashier User Settings">
                         <field name="discount_limit"/>
                     </group>
                     <group string="Custom User Groups">
@@ -35,13 +23,17 @@
                                 %(acc_enhance.group_lock_invoice_price)d
                             ])]"/>
                     </group>
-                    <group string="Allowed Price Lists">
+                    <group string="Salesmen Invoice Privileges ">
+                        <field name="allowed_pricelist_ids" widget="many2many_tags"/>
+                        <field name="allowed_warehouse_ids" widget="many2many_tags"/>
+                        <!--
                         <field name="allowed_pricelist_ids">
                             <tree editable="bottom">
                                 <field name="pricelist_id"/>
                             </tree>
                         </field>
-                    </group>    
+                        -->
+                    </group>      
                 </page>
             </xpath>
 
