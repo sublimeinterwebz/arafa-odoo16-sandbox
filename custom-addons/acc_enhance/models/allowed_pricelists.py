@@ -36,3 +36,18 @@ class ResUsers(models.Model):
         "user_id",                 # the field on mapping model that links back
         string="Allowed Pricelists"
     )
+
+    crm_team_ids = fields.Many2many(
+        "crm.team",
+        compute="_compute_crm_team_ids",
+        string="Sales Teams ",
+        store=False,  # non-stored as you requested
+    )
+
+    def _compute_crm_team_ids(self):
+        Team = self.env['crm.team']
+        for user in self:
+            if user.id:
+                user.crm_team_ids = Team.search([('member_ids', 'in', [user.id])])
+            else:
+                user.crm_team_ids = Team.browse()

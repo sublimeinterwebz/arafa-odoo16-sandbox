@@ -15,19 +15,18 @@
                     attrs="{
                         'readonly': [('state', '=', 'posted')],
                     }"/>
-                <field name="restrict_salesteams" invisible="0"/>
             </xpath>
 
             <!-- Insert allowed_team_ids before team_id -->
             <xpath expr="//field[@name='team_id']" position="before">
                 <field name="allowed_team_ids" invisible="1"/>
             </xpath>
-
-            <!-- Ensure team_id uses our domain -->
+             
+            <!-- Ensure team_id uses our domain 
             <xpath expr="//field[@name='team_id']" position="attributes">
                 <attribute name="domain">[('id', 'in', allowed_team_ids)]</attribute>
             </xpath>
-
+            -->
             <xpath expr="//field[@name='employee_id']" position="before">
                 <field name="team_employee_ids" invisible="1"/>
             </xpath>

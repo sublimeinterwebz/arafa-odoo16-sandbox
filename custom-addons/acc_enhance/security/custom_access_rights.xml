@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Allow Accounting & Billing group to read action windows -->
     <record id="access_ir_actions_act_window_accounting" model="ir.model.access">
@@ -155,20 +156,64 @@
             <field name="domain_force">[('create_uid', '=', user.id)]</field>
             <field name="groups" eval="[(4, ref('account.group_account_invoice'))]"/>
         </record>
-        -->
+    -->    
         
-        <!--restrict invoices to only those of the same sales team-->
-        <record id="account_move_team_rule" model="ir.rule">
-            <field name="name">Account Moves: Same Sales Team Only</field>
-            <field name="model_id" ref="account.model_account_move"/>
-            <field name="groups" eval="[(4, ref('sales_employees.group_restrict_salesteams'))]"/>
-            <field name="domain_force">
-                [('team_id', 'in', [(
-                    'select crm_team.id from crm_team '
-                    'join crm_team_res_users_rel rel on rel.crm_team_id = crm_team.id '
-                    'where rel.res_users_id = uid'
-                )])]
-            </field>
+    <data noupdate="0">
+        <!-- 1) Temporarily mark the external identifier for account_move_see_all as updatable -->
+        <function name="write" model="ir.model.data">
+            <function name="search" model="ir.model.data">
+                <value eval="[('module', '=', 'account'), ('name', '=', 'account_move_see_all')]"/>
+            </function>
+            <value eval="{'noupdate': False}"/>
+        </function>
+
+        <function name="write" model="ir.model.data">
+            <function name="search" model="ir.model.data">
+                <value eval="[('module', '=', 'account'), ('name', '=', 'account_move_rule_group_invoice')]"/>
+            </function>
+            <value eval="{'noupdate': False}"/>
+        </function>
+
+        <!-- 2) Override the rule -->
+        <record id="account.account_move_see_all" model="ir.rule">
+            <field name="name">All Journal Entries !</field>
+            <field ref="model_account_move" name="model_id"/>
+            <field name="groups" eval="[
+                (4, ref('account.group_account_manager')),
+                (4, ref('sales_employees.group_allow_salesteams'))
+            ]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="active">True</field>
         </record>
+
+        <record id="account.account_move_rule_group_invoice" model="ir.rule">
+            <field name="name">Readonly Move !</field>
+            <field name="model_id" ref="model_account_move"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('account.group_account_manager'))]"/>
+        </record>
+
+        <!-- Optional: re-set the noupdate flag to True to protect it again -->
+        <function name="write" model="ir.model.data">
+            <function name="search" model="ir.model.data">
+                <value eval="[('module', '=', 'account'), ('name', '=', 'account_move_see_all')]"/>
+            </function>
+            <value eval="{'noupdate': True}"/>
+        </function>
+
+        <function name="write" model="ir.model.data">
+            <function name="search" model="ir.model.data">
+                <value eval="[('module', '=', 'account'), ('name', '=', 'account_move_line_rule_group_invoice')]"/>
+            </function>
+            <value eval="{'noupdate': True}"/>
+        </function>
+    </data>
+    <!-- Create your custom rule -->
+    <record id="account_move_restrict_salesteams_rule" model="ir.rule">
+        <field name="name">Account Moves: Own Sales Team !</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="domain_force">[('team_id', 'in', user.crm_team_ids.ids)]</field>
+        <field name="groups" eval="[(4, ref('account.group_account_invoice'))]"/>
+    </record>
 
 </odoo>

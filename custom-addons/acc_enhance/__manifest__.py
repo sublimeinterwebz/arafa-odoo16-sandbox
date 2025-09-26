@@ -17,6 +17,7 @@
         'views/product_pricelist.xml','security/allowed_pricelists_security.xml',
         'security/custom_access_rights.xml','views/account_payment.xml','views/res_partner.xml',
     ],
+    'post_init_hook': 'disable_account_move_rule',
     'installable': True,
     'application': False,
     'assets': {
