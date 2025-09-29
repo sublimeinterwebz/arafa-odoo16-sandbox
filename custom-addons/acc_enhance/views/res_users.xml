@@ -21,21 +21,22 @@
                                 %(acc_enhance.group_product_cost)d,
                                 %(acc_enhance.group_invoice_price_user)d,
                                 %(acc_enhance.group_lock_invoice_price)d,
-                                %(sales_employees.group_allow_salesteams)d
+                                %(sales_employees.group_allow_salesteams)d,
+                                %(acc_enhance.group_allow_all_journals)d
                             ])]"/>
                     </group>
                     <group string="Salesmen Invoice Privileges ">
                         <field name="allowed_pricelist_ids" widget="many2many_tags"/>
                         <field name="allowed_warehouse_ids" widget="many2many_tags"/>
                         <field name="crm_team_ids" widget="many2many_tags"/>
-                        <!--
-                        <field name="allowed_pricelist_ids">
+                        <field name="allowed_journal_ids" context="{'default_user_id': active_id}">
                             <tree editable="bottom">
-                                <field name="pricelist_id"/>
+                                <field name="journal_id"/>
+                                <field name="user_id" invisible="1"/>
                             </tree>
-                        </field>
-                        -->
-                    </group>      
+                        </field>    
+                    </group> 
+                     
                 </page>
             </xpath>
 

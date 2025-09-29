@@ -100,6 +100,11 @@
         <!-- Add advisor and allow payments groups -->
         <field name="groups_id" eval="[(6, 0, [ref('acc_enhance.group_allow_payments'), ref('account.group_account_manager')])]"/>
     </record>
+    
+    <record id="acc_enhance.menu_bankcash_accounts_finance" model="ir.ui.menu">
+        <!-- Add advisor and allow payments groups -->
+        <field name="groups_id" eval="[(6, 0, [ref('acc_enhance.group_allow_payments')])]"/>
+    </record>
 
    <!-- Override stock.access_stock_quant_user -->
     <record id="stock.access_stock_quant_user" model="ir.model.access">
@@ -214,6 +219,17 @@
         <field name="model_id" ref="account.model_account_move"/>
         <field name="domain_force">[('team_id', 'in', user.crm_team_ids.ids)]</field>
         <field name="groups" eval="[(4, ref('account.group_account_invoice'))]"/>
+    </record>
+
+    <!-- Read-only access to account.root for group_allow_payments -->
+    <record id="access_account_root_readonly" model="ir.model.access">
+        <field name="name">Account Root read only for allow payments</field>
+        <field name="model_id" ref="account.model_account_root"/>
+        <field name="group_id" ref="acc_enhance.group_allow_payments"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
     </record>
 
 </odoo>

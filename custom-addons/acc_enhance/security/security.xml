@@ -37,6 +37,11 @@
             <field name="name">Allow Payments</field>
             <field name="category_id" ref="base.module_category_hidden"/>
         </record>
+
+        <record id="group_allow_all_journals" model="res.groups">
+            <field name="name">Unrestrict Journals</field>
+            <field name="category_id" ref="base.module_category_hidden"/>
+        </record>
         
          <!-- Category (the accordion header in Users form) -->
         <record id="module_category_invoice_price" model="ir.module.category">

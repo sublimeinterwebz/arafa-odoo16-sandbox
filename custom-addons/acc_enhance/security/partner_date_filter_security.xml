@@ -1,5 +1,5 @@
 <odoo>
-    <data noupdate="1">
+    <data noupdate="0">
         <!-- Access rights for the account.move.line.filter.wizard model -->
         <record id="access_account_move_line_filter_wizard" model="ir.model.access">
             <field name="name">account.move.line.filter.wizard access</field>
@@ -15,6 +15,16 @@
             <field name="name">account.move.line.filter.wizard access for advisor</field>
             <field name="model_id" ref="model_account_move_line_filter_wizard"/>
             <field name="group_id" ref="account.group_account_manager"/> <!-- Advisor group -->
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="0"/> <!-- Set to 0 to prevent deleting -->
+        </record>
+
+        <record id="access_account_move_line_filter_wizard_cashier" model="ir.model.access">
+            <field name="name">account.move.line.filter.wizard access for Cashier</field>
+            <field name="model_id" ref="model_account_move_line_filter_wizard"/>
+            <field name="group_id" ref="acc_enhance.group_allow_payments"/> <!-- Allow Payments -->
             <field name="perm_read" eval="1"/>
             <field name="perm_write" eval="1"/>
             <field name="perm_create" eval="1"/>

@@ -9,4 +9,13 @@
         <field name="perm_create" eval="1"/>
         <field name="perm_unlink" eval="1"/>
     </record>
+    <record id="access_user_allowed_journals_admin" model="ir.model.access">
+        <field name="name">user.allowed.journals admin</field>
+        <field name="model_id" ref="acc_enhance.model_user_allowed_journal"/>
+        <field name="group_id" ref="base.group_system"/> <!-- Administrator -->
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="1"/>
+    </record>
 </odoo>

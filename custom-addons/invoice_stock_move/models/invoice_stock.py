@@ -71,21 +71,6 @@ class InvoiceStockMove(models.Model):
 
             move.picking_type_id = picking_type.id if picking_type else False
 
-    @api.model
-    def create(self, vals):
-        """Ensure warehouse is selected when creating."""
-        if not vals.get('warehouse_id'):
-            vals['warehouse_id'] = self._default_warehouse_id()
-        if not vals.get('warehouse_id'):
-            raise UserError(_("Please select a Warehouse before creating this invoice."))
-        return super(InvoiceStockMove, self).create(vals)
-
-    def write(self, vals):
-        """Ensure warehouse is selected when updating."""
-        if 'warehouse_id' in vals and not vals['warehouse_id']:
-            raise UserError(_("Please select a Warehouse before saving this invoice."))
-        return super(InvoiceStockMove, self).write(vals)
-
     state = fields.Selection([
         ('draft', 'Draft'),
         ('proforma', 'Pro-forma'),

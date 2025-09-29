@@ -39,6 +39,16 @@ class ResUsers(models.Model):
 
     crm_team_ids = fields.Many2many(
         "crm.team",
+        "crm_team_res_users_rel",  # relation table name
+        "user_id",
+        "team_id",
+        string="Sales Teams",
+        readonly=True
+    )
+    
+    """
+    crm_team_ids = fields.Many2many(
+        "crm.team",
         compute="_compute_crm_team_ids",
         string="Sales Teams ",
         store=False,  # non-stored as you requested
@@ -51,3 +61,4 @@ class ResUsers(models.Model):
                 user.crm_team_ids = Team.search([('member_ids', 'in', [user.id])])
             else:
                 user.crm_team_ids = Team.browse()
+    """

@@ -58,4 +58,10 @@
         action="action_bankcash_account_list"
         sequence="10"/>
 
+    <menuitem id="menu_bankcash_accounts_finance"
+        name="Cash On Hand"
+        parent="account.menu_finance"
+        action="action_bankcash_account_list"
+        sequence="10"/>
+
 </odoo>
