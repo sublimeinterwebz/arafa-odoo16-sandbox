@@ -43,12 +43,31 @@
         </field>
     </record>
 
+    <record id="view_account_cash_on_hand_tree" model="ir.ui.view">
+        <field name="name">account.account.cash.on.hand.tree</field>
+        <field name="model">account.account</field>
+        <field name="arch" type="xml">
+            <tree string="Cash on Hand Accounts">
+                <field name="journal_name" string="Journal"/>
+                <field name="code" string="Account Code"/>
+                <field name="name" string="Account Name"/>
+                <field name="current_balance" string="Current Balance"/>
+                <button name="open_filter_wizard_2"
+                        string="Details"
+                        type="object"
+                        icon="fa-info-circle"/>
+            </tree>
+        </field>
+    </record>
+
     <record id="action_bankcash_account_list" model="ir.actions.act_window">
         <field name="name">Cash On Hand</field>
         <field name="res_model">account.account</field>
         <field name="view_mode">tree</field>
         <field name="view_id" ref="view_bankcash_account_list"/>
-        <field name="domain">[('account_type', '=', 'asset_cash')]</field>
+        <field name="domain">[
+            ('account_type', '=', 'asset_cash'),
+        ]</field>
         <field name="context">{}</field>
     </record>
 
@@ -58,10 +77,17 @@
         action="action_bankcash_account_list"
         sequence="10"/>
 
+    <record id="action_cash_on_hand" model="ir.actions.server">
+        <field name="name">Cash On Hand (Dynamic)</field>
+        <field name="model_id" ref="account.model_account_account"/>
+        <field name="state">code</field>
+        <field name="code">action = env['account.account'].action_cash_on_hand()</field>
+    </record>
+
     <menuitem id="menu_bankcash_accounts_finance"
         name="Cash On Hand"
         parent="account.menu_finance"
-        action="action_bankcash_account_list"
+        action="action_cash_on_hand"
         sequence="10"/>
 
 </odoo>

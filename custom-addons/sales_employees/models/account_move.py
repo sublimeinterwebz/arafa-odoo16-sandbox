@@ -50,8 +50,8 @@ class AccountMove(models.Model):
                 move.allowed_team_ids = all_teams
             else:
                 move.allowed_team_ids = (
-                    self.env['crm.team'].search([('member_ids', 'in', [move.invoice_user_id.id])])
-                    if move.invoice_user_id else self.env['crm.team']
+                    self.env['crm.team'].search([('member_ids', 'in', [self.env.user.id])])
+                    if self.env.user.id else self.env['crm.team']
                 )
                 
     

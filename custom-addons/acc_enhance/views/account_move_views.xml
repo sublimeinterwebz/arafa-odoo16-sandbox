@@ -110,7 +110,7 @@
                                         ]}"/>
 
                 <button name="button_draft_2" string="Reset to Draft" type="object" class="oe_highlight" groups="account.group_account_invoice,!account.group_account_manager,!acc_enhance.group_hide_buttons"
-                    attrs="{'invisible': [('payment_state', '!=', 'not_paid')]}" />
+                    attrs="{'invisible': ['|', ('payment_state', '!=', 'not_paid'), ('state', '!=', 'posted')]}" />
 
             </xpath>
 
@@ -216,6 +216,26 @@
 
              <xpath expr="//button[@name='action_post'][@attrs[contains(., 'display_inactive_currency_warning')]]" position="attributes">
                 <attribute name="groups">!acc_enhance.group_hide_buttons</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='invoice_line_ids']" position="attributes">
+                <attribute name="groups">!acc_enhance.group_lock_invoicelines</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='invoice_line_ids']" position="after">
+                 <field name="invoice_line_ids" readonly="1" groups="acc_enhance.group_lock_invoicelines">
+                    <tree editable="false">
+                        <field name="barcode_lookup"/>
+                        <field name="product_id"/>
+                        <field name="quantity"/>
+                        <field name="tq"/>
+                        <field name="product_uom_id"/>
+                        <field name="price_unit"/>
+                        <field name="discount" widget="float" digits="[16, 2]"/>
+                        <field name="tax_ids" widget="many2many_tags"/>
+                        <field name="price_subtotal"/>
+                    </tree>
+                </field>
             </xpath>
 
             <xpath expr="//button[@name='action_stock_move']" position="attributes">

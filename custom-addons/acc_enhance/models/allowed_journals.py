@@ -1,4 +1,5 @@
 from odoo import api, models, Command, fields
+from odoo.tools.safe_eval import safe_eval
 
 class AccountAccount(models.Model):
     _inherit = "account.account"
@@ -9,6 +10,46 @@ class AccountAccount(models.Model):
         string="Related Journal",
         help="Journals that use this account as their default account."
     )
+    
+    journal_name = fields.Char(
+        string="Journal",
+        compute="_compute_journal_name",
+        store=False
+    )
+    
+    def _compute_journal_name(self):
+        for account in self:
+            if account.related_journal_id:
+                account.journal_name = ", ".join(account.related_journal_id.mapped("name"))
+            else:
+                account.journal_name = ""
+
+    def action_cash_on_hand(self):
+        allow_all_xmlid = "acc_enhance.group_allow_all_journals"
+
+        # Base domain: cash accounts
+        domain = [('account_type', '=', 'asset_cash')]
+
+        # Apply restriction only if user does NOT have the allow_all group
+        if not self.env.user.has_group(allow_all_xmlid):
+            allowed_journals = self.env.user.allowed_journal_ids.mapped("journal_id").ids
+            if allowed_journals:
+                domain.append(('related_journal_id', 'in', allowed_journals))
+            else:
+                domain.append(('id', '=', 0))  # no access
+
+        # Build the action dictionary from scratch
+        action = {
+            'type': 'ir.actions.act_window',
+            'name': 'Cash on Hand Accounts',
+            'res_model': 'account.account',
+            'view_mode': 'tree,form',
+            'views': [(self.env.ref('acc_enhance.view_account_cash_on_hand_tree').id, 'tree'),
+                    (False, 'form')],
+            'domain': domain,
+            'context': {'create': False},
+        }
+        return action
 
 class UserAllowedJournal(models.Model):
     _name = "user.allowed.journal"
@@ -56,6 +97,14 @@ class ResUsers(models.Model):
         for user in self:
             user.allowed_journal_list = user.allowed_journal_ids.mapped("journal_id")
 
+    def write(self, vals):
+        res = super().write(vals)
+        if "allowed_journal_ids" in vals:
+            # Clear caches for each updated user
+            for user in self:
+                user.clear_caches()
+                user.invalidate_cache()
+        return res
 
 class AccountPaymentRegister(models.TransientModel):
     _inherit = "account.payment.register"
@@ -77,3 +126,43 @@ class AccountPaymentRegister(models.TransientModel):
                     available_journals = self.env['account.journal'].browse([])  # empty
 
             wizard.available_journal_ids = [Command.set(available_journals.ids)]
+
+class AccountPayment(models.Model):
+    _inherit = "account.payment"
+
+    @api.depends('payment_type', 'company_id')
+    def _compute_available_journal_ids(self):
+        """
+        Override to restrict journals if user doesn't have the 'allow all journals' group.
+        """
+        allow_all_xmlid = "acc_enhance.group_allow_all_journals"  # <-- replace with your module.group id
+
+        for pay in self:
+            # base domain: only cash/bank journals in the company
+            journals = self.env['account.journal'].search([
+                ('company_id', '=', pay.company_id.id),
+                ('type', 'in', ('bank', 'cash'))
+            ])
+
+            # filter depending on payment type
+            if pay.payment_type == 'inbound':
+                available = journals.filtered(lambda j: j.inbound_payment_method_line_ids)
+            elif pay.payment_type == 'outbound':
+                available = journals.filtered(lambda j: j.outbound_payment_method_line_ids)
+            else:  # transfer or unknown
+                available = journals
+
+            # check group and restrict if needed
+            if not self.env.user.has_group(allow_all_xmlid):
+                allowed = self.env.user.allowed_journal_ids.mapped("journal_id")
+                if allowed:
+                    available = available & allowed
+                else:
+                    available = self.env['account.journal']  # empty set
+
+            # assign available journals
+            pay.available_journal_ids = available
+
+            # 🔑 fix: make sure selected journal is valid
+            if pay.journal_id not in available:
+                pay.journal_id = available[:1] or False

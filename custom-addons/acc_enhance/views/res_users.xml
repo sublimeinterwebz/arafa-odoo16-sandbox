@@ -22,7 +22,8 @@
                                 %(acc_enhance.group_invoice_price_user)d,
                                 %(acc_enhance.group_lock_invoice_price)d,
                                 %(sales_employees.group_allow_salesteams)d,
-                                %(acc_enhance.group_allow_all_journals)d
+                                %(acc_enhance.group_allow_all_journals)d,
+                                %(acc_enhance.group_lock_invoicelines)d
                             ])]"/>
                     </group>
                     <group string="Salesmen Invoice Privileges ">
