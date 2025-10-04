@@ -9,14 +9,6 @@
         <field name="code">action = env['account.move'].action_team_invoices()</field>
     </record>
 
-    <!-- Menu item should call the server action 
-    <menuitem id="menu_team_invoices"
-        name="Invoices (Dynamic)"
-        parent="account.menu_finance_receivables"
-        action="action_team_invoices_server"
-        sequence="25"/>
-    -->
-
     <record id="account.menu_action_move_out_invoice_type" model="ir.ui.menu">
         <field name="action" ref="acc_enhance.action_team_invoices_server"/>
     </record>
