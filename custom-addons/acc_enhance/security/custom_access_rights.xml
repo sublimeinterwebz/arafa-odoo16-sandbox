@@ -162,9 +162,10 @@
             <field name="groups" eval="[(4, ref('account.group_account_invoice'))]"/>
         </record>
     -->    
-        
+
+    <!--   
     <data noupdate="0">
-        <!-- 1) Temporarily mark the external identifier for account_move_see_all as updatable -->
+         1) Temporarily mark the external identifier for account_move_see_all as updatable 
         <function name="write" model="ir.model.data">
             <function name="search" model="ir.model.data">
                 <value eval="[('module', '=', 'account'), ('name', '=', 'account_move_see_all')]"/>
@@ -179,7 +180,6 @@
             <value eval="{'noupdate': False}"/>
         </function>
 
-        <!-- 2) Override the rule -->
         <record id="account.account_move_see_all" model="ir.rule">
             <field name="name">All Journal Entries !</field>
             <field ref="model_account_move" name="model_id"/>
@@ -198,7 +198,6 @@
             <field name="groups" eval="[(4, ref('account.group_account_manager'))]"/>
         </record>
 
-        <!-- Optional: re-set the noupdate flag to True to protect it again -->
         <function name="write" model="ir.model.data">
             <function name="search" model="ir.model.data">
                 <value eval="[('module', '=', 'account'), ('name', '=', 'account_move_see_all')]"/>
@@ -213,13 +212,15 @@
             <value eval="{'noupdate': True}"/>
         </function>
     </data>
-    <!-- Create your custom rule -->
+    -->
+
     <record id="account_move_restrict_salesteams_rule" model="ir.rule">
         <field name="name">Account Moves: Own Sales Team !</field>
         <field name="model_id" ref="account.model_account_move"/>
-        <field name="domain_force">[('team_id', 'in', user.crm_team_ids.ids)]</field>
+        <field name="domain_force">[(1, '=', 1)]</field>
         <field name="groups" eval="[(4, ref('account.group_account_invoice'))]"/>
     </record>
+    
 
     <!-- Read-only access to account.root for group_allow_payments -->
     <record id="access_account_root_readonly" model="ir.model.access">
@@ -241,17 +242,5 @@
         <field name="perm_create" eval="1"/>
         <field name="perm_unlink" eval="1"/>
     </record>
-<!--
-    <record id="account_account_rule_user_journal_2" model="ir.rule">
-        <field name="name">Accounts: Allow All Journals</field>
-        <field name="model_id" ref="account.model_account_account"/>
-        <field name="groups" eval="[(4, ref('acc_enhance.group_allow_all_journals'))]"/>
-        <field name="perm_read" eval="True"/>
-        <field name="perm_write" eval="False"/>
-        <field name="perm_create" eval="False"/>
-        <field name="perm_unlink" eval="False"/>
-        <field name="domain_force">[(1, '=', 1)]</field>
-    </record>
--->
 
 </odoo>

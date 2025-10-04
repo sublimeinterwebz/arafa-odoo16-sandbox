@@ -541,3 +541,46 @@ class AccountMove(models.Model):
         # Otherwise delegate to original implementation
         return super(AccountMove, self).js_remove_outstanding_partial(partial_id)
     
+
+    def action_team_invoices(self):
+        """Return dynamic action showing invoices based on user's allowed teams unless they have full access"""
+        allow_all_xmlid = "sales_employees.group_allow_salesteams"
+
+        if not self.env.user.has_group(allow_all_xmlid):
+            # Restrict to only the user's sales teams
+            allowed_teams = self.env.user.crm_team_ids.ids
+            if allowed_teams:
+                domain = [
+                    ("move_type", "=", "out_invoice"),
+                    ("team_id", "in", allowed_teams),
+                ]
+            else:
+                # No teams assigned → block access by returning empty domain
+                domain = [("id", "=", 0)]
+        else:
+            # Full access → show all customer invoices
+            domain = [("move_type", "=", "out_invoice")]
+
+        action = {
+            'type': 'ir.actions.act_window',
+            'name': 'Invoices (My Teams)',
+            'res_model': 'account.move',
+            'view_mode': 'tree,kanban,form',
+            'views': [
+                (self.env.ref('account.view_out_invoice_tree').id, 'tree'),
+                (False, 'kanban'),
+                (self.env.ref('account.view_move_form').id, 'form'),
+            ],
+            'search_view_id': self.env.ref('account.view_account_invoice_filter').id,
+            'domain': domain,
+            'context': {'default_move_type': 'out_invoice'},
+            'help': """
+                <p class="o_view_nocontent_smiling_face">
+                    Create a customer invoice
+                </p>
+                <p>
+                    Create invoices, register payments and keep track of the discussions with your customers.
+                </p>
+            """,
+        }
+        return action
