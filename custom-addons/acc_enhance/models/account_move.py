@@ -584,3 +584,134 @@ class AccountMove(models.Model):
             """,
         }
         return action
+
+    def action_team_credit_notes(self):
+        """Return dynamic action showing credit notes based on user's allowed teams unless they have full access"""
+        allow_all_xmlid = "sales_employees.group_allow_salesteams"
+
+        if not self.env.user.has_group(allow_all_xmlid):
+            # Restrict to only the user's sales teams
+            allowed_teams = self.env.user.crm_team_ids.ids
+            if allowed_teams:
+                domain = [
+                    ("move_type", "=", "out_refund"),
+                    ("team_id", "in", allowed_teams),
+                ]
+            else:
+                # No teams assigned → block access by returning empty domain
+                domain = [("id", "=", 0)]
+        else:
+            # Full access → show all credit notes
+            domain = [("move_type", "=", "out_refund")]
+
+        action = {
+            'type': 'ir.actions.act_window',
+            'name': 'Credit Notes (My Teams)',
+            'res_model': 'account.move',
+            'view_mode': 'tree,kanban,form',
+            'views': [
+                (self.env.ref('account.view_out_credit_note_tree').id, 'tree'),
+                (False, 'kanban'),
+                (self.env.ref('account.view_move_form').id, 'form'),
+            ],
+            'search_view_id': self.env.ref('account.view_account_invoice_filter').id,
+            'domain': domain,
+            'context': {'default_move_type': 'out_refund'},
+            'help': """
+                <p class="o_view_nocontent_smiling_face">
+                    Create a credit note
+                </p>
+                <p>
+                    Use credit notes to refund customers or adjust incorrect invoices.
+                </p>
+            """,
+        }
+        return action
+
+    def action_team_vendor_bills(self):
+        """Return dynamic action showing vendor bills based on user's allowed teams unless they have full access"""
+        allow_all_xmlid = "sales_employees.group_allow_salesteams"
+
+        if not self.env.user.has_group(allow_all_xmlid):
+            # Restrict to only the user's sales teams
+            allowed_teams = self.env.user.crm_team_ids.ids
+            if allowed_teams:
+                domain = [
+                    ("move_type", "=", "in_invoice"),
+                    ("team_id", "in", allowed_teams),
+                ]
+            else:
+                # No teams assigned → block access by returning empty domain
+                domain = [("id", "=", 0)]
+        else:
+            # Full access → show all vendor bills
+            domain = [("move_type", "=", "in_invoice")]
+
+        action = {
+            'type': 'ir.actions.act_window',
+            'name': 'Vendor Bills (My Teams)',
+            'res_model': 'account.move',
+            'view_mode': 'tree,kanban,form',
+            'views': [
+                (self.env.ref('account.view_in_invoice_tree').id, 'tree'),
+                (False, 'kanban'),
+                (self.env.ref('account.view_move_form').id, 'form'),
+            ],
+            'search_view_id': self.env.ref('account.view_account_invoice_filter').id,
+            'domain': domain,
+            'context': {'default_move_type': 'in_invoice'},
+            'help': """
+                <p class="o_view_nocontent_smiling_face">
+                    Create a vendor bill
+                </p>
+                <p>
+                    Record vendor bills and manage payments efficiently.
+                </p>
+            """,
+        }
+        return action
+    
+
+    def action_team_vendor_refunds(self):
+        """Return dynamic action showing vendor refunds based on user's allowed teams unless they have full access"""
+        allow_all_xmlid = "sales_employees.group_allow_salesteams"
+
+        if not self.env.user.has_group(allow_all_xmlid):
+            # Restrict to only the user's sales teams
+            allowed_teams = self.env.user.crm_team_ids.ids
+            if allowed_teams:
+                domain = [
+                    ("move_type", "=", "in_refund"),
+                    ("team_id", "in", allowed_teams),
+                ]
+            else:
+                # No teams assigned → block access by returning empty domain
+                domain = [("id", "=", 0)]
+        else:
+            # Full access → show all vendor refunds
+            domain = [("move_type", "=", "in_refund")]
+
+        action = {
+            'type': 'ir.actions.act_window',
+            'name': 'Vendor Credit Notes (My Teams)',
+            'res_model': 'account.move',
+            'view_mode': 'tree,kanban,form',
+            'views': [
+                (self.env.ref('account.view_in_invoice_tree').id, 'tree'),
+                (False, 'kanban'),
+                (self.env.ref('account.view_move_form').id, 'form'),
+            ],
+            'search_view_id': self.env.ref('account.view_account_invoice_filter').id,
+            'domain': domain,
+            'context': {'default_move_type': 'in_refund'},
+            'help': """
+                <p class="o_view_nocontent_smiling_face">
+                    Record a vendor refund
+                </p>
+                <p>
+                    Manage refunds from your suppliers and track credit notes efficiently.
+                </p>
+            """,
+        }
+        return action
+

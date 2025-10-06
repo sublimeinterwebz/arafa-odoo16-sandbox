@@ -9,6 +9,17 @@
             <xpath expr="//button[@name='action_draft']" position="attributes">
                 <attribute name="groups">account.group_account_manager</attribute>
             </xpath>
+
+            <!-- Hide the is_internal_transfer field -->
+            <xpath expr="//field[@name='is_internal_transfer']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+ 
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="destination_account_id"/>
+                <field name="available_journal_ids" invisible="1"/>
+            </xpath>
+
         </field>
     </record>
 </odoo>

@@ -19,3 +19,4 @@ from . import product_pricelist
 from . import allowed_pricelists
 from . import warehouse_config
 from . import allowed_journals
+from . import account_payment

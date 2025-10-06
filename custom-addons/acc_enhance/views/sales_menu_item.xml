@@ -13,4 +13,60 @@
         <field name="action" ref="acc_enhance.action_team_invoices_server"/>
     </record>
 
+    <record id="action_team_credit_notes_server" model="ir.actions.server">
+        <field name="name">Credit Notes (Dynamic Team Filter)</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="state">code</field>
+        <field name="code">action = env['account.move'].action_team_credit_notes()</field>
+    </record>
+
+    <record id="account.menu_action_move_out_refund_type" model="ir.ui.menu">
+        <field name="action" ref="acc_enhance.action_team_credit_notes_server"/>
+    </record>
+
+    <record id="action_team_vendor_bills_server" model="ir.actions.server">
+        <field name="name">Vendor Bills (Dynamic Team Filter)</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="state">code</field>
+        <field name="code">action = env['account.move'].action_team_vendor_bills()</field>
+    </record>
+    
+    <record id="account.menu_action_move_in_invoice_type" model="ir.ui.menu">
+        <field name="action" ref="acc_enhance.action_team_vendor_bills_server"/>
+    </record>
+
+    <record id="action_team_vendor_refunds_server" model="ir.actions.server">
+        <field name="name">Vendor Refunds (Dynamic Team Filter)</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="state">code</field>
+        <field name="code">action = env['account.move'].action_team_vendor_refunds()</field>
+    </record>
+
+    <record id="account.menu_action_move_in_refund_type" model="ir.ui.menu">
+        <field name="action" ref="acc_enhance.action_team_vendor_refunds_server"/>
+    </record>   
+
+    <record id="action_customer_payments_dynamic_server" model="ir.actions.server">
+        <field name="name">Customer Payments (Dynamic)</field>
+        <field name="model_id" ref="account.model_account_payment"/>
+        <field name="state">code</field>
+        <field name="code">action = env['account.payment'].action_customer_payments_dynamic()</field>
+    </record>
+
+    <record id="account.menu_action_account_payments_receivable" model="ir.ui.menu">
+        <field name="action" ref="acc_enhance.action_customer_payments_dynamic_server"/>
+    </record>
+
+    <record id="action_vendor_payments_dynamic_server" model="ir.actions.server">
+        <field name="name">Vendor Payments (Dynamic)</field>
+        <field name="model_id" ref="account.model_account_payment"/>
+        <field name="state">code</field>
+        <field name="code">action = env['account.payment'].action_vendor_payments_dynamic()</field>
+    </record>
+
+    <record id="account.menu_action_account_payments_payable" model="ir.ui.menu">
+        <field name="action" ref="acc_enhance.action_vendor_payments_dynamic_server"/>
+    </record>
+
+
 </odoo>

@@ -24,6 +24,7 @@ class AccountAccount(models.Model):
             else:
                 account.journal_name = ""
 
+
     def action_cash_on_hand(self):
         allow_all_xmlid = "acc_enhance.group_allow_all_journals"
 
@@ -166,3 +167,11 @@ class AccountPayment(models.Model):
             # 🔑 fix: make sure selected journal is valid
             if pay.journal_id not in available:
                 pay.journal_id = available[:1] or False
+
+    destination_journal_id = fields.Many2one(
+        comodel_name='account.journal',
+        string='Destination Journal',
+        domain="[('type', 'in', ('bank','cash')), ('company_id', '=', company_id), ('id', '!=', journal_id), ('id', 'in', available_journal_ids)]",
+        check_company=True,
+    )
+ 
