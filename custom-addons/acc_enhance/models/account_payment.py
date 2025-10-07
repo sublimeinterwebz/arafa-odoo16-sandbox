@@ -1,4 +1,5 @@
 from odoo import fields, models, api
+from odoo.exceptions import ValidationError
 
 class AccountPayment(models.Model):
     _inherit = "account.payment"
@@ -22,7 +23,6 @@ class AccountPayment(models.Model):
         for record in self:
             record.is_internal_transfer = (record.payment_type == 'internal_trans')
             
-
     @api.model
     def action_customer_payments_dynamic(self):
         """Return customer payments filtered by user's allowed journals unless they have full access"""
@@ -123,3 +123,5 @@ class AccountPayment(models.Model):
             """,
         }
         return action
+
+

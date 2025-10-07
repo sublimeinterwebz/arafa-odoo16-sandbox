@@ -131,11 +131,28 @@ class AccountPaymentRegister(models.TransientModel):
 class AccountPayment(models.Model):
     _inherit = "account.payment"
 
+    destination_journal_id = fields.Many2one(
+        comodel_name='account.journal',
+        string='Destination Journal',
+        domain="[('type', 'in', ('bank','cash')), ('company_id', '=', company_id), ('id', '!=', journal_id), ('id', 'in', available_journal_ids)]",
+        check_company=True,
+    )
+    
+    payment_method_line_id = fields.Many2one('account.payment.method.line', string='Payment Method',
+        readonly=False, copy=False,
+        compute='_compute_payment_method_line_id',
+        domain="[('id', 'in', available_payment_method_line_ids)]",
+        help="Manual: Pay or Get paid by any method outside of Odoo.\n"
+        "Payment Providers: Each payment provider has its own Payment Method. Request a transaction on/to a card thanks to a payment token saved by the partner when buying or subscribing online.\n"
+        "Check: Pay bills by check and print it from Odoo.\n"
+        "Batch Deposit: Collect several customer checks at once generating and submitting a batch deposit to your bank. Module account_batch_payment is necessary.\n"
+        "SEPA Credit Transfer: Pay in the SEPA zone by submitting a SEPA Credit Transfer file to your bank. Module account_sepa is necessary.\n"
+        "SEPA Direct Debit: Get paid in the SEPA zone thanks to a mandate your partner will have granted to you. Module account_sepa is necessary.\n")
+    
+    
     @api.depends('payment_type', 'company_id')
     def _compute_available_journal_ids(self):
-        """
-        Override to restrict journals if user doesn't have the 'allow all journals' group.
-        """
+
         allow_all_xmlid = "acc_enhance.group_allow_all_journals"  # <-- replace with your module.group id
 
         for pay in self:
@@ -166,12 +183,10 @@ class AccountPayment(models.Model):
 
             # 🔑 fix: make sure selected journal is valid
             if pay.journal_id not in available:
-                pay.journal_id = available[:1] or False
+                pay.journal_id = False
+                #pay.journal_id = available[:1] or False
+                
+                available_methods = pay.journal_id._get_available_payment_method_lines(pay.payment_type)
 
-    destination_journal_id = fields.Many2one(
-        comodel_name='account.journal',
-        string='Destination Journal',
-        domain="[('type', 'in', ('bank','cash')), ('company_id', '=', company_id), ('id', '!=', journal_id), ('id', 'in', available_journal_ids)]",
-        check_company=True,
-    )
- 
+                pay.payment_method_line_id = False
+    

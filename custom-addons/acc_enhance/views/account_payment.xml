@@ -16,9 +16,18 @@
             </xpath>
  
             <xpath expr="//field[@name='partner_id']" position="after">
-                <field name="destination_account_id"/>
+                <field name="destination_account_id" invisible="1"/>
                 <field name="available_journal_ids" invisible="1"/>
             </xpath>
+
+            <xpath expr="//field[@name='destination_account_id']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state', '!=', 'draft')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='ref']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state', '!=', 'draft')]}</attribute>
+            </xpath>
+
 
         </field>
     </record>
