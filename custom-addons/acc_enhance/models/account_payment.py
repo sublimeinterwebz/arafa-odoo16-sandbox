@@ -1,8 +1,9 @@
-from odoo import fields, models, api
+from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 import json
 import base64
 import logging
+from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
 
@@ -33,6 +34,12 @@ class AccountPayment(models.Model):
         readonly=True,
     )
 
+    return_id = fields.Many2one(
+        'account.payment',
+        string="Return of",
+        help="The original customer payment this return belongs to.",
+    )
+
     @api.onchange('payment_type')
     def _onchange_payment_type_internal(self):
         """Ensure instant UI update on form view"""
@@ -53,7 +60,6 @@ class AccountPayment(models.Model):
                 lambda l: l.account_id.internal_group in ('asset_receivable', 'liability_payable')
             )
             pay.unreconciled_amount = sum(residual_lines.mapped('amount_residual'))
-            
             
     @api.model
     def action_customer_payments_dynamic(self):
@@ -162,6 +168,8 @@ class AccountPayment(models.Model):
         store=False,
         currency_field="currency_id",
     )
+    
+    returned_amount = fields.Monetary(string="Returned Amount")
 
     @api.depends('reconciled_invoice_ids', 'is_reconciled')
     def _compute_partial_reconcile_amount(self):
@@ -179,7 +187,7 @@ class AccountPayment(models.Model):
             
             # set to full amount if no invoices are reconciled
             elif not pay.reconciled_invoice_ids:
-                pay.unreconciled_amount_2 = pay.amount
+                pay.unreconciled_amount_2 = pay.amount - pay.returned_amount
                 continue
 
             for inv in pay.reconciled_invoice_ids:
@@ -192,4 +200,106 @@ class AccountPayment(models.Model):
                     if item.get('account_payment_id') == pay.id:
                         total += float(item.get('amount', 0.0))
 
-            pay.unreconciled_amount_2 = pay.amount - total
+            pay.unreconciled_amount_2 = pay.amount - total - pay.returned_amount
+
+    def action_return_payment(self):
+        """Button method to create a return payment for unreconciled customer payments."""
+        self.ensure_one()  # for safety — button should act on one record at a time
+
+        payment = self
+
+        # ✅ Ensure it’s a Customer Payment (inbound)
+        if not (payment.payment_type == 'inbound' and payment.partner_type == 'customer'):
+            raise UserError("This action can only be performed on Customer Payments (inbound).")
+
+        # 🚫 Prevent running on already reconciled payments
+        if payment.is_reconciled:
+            raise UserError("This payment is already reconciled.")
+
+        # 🧮 Validate unreconciled amount
+        if not payment.unreconciled_amount_2 or payment.unreconciled_amount_2 <= 0:
+            raise UserError("There is no unreconciled amount to return.")
+
+        # 💸 Create the return payment
+        return_payment_vals = {
+            'partner_id': payment.partner_id.id,
+            'amount': payment.unreconciled_amount_2,
+            'payment_type': 'outbound',  # returning money to the customer
+            'partner_type': 'customer',
+            'journal_id': payment.journal_id.id,
+            'ref': f"Return of {payment.ref or payment.name}",
+            'date': fields.Date.today(),
+            'return_id': payment.id,
+        }
+        return_payment = self.env['account.payment'].create(return_payment_vals)
+
+        #  Return an action to open the newly created payment
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'account.payment',
+            'view_mode': 'form',
+            'res_id': return_payment.id,
+            'target': 'current',
+        }
+    
+    def action_post(self):
+        """Extend the standard post behavior to handle linked return payments."""
+        res = super().action_post()
+
+        for payment in self:
+            # ✅ If this payment is a return (linked to another payment)
+            if payment.return_id:
+                original_payment = payment.return_id
+
+                # 🧾 Update the original payment record
+                original_payment.write({
+                    'is_reconciled': True,
+                    'returned_amount': payment.amount + original_payment.returned_amount,
+                })
+
+                # 🔄 Force recomputation of residuals on related move lines
+                if original_payment.move_id:
+                    original_payment.move_id.line_ids._compute_amount_residual()
+
+        return res
+    
+    def action_draft(self):
+        """Prevent setting to draft if payment is a return or has returned amount."""
+        for payment in self:
+            if payment.return_id:
+                raise UserError("You cannot reset a return payment to draft. Instead record a new payment.")
+            if payment.returned_amount and payment.returned_amount > 0:
+                raise UserError("You cannot reset a payment to draft if it has a returned amount. Create a new payment instead.")
+        
+        # ✅ Call the original action_draft logic for allowed records
+        return super().action_draft()
+    
+    
+class AccountPaymentMoveLine(models.Model):
+    _inherit = "account.move.line"
+    
+    @api.depends(
+        'debit', 'credit', 'amount_currency', 'account_id', 'currency_id',
+        'company_id', 'matched_debit_ids', 'matched_credit_ids'
+    )
+    def _compute_amount_residual(self):
+        # Run original computation first
+        super()._compute_amount_residual()
+
+        # Then apply the returned_amount adjustment
+        for line in self:
+            # ✅ Only apply on receivable lines
+            if line.account_id.account_type != 'asset_receivable':
+                continue
+
+            payment = line.payment_id or line.move_id.payment_id
+            if not payment:
+                continue
+
+            returned_amount = getattr(payment, 'returned_amount', 0.0)
+            if returned_amount > 0 and payment.payment_type == 'inbound' and payment.partner_type == 'customer':
+                line.amount_residual += payment.currency_id._convert(
+                    returned_amount, line.company_currency_id, line.company_id, line.date
+                )
+                line.amount_residual_currency += returned_amount
+                

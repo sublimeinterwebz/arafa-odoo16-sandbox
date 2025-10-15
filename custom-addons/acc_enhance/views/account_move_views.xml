@@ -257,6 +257,10 @@
             <xpath expr="//field[@name='invoice_payments_widget']" position="attributes">
                 <attribute name="groups">!acc_enhance.group_hide_buttons</attribute>
             </xpath>
+
+            <xpath expr="//tree/field[@name='credit']" position="after">
+                <field name="amount_residual" optional="hide"/>
+            </xpath>
             
         </field>
     </record>

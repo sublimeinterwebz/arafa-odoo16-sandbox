@@ -10,6 +10,23 @@
                 <attribute name="groups">account.group_account_manager</attribute>
             </xpath>
 
+            <xpath expr="//button[@name='action_draft']" position="after">
+                <button name="action_return_payment"
+                        type="object"
+                        string="Return Payment"
+                        class="btn-primary"
+                        attrs="{
+                            'invisible': [
+                                '|', '|', '|', '|',
+                                ('return_id', '!=', False),
+                                ('is_reconciled', '=', True),
+                                ('payment_type', '!=', 'inbound'),
+                                ('partner_type', '!=', 'customer'),
+                                ('state', '=', 'draft')
+                            ]
+                        }"/>
+            </xpath>
+
             <!-- Hide the is_internal_transfer field -->
             <xpath expr="//field[@name='is_internal_transfer']" position="attributes">
                 <attribute name="invisible">1</attribute>
@@ -18,19 +35,37 @@
             <xpath expr="//field[@name='partner_id']" position="after">
                 <field name="destination_account_id" invisible="1"/>
                 <field name="available_journal_ids" invisible="1"/>
+                <field name="return_id" invisible="1"/>
             </xpath>
 
-            <xpath expr="//field[@name='amount']" position="after">
+            <xpath expr="//field[@name='date']" position="before">
                 <field name="unreconciled_amount_2" invisible="0"/>
+                <field name="returned_amount" invisible="1"/>
+                <field name="is_reconciled" invisible="1"/>
             </xpath>
 
+            <!--
             <xpath expr="//field[@name='destination_account_id']" position="attributes">
                 <attribute name="attrs">{'readonly': [('state', '!=', 'draft')]}</attribute>
             </xpath>
+            -->
+
+            <xpath expr="//field[@name='partner_id']" position="attributes">
+                <attribute name="attrs">{'readonly': ['|', ('return_id', '!=', False), ('state', '!=', 'draft')]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='amount']" position="attributes">
+                <attribute name="attrs">{'readonly': ['|', ('return_id', '!=', False), ('state', '!=', 'draft')]}</attribute>
+            </xpath>
 
             <xpath expr="//field[@name='ref']" position="attributes">
-                <attribute name="attrs">{'readonly': [('state', '!=', 'draft')]}</attribute>
+                <attribute name="attrs">{'readonly': ['|', ('return_id', '!=', False), ('state', '!=', 'draft')]}</attribute>
             </xpath>
+
+            <xpath expr="//field[@name='payment_type']" position="attributes">
+                <attribute name="attrs">{'readonly': ['|', ('return_id', '!=', False), ('state', '!=', 'draft')]}</attribute>
+            </xpath>
+
         </field>
     </record>
 
