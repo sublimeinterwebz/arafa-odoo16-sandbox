@@ -5,6 +5,7 @@ from odoo.tools.float_utils import float_round
 class AccountMove(models.Model):
     _inherit = 'account.move'
 
+    """
     selling_mode = fields.Selection(
         selection=[
             ('retail', 'Retail'),
@@ -13,9 +14,34 @@ class AccountMove(models.Model):
         string='Selling Mode',
         default=lambda self: self.env['ir.config_parameter'].sudo().get_param('account_move.default_selling_mode', default='retail'),
     )
+    """
+    selling_mode = fields.Selection(
+        selection=[
+            ('retail', 'Retail'),
+            ('wholesale', 'Wholesale')
+        ],
+        string='Selling Mode',
+    )
 
+    @api.model
+    def default_get(self, fields_list):
+        """Compute conditional default for selling_mode."""
+        defaults = super().default_get(fields_list)
+        move_type = self._context.get('default_move_type')
+
+        if move_type in ['out_invoice', 'out_refund', 'in_invoice', 'in_refund']:
+            # ✅ Use system parameter default for invoices and refunds
+            defaults['selling_mode'] = (
+                self.env['ir.config_parameter']
+                .sudo()
+                .get_param('account_move.default_selling_mode', default='retail')
+            )
+        else:
+            # ✅ Default to retail for other move types
+            defaults['selling_mode'] = 'retail'
+
+        return defaults
    
-
 class ResConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'
 

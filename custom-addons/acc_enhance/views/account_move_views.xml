@@ -43,6 +43,14 @@
                     class="oe_highlight"
                     modifiers='{"invisible": [[ "state", "not in", ["review"] ]]}'
                     groups="!acc_enhance.group_hide_buttons"/>
+
+                <button name="update_acc_move_lines"
+                    type="object"
+                    string="Set Prices"
+                    class="oe_highlight"
+                    modifiers='{"invisible": [[ "state", "not in", ["review"] ]]}'
+                    groups="acc_enhance.group_hide_buttons"/>
+
                 <button name="action_set_to_unreview"
                     type="object"
                     string="Set to draft"
@@ -167,9 +175,17 @@
                 <attribute name="optional">hide</attribute>
                 <attribute name="attrs">{'invisible': [('is_lock_group_user', '=', True)]}</attribute>
             </xpath>
+
             <xpath expr="//notebook" position="inside">
-                <page string="Pricing" attrs="{'invisible': ['|', ('selling_mode', '!=', 'wholesale'), ('move_type', 'not in', ['out_invoice', 'out_refund'])]}">
-                    <field name="grouped_line_ids" widget="one2many_list" mode="tree,kanban"  on_change="1" modifiers="{&quot;readonly&quot;: [[&quot;state&quot;, &quot;in&quot;, [&quot;done&quot;, &quot;cancel&quot;]]]}">
+                <page string="Pricing"
+                    attrs="{'invisible': [
+                        '|', '|',
+                        ('move_type', 'not in', ['out_invoice', 'out_refund']),
+                        ('selling_mode', '!=', 'wholesale'),
+                        ('is_lock_group_user', '=', True)
+                    ]}"
+                    groups="acc_enhance.group_hide_buttons,account.group_account_manager">
+                    <field name="grouped_line_ids" widget="one2many_list" mode="tree,kanban" groups="acc_enhance.group_hide_buttons, account.group_account_manager" on_change="1" modifiers="{&quot;readonly&quot;: [[&quot;state&quot;, &quot;in&quot;, [&quot;done&quot;, &quot;cancel&quot;]]]}">
                         <tree editable="false" create="false" delete="false">
                             <field name="move_type" invisible="1"/>
                             <field name="product_id" string="Product" widget="many2one"  options="{'no_create': True}"/> 
@@ -197,7 +213,7 @@
                 </page>
             </xpath>
             <xpath expr="//notebook" position="inside">
-                <page string="Pricing Lines" attrs="{'invisible': [('move_type', '!=', 'in_invoice')]}">
+                <page string="Pricing Lines" attrs="{'invisible': [('move_type', 'not in', ['in_invoice', 'in_refund'])]}">
                      <field name="custom_line_ids" widget="one2many_list" mode="tree" options="{'no_create': True, 'no_open': True}" readonly="1">
                         <tree editable="false" create="false" delete="false">
                             <field name="product_id" string="Product" widget="many2one_barcode"/>

@@ -4,6 +4,7 @@ from collections import defaultdict
 import logging
 from odoo.exceptions import UserError
 
+
 _logger = logging.getLogger(__name__)
 
 class AccountMoveLine(models.Model):
@@ -119,91 +120,6 @@ class PurchaseOrderLine(models.Model):
         readonly=True
     )
 
-class PurchaseOrderLineGrouped(models.Model):
-    _name = 'purchase.order.line.grouped'
-    _description = 'Grouped Purchase Order Lines'
-
-    purchase_order_id = fields.Many2one('purchase.order', string='Purchase Order', ondelete='cascade')
-    
-    move_id = fields.Many2one('account.move', string='Account Move', ondelete='cascade')
-
-    move_type = fields.Selection(
-        related='move_id.move_type',
-        store=False, 
-        string="Move Type",
-    )
-
-    product_template_id = fields.Many2one(
-        comodel_name='product.template',
-        string='Product Template',
-        required=True,
-        store=True,
-        readonly=True
-    )
-
-    product_id = fields.Many2one(
-        comodel_name='product.product',
-        string='Product Variant',
-        required=True,
-        store=True,
-        readonly=True
-    )
-    
-    bprice = fields.Float(string='Purchase Price', required=True, readonly=False)
-    
-    total_quantity = fields.Float(string='Total Quantity', readonly=True)
-
-    count = fields.Float(string='Count', readonly=True)
-    
-    sale_price = fields.Float(string='Selling Price', related='product_template_id.price_after_discount', readonly=True)
-    
-    product_discount = fields.Float(string='Discount', readonly=False)
-
-    profit_percentage = fields.Char(
-        string="Profit %", 
-        compute='_compute_profit_percentage', 
-        store=False, 
-        readonly=True
-    )
-
-    @api.depends('bprice', 'sale_price')
-    def _compute_profit_percentage(self):
-        """Compute the profit percentage and format it as a percentage string."""
-        for record in self:
-            if record.sale_price:  # Avoid division by zero
-                profit = (record.sale_price - record.bprice) / record.sale_price
-                record.profit_percentage = f"{profit:.2%}"  # Format as percentage with two decimals
-            else:
-                record.profit_percentage = "N/A"  # If sale_price is 0 or missing, show 'N/A'
-    
-    def delete_related_move_lines(self):
-        """Deletes related account.move.line and purchase.order.line.grouped records 
-        only if the associated move is in the 'draft' state."""
-        for record in self:
-            if not record.move_id:
-                raise exceptions.UserError("No related account.move found for this record.")
-
-            # Check if the move is in draft state
-            if record.move_id.state != 'draft':
-                raise exceptions.UserError("You can only delete related records when the invoice is in 'Draft' state. Please set it to draft first.")
-
-            # Find all matching account.move.line records
-            move_lines = self.env['account.move.line'].search([
-                ('move_id', '=', record.move_id.id),
-                ('product_id', '=', record.product_id.id)
-            ])
-
-            # Find all related purchase.order.line.grouped records
-            grouped_lines = self.env['purchase.order.line.grouped'].search([
-                ('move_id', '=', record.move_id.id),
-                ('product_id', '=', record.product_id.id)
-            ])
-
-            # Unlink the related records
-            if move_lines:
-                move_lines.unlink()  # Delete account.move.line records
-            if grouped_lines:
-                grouped_lines.unlink()  # Delete purchase.order.line.grouped records
 
     
 class PurchaseOrder(models.Model):

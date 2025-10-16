@@ -8,7 +8,7 @@
             <xpath expr="//field[@name='partner_id']" position="after">
                 <field name="selling_mode" widget="radio" 
                     attrs="{
-                        'invisible': [('move_type', '!=', 'out_invoice')],
+                        'invisible': [('move_type', 'not in', ['out_invoice', 'out_refund','in_invoice','in_refund'])],
                         'readonly': [('state', '=', 'posted')],
                     }" 
                     required="1"/>
