@@ -39,7 +39,7 @@
             </xpath>
 
             <xpath expr="//field[@name='date']" position="before">
-                <field name="unreconciled_amount_2" invisible="0"/>
+                <field name="unreconciled_amount_2" attrs="{'invisible': ['|', ('payment_type', '!=', 'inbound'), ('partner_type', '!=', 'customer')]}"/>
                 <field name="returned_amount" invisible="1"/>
                 <field name="is_reconciled" invisible="1"/>
             </xpath>
@@ -82,5 +82,279 @@
             </xpath>
         </field>
     </record>
+
+    <record id="view_account_payment_form_2" model="ir.ui.view">
+        <field name="name">account.payment2.form</field>
+        <field name="model">account.payment</field>
+        <field name="arch" type="xml">
+            <form string="Register Payment">
+                <header>
+                    <button name="action_force_post_any_account" string="Confirm" type="object" class="oe_highlight"
+                            attrs="{'invisible': [('state', '!=', 'draft')]}" data-hotkey="v"/>
+                    <button name="action_draft" string="Reset To Draft" type="object" class="btn btn-secondary"
+                            attrs="{'invisible': [('state', 'not in', ('posted', 'cancel'))]}"
+                            groups="account.group_account_invoice" data-hotkey="w"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            attrs="{'invisible': [('state', '!=', 'draft')]}" data-hotkey="z"/>
+                    <button name="mark_as_sent" string="Mark as Sent" type="object" data-hotkey="q"
+                            attrs="{'invisible': ['|', '|', ('state', '!=', 'posted'), ('is_move_sent', '=', True), ('payment_method_code', '!=', 'manual')]}"/>
+                    <button name="unmark_as_sent"  string="Unmark as Sent" type="object" data-hotkey="k"
+                            attrs="{'invisible': ['|', '|', ('state', '!=', 'posted'), ('is_move_sent', '=', False), ('payment_method_code', '!=', 'manual')]}"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,posted"/>
+                </header>
+                <div class="alert alert-info text-center" role="alert" attrs="{'invisible': ['|','|',('paired_internal_transfer_payment_id','!=',False),('is_internal_transfer','=',False),('state','!=','draft')]}">
+                    A second payment will be created automatically in the destination journal.
+                </div>
+                <div class="alert alert-warning text-center" role="alert" attrs="{
+                        'invisible': ['|', '|', ('is_internal_transfer','=',False), ('require_partner_bank_account', '=', False), ('partner_bank_id', '!=', False)]}">
+                    The selected payment method requires a bank account but none is set on
+                    <button class="oe_link alert-link" type="object" name="action_open_destination_journal" style="padding: 0; vertical-align: baseline;">the destination journal</button>.
+                </div>
+                <sheet>
+                    <!-- Invisible fields -->
+                    <field name="id" invisible="1"/>
+                    <field name="is_move_sent" invisible="1"/>
+                    <field name="is_reconciled" invisible="1"/>
+                    <field name="is_matched" invisible="1"/>
+                    <field name="payment_method_code" invisible="1"/>
+                    <field name="show_partner_bank_account" invisible="1"/>
+                    <field name="require_partner_bank_account" invisible="1"/>
+                    <field name="available_payment_method_line_ids" invisible="1"/>
+                    <field name="available_partner_bank_ids" invisible="1"/>
+                    <field name="suitable_journal_ids" invisible="1"/>
+                    <field name="country_code" invisible="1"/>
+                    <field name="partner_type" invisible="1"/>
+                    <field name="posted_before" invisible="1"/>
+                    <field name="reconciled_invoices_type" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                    <field name="paired_internal_transfer_payment_id" invisible="1"/>
+                    <field name="available_journal_ids" invisible="1"/>
+
+                    <div class="oe_button_box" name="button_box">
+                        <!-- Invoice stat button -->
+                        <button name="button_open_invoices" type="object"
+                                class="oe_stat_button" icon="fa-bars"
+                                attrs="{'invisible': [('reconciled_invoices_count','=', 0)]}">
+                            <div class="o_form_field o_stat_info">
+                                <span class="o_stat_text">
+                                    <field name="reconciled_invoices_count"/>
+                                    <span attrs="{'invisible': [('reconciled_invoices_type', '!=', 'invoice')]}"> Invoice</span>
+                                    <span attrs="{'invisible': [('reconciled_invoices_type', '=', 'invoice')]}"> Credit Note</span>
+                                </span>
+                            </div>
+                        </button>
+
+                        <!-- Bill stat button -->
+                        <button name="button_open_bills" type="object"
+                                class="oe_stat_button" icon="fa-bars"
+                                attrs="{'invisible': [('reconciled_bills_count','=', 0)]}">
+                            <div class="o_form_field o_stat_info">
+                                <span class="o_stat_text">
+                                    <field name="reconciled_bills_count"/>
+                                    <span> Bill</span>
+                                </span>
+                            </div>
+                        </button>
+
+                        <!-- Statement stat button -->
+                        <button name="button_open_statement_lines" type="object"
+                                class="oe_stat_button" icon="fa-bars"
+                                attrs="{'invisible': [('reconciled_statement_lines_count','=', 0)]}">
+                            <div class="o_form_field o_stat_info">
+                                <field name="reconciled_statement_lines_count"/>
+                                <span> Transaction</span>
+                            </div>
+                        </button>
+
+                        <!-- Journal Entry  button -->
+                        <button name="button_open_journal_entry"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-bars"
+                                groups="account.group_account_user,account.group_account_readonly">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Journal Entry</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <widget name="web_ribbon" text="Invoicing App Legacy"
+                            bg_color="bg-info"
+                            attrs="{'invisible': [('state', '!=', 'invoicing_legacy')]}"
+                            tooltip="This payment has been generated through the Invoicing app, before installing Accounting. It has been disabled by the 'Invoicing Switch Threshold Date' setting so that it does not impact your accounting."
+                    />
+
+                    <div class="oe_title">
+                        <h1 attrs="{'invisible': [('state', '!=', 'draft')]}"><span>Draft</span></h1>
+                        <h1 attrs="{'invisible': [('state', '=', 'draft')]}"><field name="name" readonly="1"/></h1>
+                    </div>
+
+                    <group>
+                        <group name="group1"> 
+                            <field name="is_internal_transfer" invisible="1"/>
+                            <!--
+                            <field name="is_internal_transfer" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            -->
+                            <field name="payment_type" widget="radio" options="{'horizontal': True}"
+                                    attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+
+                            <field name="journal_id"
+                                    domain="[('id', 'in', available_journal_ids)]"
+                                    attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="payment_method_line_id" required="1" options="{'no_create': True, 'no_open': True}"
+                                    attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+
+                            <field name="partner_bank_id" string="Customer Bank Account"
+                                    context="{'default_partner_id': partner_id, 'default_allow_out_payment': True}"
+                                    attrs="{
+                                        'invisible': ['|', '|', '|', ('show_partner_bank_account', '=', False), ('partner_type','!=','customer'), ('is_internal_transfer', '=', True), ('payment_type', '=', 'inbound')],
+                                        'required': [('require_partner_bank_account', '=', True), ('is_internal_transfer', '=', False)],
+                                    }"/>
+
+                            <field name="partner_bank_id" string="Vendor Bank Account"
+                                    context="{'default_partner_id': partner_id, 'default_allow_out_payment': True}"
+                                    attrs="{
+                                        'invisible': ['|', '|', '|', ('show_partner_bank_account', '=', False), ('partner_type','!=','supplier'), ('is_internal_transfer', '=', True), ('payment_type', '=', 'inbound')],
+                                        'required': [('require_partner_bank_account', '=', True), ('is_internal_transfer', '=', False)],
+                                    }"/>
+
+                            <!-- This field should always be readonly but using readonly="1" overrides the other partner_bank_id
+                            fields readonly condition in the framework, preventing the modification of these fields -->
+                            <field name="partner_bank_id" string="Company Bank Account"
+                                    context="{'default_partner_id': partner_id, 'default_allow_out_payment': True}"
+                                    attrs="{
+                                        'invisible': ['|', '|', ('show_partner_bank_account', '=', False), ('is_internal_transfer', '=', True), ('payment_type', '=', 'outbound')],
+                                        'required': [('require_partner_bank_account', '=', True), ('is_internal_transfer', '=', False)],
+                                    }"/>
+
+                            <field name="destination_journal_id" context="{'default_partner_id': partner_id}"
+                                    attrs="{'invisible': [('is_internal_transfer', '=', False)],
+                                    'readonly': [('state', '!=', 'draft')], 'required': [('is_internal_transfer', '=', True),('state', '=', 'draft')]}"/>
+
+
+                            <field name="destination_account_id" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="partner_id" invisible="1"/>
+                            <!--
+                            <field name="partner_id" context="{'default_is_company': True}" string="Customer"
+                                    options="{'no_quick_create': True}"
+                                    attrs="{'readonly':[('state', '!=', 'draft')],
+                                            'invisible':['|', ('partner_type','!=','customer'), ('is_internal_transfer', '=', True)]}"/>
+                            -->
+                            <label for="amount"/>
+                            <div name="amount_div" class="o_row">
+                                <field name="amount"
+                                        attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                                <field name="currency_id"
+                                        options="{'no_create': True, 'no_open': True}"
+                                        required="1"
+                                        attrs="{'readonly': [('state', '!=', 'draft')]}"
+                                        groups="base.group_multi_currency"/>
+                            </div>
+                            <field name="date"
+                                    attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="ref" string="Memo" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                        </group>
+
+                        <!--
+                        <group name="group2">
+                            <field name="journal_id"
+                                    domain="[('id', 'in', available_journal_ids)]"
+                                    attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="payment_method_line_id" required="1" options="{'no_create': True, 'no_open': True}"
+                                    attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+
+                            <field name="partner_bank_id" string="Customer Bank Account"
+                                    context="{'default_partner_id': partner_id, 'default_allow_out_payment': True}"
+                                    attrs="{
+                                        'invisible': ['|', '|', '|', ('show_partner_bank_account', '=', False), ('partner_type','!=','customer'), ('is_internal_transfer', '=', True), ('payment_type', '=', 'inbound')],
+                                        'required': [('require_partner_bank_account', '=', True), ('is_internal_transfer', '=', False)],
+                                    }"/>
+
+                            <field name="partner_bank_id" string="Vendor Bank Account"
+                                    context="{'default_partner_id': partner_id, 'default_allow_out_payment': True}"
+                                    attrs="{
+                                        'invisible': ['|', '|', '|', ('show_partner_bank_account', '=', False), ('partner_type','!=','supplier'), ('is_internal_transfer', '=', True), ('payment_type', '=', 'inbound')],
+                                        'required': [('require_partner_bank_account', '=', True), ('is_internal_transfer', '=', False)],
+                                    }"/>
+
+                            
+                            <field name="partner_bank_id" string="Company Bank Account"
+                                    context="{'default_partner_id': partner_id, 'default_allow_out_payment': True}"
+                                    attrs="{
+                                        'invisible': ['|', '|', ('show_partner_bank_account', '=', False), ('is_internal_transfer', '=', True), ('payment_type', '=', 'outbound')],
+                                        'required': [('require_partner_bank_account', '=', True), ('is_internal_transfer', '=', False)],
+                                    }"/>
+
+                            <field name="destination_journal_id" context="{'default_partner_id': partner_id}"
+                                    attrs="{'invisible': [('is_internal_transfer', '=', False)],
+                                    'readonly': [('state', '!=', 'draft')], 'required': [('is_internal_transfer', '=', True),('state', '=', 'draft')]}"/>
+                        </group>
+                        -->
+
+                        <group>
+                            <field name="qr_code" invisible="1"/>
+                            <div attrs="{'invisible': [('qr_code', '=', False)]}" colspan="2" class="text-center">
+                                <field name="qr_code" widget="html"/>
+                            </div>
+                        </group>
+                    </group>
+                </sheet>
+                <div class="o_attachment_preview"/>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids" groups="base.group_user"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_account_payment_tree2" model="ir.ui.view">
+        <field name="name">account.payment.tree2</field>
+        <field name="model">account.payment</field>
+        <field name="arch" type="xml">
+            <tree edit="false" sample="1" decoration-info="state == 'draft'" decoration-muted="state == 'cancel'">
+                <header>
+                    <button name="action_post" type="object" string="Confirm"/>
+                </header>
+                <field name="company_currency_id" invisible="1"/>
+                <field name="suitable_journal_ids" invisible="1"/>
+                <field name="available_payment_method_line_ids" invisible="1"/>
+                <field name="date"/>
+                <field name="name"/>
+                <field name="journal_id"/>
+                <field name="payment_method_line_id"/>
+                <field name="destination_account_id" string="Account"/>
+                <field name="partner_id" string="Customer"/>
+                <field name="amount_signed" string="Amount in Currency" groups="base.group_multi_currency" optional="hide"/>
+                <field name="currency_id" string="Payment Currency" groups="base.group_multi_currency" optional="hide"/>
+                <field name="amount_company_currency_signed" widget="monetary" string="Amount" sum="Total"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-success="state == 'posted'"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Action to open the custom Account Payment form view -->
+   <record id="action_account_payment_expenses" model="ir.actions.act_window">
+        <field name="name">Cash to accounts</field>
+        <field name="res_model">account.payment</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="view_account_payment_tree2"/>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'tree', 'view_id': ref('view_account_payment_tree2')}), (0, 0, {'view_mode': 'form', 'view_id': ref('view_account_payment_form_2')})]"/>
+        <field name="target">current</field>
+        <field name="domain">
+            [('destination_account_id.account_type', 'not in', ('asset_receivable', 'liability_payable'))]
+        </field>
+    </record>
+
+    <!-- Menu item under Accounting > Finance -->
+    <menuitem
+        id="menu_account_payment_expenses"
+        name="Expenses"
+        parent="account.menu_finance"
+        action="action_account_payment_expenses"
+        sequence="25"
+        groups="account.group_account_manager"/>
+
 
 </odoo>

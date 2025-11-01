@@ -7,6 +7,15 @@ from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
 
+SKIP_CTX = {
+    'skip_account_move_synchronization': True,
+    'force_skip_move_sync': True,
+    'check_move_validity': False,
+    # optional extras, some addons check different keys:
+    'skip_payment_reconciliation': True,
+    'skip_move_synchronization': True,
+}
+
 class AccountPayment(models.Model):
     _inherit = "account.payment"
 
@@ -39,6 +48,28 @@ class AccountPayment(models.Model):
         string="Return of",
         help="The original customer payment this return belongs to.",
     )
+
+    destination_account_id = fields.Many2one(
+        comodel_name='account.account',
+        string='Destination Account',
+        store=True, readonly=False,
+        compute='_compute_destination_account_id',
+        domain="[ ]",
+        check_company=True
+    )
+
+    @api.depends('partner_id', 'journal_id', 'destination_journal_id', 'payment_type')
+    def _compute_is_internal_transfer(self):
+        for payment in self:
+            if payment.payment_type == 'internal_trans':
+                payment.is_internal_transfer = True
+            else:
+                payment.is_internal_transfer = (
+                    payment.partner_id
+                    and payment.partner_id == payment.journal_id.company_id.partner_id
+                    and payment.destination_journal_id
+                )
+
 
     @api.onchange('payment_type')
     def _onchange_payment_type_internal(self):
@@ -274,6 +305,154 @@ class AccountPayment(models.Model):
         # ✅ Call the original action_draft logic for allowed records
         return super().action_draft()
     
+    @api.model_create_multi
+    def create(self, vals_list):
+        """
+        Create with skip context if any incoming vals indicate a payment that would
+        otherwise trigger the receivable/payable validation:
+          - destination_account_id is set and its account_type is not receivable/payable
+          - partner_id is not set
+        """
+        # Quick pre-check: if none of the vals include destination_account_id or explicitly set partner_id, do normal create
+        for vals in vals_list:
+            # If partner explicitly provided and truthy -> normal path
+            if vals.get('partner_id'):
+                continue
+            # If destination_account_id provided, we want to skip sync at create time
+            if vals.get('destination_account_id'):
+                return super(AccountPayment, self.with_context(**SKIP_CTX)).create(vals_list)
+        # Fallback: normal create
+        return super(AccountPayment, self).create(vals_list)
+
+    def write(self, vals):
+        """
+        Write with skip context when updating records that (after the write) will have:
+          - no partner (partner_id is False)
+          - a destination_account_id set and it's not a receivable/payable type
+        We try to detect affected records and only use skip context when necessary.
+        """
+        # If nothing relevant is being changed, do a normal write
+        if 'destination_account_id' not in vals and 'partner_id' not in vals:
+            return super(AccountPayment, self).write(vals)
+
+        # Determine which records will require skipping the sync
+        to_skip = self.filtered(lambda r: True)  # start with all, then filter
+        # Evaluate post-write partner presence:
+        def will_have_no_partner(rec):
+            if 'partner_id' in vals:
+                return not bool(vals.get('partner_id'))  # if vals sets partner to False/0 -> no partner
+            return not bool(rec.partner_id)
+
+        def will_have_destination(rec):
+            if 'destination_account_id' in vals:
+                return bool(vals.get('destination_account_id'))
+            return bool(rec.destination_account_id)
+
+        to_skip = self.filtered(lambda r: will_have_no_partner(r) and will_have_destination(r))
+
+        if to_skip:
+            return super(AccountPayment, self.with_context(**SKIP_CTX)).write(vals)
+
+        return super(AccountPayment, self).write(vals)
+    
+    def action_force_post_any_account(self):
+        """Force-post payment to any destination account, bypassing receivable/payable restriction.
+
+        Creates and posts an account.move (with skip-context flags), then writes the move_id
+        and restores destination_account_id on the payment using sudo() and the same skip-context
+        so core synchronization does not overwrite the value.
+        """
+        # context flags used to minimize/skip core sync/validation
+        move_ctx = {
+            'skip_account_move_synchronization': True,
+            'force_skip_move_sync': True,
+            'check_move_validity': False,
+            'tracking_disable': True,
+            # some addons check these alternate keys
+            'skip_payment_reconciliation': True,
+            'skip_move_synchronization': True,
+        }
+
+        for payment in self:
+            if payment.state != 'draft':
+                raise UserError(_("Only a draft payment can be posted."))
+
+            if not payment.destination_account_id:
+                raise UserError(_("Please set a destination account before posting."))
+
+            journal = payment.journal_id
+            if not journal or not journal.default_account_id:
+                raise UserError(_("The journal '%s' must have a default debit/credit account set.") % (journal and journal.name or _('(no journal)')))
+
+            amount = payment.amount
+            if not amount or amount == 0:
+                raise UserError(_("Cannot post a payment with zero amount."))
+
+            cash_account = journal.default_account_id
+            dest_account = payment.destination_account_id
+
+            # Build move lines according to payment type
+            if payment.payment_type == 'outbound':
+                # Sending money -> Debit destination, Credit cash/bank
+                line_ids = [
+                    (0, 0, {
+                        'name': payment.name or _('Payment'),
+                        'account_id': dest_account.id,
+                        'debit': amount,
+                        'credit': 0.0,
+                    }),
+                    (0, 0, {
+                        'name': payment.name or _('Payment'),
+                        'account_id': cash_account.id,
+                        'debit': 0.0,
+                        'credit': amount,
+                    }),
+                ]
+            elif payment.payment_type == 'inbound':
+                # Receiving money -> Debit cash/bank, Credit destination
+                line_ids = [
+                    (0, 0, {
+                        'name': payment.name or _('Payment'),
+                        'account_id': cash_account.id,
+                        'debit': amount,
+                        'credit': 0.0,
+                    }),
+                    (0, 0, {
+                        'name': payment.name or _('Payment'),
+                        'account_id': dest_account.id,
+                        'debit': 0.0,
+                        'credit': amount,
+                    }),
+                ]
+            else:
+                raise UserError(_("Unsupported payment type for this operation."))
+
+            move_vals = {
+                'ref': payment.ref or payment.name or _('Payment'),
+                'journal_id': journal.id,
+                'date': payment.date,
+                'line_ids': line_ids,
+            }
+
+            # create and post the move using skip-context
+            move = self.env['account.move'].with_context(**move_ctx).create(move_vals)
+            try:
+                move.with_context(**move_ctx).action_post()
+            except Exception:
+                # fallback if action_post not available or raises
+                move.with_context(**move_ctx)._post(soft=False)
+
+            # Determine a safe fallback partner_type based on payment_type
+            partner_type = 'customer' if payment.payment_type == 'inbound' else 'supplier'
+
+            payment.sudo().with_context(**move_ctx).write({
+                'move_id': move.id,
+                'state': 'posted',
+                'destination_account_id': dest_account.id,
+                'partner_type': partner_type,
+            })
+
+        return True
     
 class AccountPaymentMoveLine(models.Model):
     _inherit = "account.move.line"
