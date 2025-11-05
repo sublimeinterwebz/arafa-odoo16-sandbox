@@ -31,8 +31,13 @@
             <xpath expr="//field[@name='is_internal_transfer']" position="attributes">
                 <attribute name="invisible">1</attribute>
             </xpath>
+
+            <xpath expr="//field[@name='partner_id']" position="attributes">
+                <attribute name="attrs">{'invisible': [('payment_type', '=', 'internal')]}</attribute>
+            </xpath>
  
             <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="outstanding_account_id" invisible="1"/>
                 <field name="destination_account_id" invisible="1"/>
                 <field name="available_journal_ids" invisible="1"/>
                 <field name="return_id" invisible="1"/>
@@ -43,13 +48,11 @@
                 <field name="returned_amount" invisible="1"/>
                 <field name="is_reconciled" invisible="1"/>
             </xpath>
-
             <!--
             <xpath expr="//field[@name='destination_account_id']" position="attributes">
                 <attribute name="attrs">{'readonly': [('state', '!=', 'draft')]}</attribute>
             </xpath>
             -->
-
             <xpath expr="//field[@name='partner_id']" position="attributes">
                 <attribute name="attrs">{'readonly': ['|', ('return_id', '!=', False), ('state', '!=', 'draft')]}</attribute>
             </xpath>
@@ -356,5 +359,139 @@
         sequence="25"
         groups="account.group_account_manager"/>
 
+    <record id="paperformat_a4_report" model="report.paperformat">
+        <field name="name">A4 Report</field>
+        <field name="default" eval="True"/>
+        <field name="format">A4</field>
+        <field name="page_height">0</field>
+        <field name="page_width">0</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">0</field>
+        <field name="margin_bottom">0</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">24</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <template id="report_payment_receipt_document2">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="o" t-value="o.with_context(lang=o.env.user.lang)"/>
+                <t t-call="web.external_layout">
+                    <main>
+                        <div class="page" style="font-size:14px;">
+                            <img t-if="env.company.logo" 
+                                t-att-src="image_data_uri(env.company.logo)"
+                                style="height: 100px; width: 105px; margin-top:5px;"/>
+                            <div style="margin-bottom: 8px; font-size:14px; font-weight: bold;">
+                                &#160;&#160;&#160;&#160;&#160;&#160;&#160;<t t-esc="o.company_id.name"/>
+                            </div>
+
+                            <h4 class="text-center">
+                                <strong>Payment Receipt: <span t-field="o.name"/></strong>
+                            </h4>
+                            <div  style="text-align:center;">
+                                <barcode 
+                                    t-field="o.name"  
+                                    t-options="{'widget': 'barcode', 'width': 300, 'height': 25}"
+                                    t-att-style="'width: 100%; height: auto;'"
+                                />
+                            </div>
+
+                            <div class="row" style="font-size:18px; margin-top:20px;">
+                                <!-- Posted at -->
+                                <div class="col-6">
+                                    <strong>Posted at:</strong>
+                                    <t t-if="o.posted_at">
+                                        <span t-field="o.posted_at"/>
+                                    </t>
+                                    <t t-else="">
+                                        <span>-</span>
+                                    </t>
+                                </div>
+
+                                <!-- Document Type  &#160;&#160;&#160;&#160;&#160;&#160; -->
+                                <div class="col-6">
+                                    &#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<strong>Document Type:</strong>
+                                    <t t-if="o.payment_type == 'outbound'">Outbound</t>
+                                    <t t-elif="o.payment_type == 'inbound'">Inbound</t>
+                                    <t t-else="">Transfer</t>
+                                    <span> / </span>
+                                    <t t-if="o.journal_id.payment_method == 'cash'">Cash</t>
+                                    <t t-elif="o.journal_id.payment_method == 'card'">Card</t>
+                                    <t t-else="">Bank Transfer</t>
+                                </div>
+                            </div>
+
+                            <div class="row" style="font-size:18px; margin-top:20px;">
+                                <!-- Posted at -->
+                                <div class="col-6">
+                                    <t t-if="o.payment_type == 'outbound'">
+                                        <strong>Paid to:</strong>
+                                        <span t-field="o.partner_id"/>
+                                    </t>
+                                    <t t-elif="o.payment_type == 'inbound'">
+                                        <strong>Received from:</strong>
+                                        <span t-field="o.partner_id"/>
+                                    </t>
+                                    <t t-elif="o.payment_type == 'internal'">
+                                        <strong>Paid to:</strong>
+                                        <span t-field="o.journal_id.name"/>
+                                    </t>
+                                    <t t-if="o.partner_id.mobile and o.payment_type != 'internal'">
+                                        <span> / </span>
+                                        <span t-field="o.partner_id.mobile"/>
+                                    </t>
+                                </div>
+                                <!-- Document Type  &#160;&#160;&#160;&#160;&#160;&#160; -->
+                                <div class="col-6">
+                                    &#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;<strong>Amount: </strong><span t-field="o.amount" t-options="{'widget': 'monetary'}"/>
+                                </div>
+                            </div>
+
+                            <div class="row" style="font-size:18px; margin-top:20px;">
+                                <!-- Document Type  &#160;&#160;&#160;&#160;&#160;&#160; -->
+                                <div class="col-6">
+                                    <strong>Text: </strong>
+                                    <span>Only </span>
+                                    <span t-esc="o.currency_id.amount_to_text(o.amount)"/>
+                                </div>
+                            </div>
+
+                            <div class="row" style="font-size:18px; margin-top:20px;">
+                                <!-- Document Type  &#160;&#160;&#160;&#160;&#160;&#160; -->
+                                <div class="col-6">
+                                    <strong>Memo: </strong>
+                                    <span t-esc="o.ref"/>
+                                </div>
+                            </div>
+                        
+                        </div>
+                    </main>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    
+
+    <template id="report_payment_receipt2">
+        <t t-foreach="docs" t-as="o">
+            <t t-set="lang" t-value="o.partner_id.lang or o.company_id.partner_id.lang"/>
+            <t t-call="acc_enhance.report_payment_receipt_document2" t-lang="lang"/>
+        </t>
+    </template>
+
+    <report
+        id="action_report_payment_receipt2"
+        model="account.payment"
+        string="Payment Receipt 2"
+        report_type="qweb-pdf"
+        name="acc_enhance.report_payment_receipt2"
+        file="acc_enhance.report_payment_receipt2"
+        paperformat="acc_enhance.paperformat_a4_report"
+    />
 
 </odoo>

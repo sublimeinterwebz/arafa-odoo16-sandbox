@@ -4,6 +4,7 @@ import json
 import base64
 import logging
 from odoo.exceptions import UserError
+from datetime import datetime
 
 _logger = logging.getLogger(__name__)
 
@@ -20,8 +21,8 @@ class AccountPayment(models.Model):
     _inherit = "account.payment"
 
     payment_type = fields.Selection(
-        selection_add=[('internal_trans', 'Internal Transfer')],
-        ondelete={'internal_trans': 'set default'}
+        selection_add=[('internal', 'Internal Transfer')],
+        ondelete={'internal': 'set default'}
     )
 
     @api.onchange('payment_type')
@@ -58,10 +59,15 @@ class AccountPayment(models.Model):
         check_company=True
     )
 
+    posted_at = fields.Datetime(
+        string='Posted At',
+        default=lambda self: fields.Datetime.now(),
+    )
+
     @api.depends('partner_id', 'journal_id', 'destination_journal_id', 'payment_type')
     def _compute_is_internal_transfer(self):
         for payment in self:
-            if payment.payment_type == 'internal_trans':
+            if payment.payment_type == 'internal':
                 payment.is_internal_transfer = True
             else:
                 payment.is_internal_transfer = (
@@ -75,7 +81,7 @@ class AccountPayment(models.Model):
     def _onchange_payment_type_internal(self):
         """Ensure instant UI update on form view"""
         for record in self:
-            record.is_internal_transfer = (record.payment_type == 'internal_trans')
+            record.is_internal_transfer = (record.payment_type == 'internal')
 
     unreconciled_amount = fields.Monetary(
         string='Unreconciled Amount',
@@ -278,7 +284,16 @@ class AccountPayment(models.Model):
         res = super().action_post()
 
         for payment in self:
+            payment.posted_at = fields.Datetime.now()
             # ✅ If this payment is a return (linked to another payment)
+
+            # 🟢 Handle internal transfers
+            if payment.payment_type == 'internal':
+                payment.write({
+                    'partner_id': False,
+                    'destination_account_id': False,
+                })
+
             if payment.return_id:
                 original_payment = payment.return_id
 
@@ -453,6 +468,109 @@ class AccountPayment(models.Model):
             })
 
         return True
+    
+    @api.depends('journal_id', 'payment_type', 'payment_method_line_id')
+    def _compute_outstanding_account_id(self):
+        for pay in self:
+            if pay.payment_type == 'inbound':
+                pay.outstanding_account_id = (
+                    pay.payment_method_line_id.payment_account_id
+                    or pay.journal_id.company_id.account_journal_payment_debit_account_id
+                    or pay.journal_id.default_account_id
+                )
+            elif pay.payment_type in ('outbound', 'internal'):
+                pay.outstanding_account_id = (
+                    pay.payment_method_line_id.payment_account_id
+                    or pay.journal_id.company_id.account_journal_payment_credit_account_id
+                    or pay.journal_id.default_account_id
+                )
+            else:
+                pay.outstanding_account_id = False
+
+    def _prepare_move_line_default_vals(self, write_off_line_vals=None):
+        """Prepare default account.move.line values for the current payment."""
+        self.ensure_one()
+        write_off_line_vals = write_off_line_vals or {}
+
+        if not self.outstanding_account_id:
+            raise UserError(_(
+                "You can't create a new payment without an outstanding payments/receipts account set "
+                "either on the company or the %s payment method in the %s journal.",
+                self.payment_method_line_id.name, self.journal_id.display_name))
+
+        # Compute write-off totals.
+        write_off_line_vals_list = write_off_line_vals or []
+        write_off_amount_currency = sum(x['amount_currency'] for x in write_off_line_vals_list)
+        write_off_balance = sum(x['balance'] for x in write_off_line_vals_list)
+
+        # ----------------------------------------------------
+        # Handle liquidity amount direction per payment type
+        # ----------------------------------------------------
+        if self.payment_type == 'inbound':
+            liquidity_amount_currency = self.amount
+        elif self.payment_type == 'outbound':
+            liquidity_amount_currency = -self.amount
+        elif self.payment_type == 'internal':
+            # Treat internal like an internal transfer — same as outbound,
+            # since you’re sending funds from one journal to another.
+            liquidity_amount_currency = -self.amount
+        else:
+            liquidity_amount_currency = 0.0
+
+        liquidity_balance = self.currency_id._convert(
+            liquidity_amount_currency,
+            self.company_id.currency_id,
+            self.company_id,
+            self.date,
+        )
+
+        counterpart_amount_currency = -liquidity_amount_currency - write_off_amount_currency
+        counterpart_balance = -liquidity_balance - write_off_balance
+        currency_id = self.currency_id.id
+
+        # Default line names
+        liquidity_line_name = ''.join(x[1] for x in self._get_liquidity_aml_display_name_list())
+        counterpart_line_name = ''.join(x[1] for x in self._get_counterpart_aml_display_name_list())
+
+        # ----------------------------------------------------
+        # Determine fallback accounts for internal transfers
+        # ----------------------------------------------------
+        liquidity_account = self.outstanding_account_id.id
+        counterpart_account = self.destination_account_id.id
+
+        if self.payment_type == 'internal':
+            # Ensure both are set to valid accounts even if partner_id is False
+            liquidity_account = liquidity_account or self.journal_id.default_account_id.id
+            counterpart_account = counterpart_account or self.destination_journal_id.default_account_id.id
+
+        # ----------------------------------------------------
+        # Build the journal lines
+        # ----------------------------------------------------
+        line_vals_list = [
+            {
+                'name': liquidity_line_name,
+                'date_maturity': self.date,
+                'amount_currency': liquidity_amount_currency,
+                'currency_id': currency_id,
+                'debit': liquidity_balance if liquidity_balance > 0.0 else 0.0,
+                'credit': -liquidity_balance if liquidity_balance < 0.0 else 0.0,
+                'partner_id': self.partner_id.id,
+                'account_id': liquidity_account,
+            },
+            {
+                'name': counterpart_line_name,
+                'date_maturity': self.date,
+                'amount_currency': counterpart_amount_currency,
+                'currency_id': currency_id,
+                'debit': counterpart_balance if counterpart_balance > 0.0 else 0.0,
+                'credit': -counterpart_balance if counterpart_balance < 0.0 else 0.0,
+                'partner_id': self.partner_id.id,
+                'account_id': counterpart_account,
+            },
+        ]
+
+        return line_vals_list + write_off_line_vals_list
+
     
 class AccountPaymentMoveLine(models.Model):
     _inherit = "account.move.line"

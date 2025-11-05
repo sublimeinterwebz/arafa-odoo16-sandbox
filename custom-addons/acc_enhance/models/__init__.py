@@ -21,3 +21,5 @@ from . import warehouse_config
 from . import allowed_journals
 from . import account_payment
 from . import grouped_po_line
+from . import account_journal
+from . import res_partner
