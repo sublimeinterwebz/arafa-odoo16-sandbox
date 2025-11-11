@@ -24,6 +24,24 @@ class AccountPayment(models.Model):
         selection_add=[('internal', 'Internal Transfer')],
         ondelete={'internal': 'set default'}
     )
+    
+    partner_id_2 = fields.Many2one(
+        comodel_name='res.partner',
+        string="Customer/Vendor Duplicate",
+        store=True,
+        compute='_compute_partner_id_duplicate',
+        inverse='_inverse_partner_id_duplicate',
+        tracking=True,
+    )
+
+    @api.depends('partner_id')
+    def _compute_partner_id_duplicate(self):
+        for rec in self:
+            rec.partner_id_2 = rec.partner_id
+
+    def _inverse_partner_id_duplicate(self):
+        for rec in self:
+            rec.partner_id = rec.partner_id_2
 
     @api.onchange('payment_type')
     def _onchange_payment_type(self):
@@ -570,6 +588,16 @@ class AccountPayment(models.Model):
         ]
 
         return line_vals_list + write_off_line_vals_list
+    
+    def open_whatsapp(self):
+        for record in self:
+            if record.partner_id.mobile:
+                url = f"https://wa.me/+2{record.partner_id.mobile}?text=Hello%20{record.partner_id.name},%20"
+                return {
+                    'type': 'ir.actions.act_url',
+                    'url': url,
+                    'target': 'new',
+                }
 
     
 class AccountPaymentMoveLine(models.Model):
@@ -600,3 +628,5 @@ class AccountPaymentMoveLine(models.Model):
                 )
                 line.amount_residual_currency += returned_amount
                 
+    
+            

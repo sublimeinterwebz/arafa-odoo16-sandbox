@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
+<!--#########################original form adjustments#######################################################-->
+
     <record id="view_account_payment_form_inherit_groups" model="ir.ui.view">
         <field name="name">account.payment.form.inherit.groups</field>
         <field name="model">account.payment</field>
@@ -33,10 +35,31 @@
             </xpath>
 
             <xpath expr="//field[@name='partner_id']" position="attributes">
-                <attribute name="attrs">{'invisible': [('payment_type', '=', 'internal')]}</attribute>
+                <attribute name="invisible">1</attribute>
             </xpath>
- 
-            <xpath expr="//field[@name='partner_id']" position="after">
+
+            <!---->
+            <xpath expr="//field[@name='payment_type']" position="after">
+                
+                <label for="partner_id_2" string="Customer"
+                    attrs="{'invisible': ['|',('partner_type','!=','customer'), ('payment_type','=','internal')]}"/>
+                <label for="partner_id_2" string="Vendor"
+                    attrs="{'invisible': ['|',('partner_type','!=','supplier'), ('payment_type','=','internal')]}"/>
+                <div class="o_row" attrs="{'invisible': [('payment_type','=','internal')]}">
+                    <field name="partner_id_2"
+                        class="o_input_inline"
+                        style="width: 150px;"  
+                        attrs="{'readonly':[('state','!=','draft')],
+                                'invisible':[('payment_type','=','internal')]}"/>
+                    <button name="open_whatsapp"
+                            type="object"
+                            icon="fa-whatsapp"
+                            class="oe_stat_button btn-primary"
+                            attrs="{'invisible': ['|', ('partner_id','=',False), ('payment_type','=','internal')]}"/>
+                </div>
+            </xpath>
+
+            <xpath expr="//field[@name='ref']" position="after">
                 <field name="outstanding_account_id" invisible="1"/>
                 <field name="destination_account_id" invisible="1"/>
                 <field name="available_journal_ids" invisible="1"/>
@@ -44,7 +67,7 @@
             </xpath>
 
             <xpath expr="//field[@name='date']" position="before">
-                <field name="unreconciled_amount_2" attrs="{'invisible': ['|', ('payment_type', '!=', 'inbound'), ('partner_type', '!=', 'customer')]}"/>
+                <field name="unreconciled_amount_2" attrs="{'invisible': ['|', '|', ('payment_type', '!=', 'inbound'), ('partner_type', '!=', 'customer'), ('state', '!=', 'posted')]}"/>
                 <field name="returned_amount" invisible="1"/>
                 <field name="is_reconciled" invisible="1"/>
             </xpath>
@@ -85,6 +108,8 @@
             </xpath>
         </field>
     </record>
+
+<!--#################################################################################################################-->
 
     <record id="view_account_payment_form_2" model="ir.ui.view">
         <field name="name">account.payment2.form</field>

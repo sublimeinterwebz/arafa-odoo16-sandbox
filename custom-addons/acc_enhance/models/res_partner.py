@@ -1,18 +1,21 @@
-from odoo import models, api
+from odoo import models, api, fields
+from odoo.exceptions import ValidationError
+import re
+
+PHONE_RE = re.compile(r'^[+\d][\d\s\-()]{4,}$')
 
 class ResPartner(models.Model):
     _inherit = 'res.partner'
 
-    @api.model
     def name_get(self):
         """Display partner name along with mobile number in dropdowns."""
         result = []
         for partner in self:
             name = partner.name or ''
             if partner.mobile:
-                name = f"{name} ({partner.mobile})"
+                name = f"{name} - {partner.mobile}"
             elif partner.phone:
-                name = f"{name} ({partner.phone})"
+                name = f"{name} - {partner.phone}"
             result.append((partner.id, name))
         return result
 
@@ -28,3 +31,64 @@ class ResPartner(models.Model):
                       ('phone', operator, name)]
         partners = self.search(domain + args, limit=limit)
         return partners.name_get()
+
+    @api.model_create_multi
+    def name_create(self, name):
+        """Create a new partner with the typed number as mobile if it looks like one."""
+        vals = {'name': name}
+
+        # if the entered text looks like a number, store it in 'mobile'
+        if name.isdigit() or name.replace('+', '').isdigit():
+            vals = {'name': '', 'mobile': name}
+
+        partner = self.create(vals)
+        return partner.name_get()[0]
+    
+    @api.model
+    def default_get(self, fields_list):
+        res = super().default_get(fields_list)
+
+        # Check if the context contains a default_name (typed in Many2one)
+        typed = self._context.get('default_name', '').strip()
+
+        if typed and PHONE_RE.match(typed):
+            # If it looks like a phone number, put it in mobile
+            res['mobile'] = typed
+            # leave name empty so cursor focuses there
+            if 'name' in fields_list:
+                res['name'] = ''
+
+        return res
+
+    mobile = fields.Char('Mobile')
+
+    _sql_constraints = [
+        ('mobile_unique', 'unique(mobile)', 'The mobile number must be unique!'),
+    ]
+
+    @api.constrains('mobile')
+    def _check_mobile_constraints(self):
+        pattern = re.compile(r'^(010|011|012|015)\d{8}$')
+        for partner in self:
+            if partner.mobile:
+                # Check format
+                if not pattern.match(partner.mobile):
+                    raise ValidationError(
+                        "Mobile number must be 11 digits and start with 010, 011, 012, or 015."
+                    )
+                # Check uniqueness
+                existing = self.search([('mobile', '=', partner.mobile), ('id', '!=', partner.id)])
+                if existing:
+                    raise ValidationError(
+                        f"The mobile number {partner.mobile} is already used by another partner."
+                    )
+                
+    def open_whatsapp(self):
+        for record in self:
+            if record.mobile:
+                url = f"https://wa.me/{record.mobile}"
+                return {
+                    'type': 'ir.actions.act_url',
+                    'url': url,
+                    'target': 'new',
+                }

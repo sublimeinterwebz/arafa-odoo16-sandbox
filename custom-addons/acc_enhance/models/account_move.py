@@ -715,3 +715,12 @@ class AccountMove(models.Model):
         }
         return action
 
+    def open_whatsapp(self):
+        for record in self:
+            if record.partner_id.mobile:
+                url = f"https://wa.me/+2{record.partner_id.mobile}?text=Hello%20{record.partner_id.name},%20"
+                return {
+                    'type': 'ir.actions.act_url',
+                    'url': url,
+                    'target': 'new',
+                }
