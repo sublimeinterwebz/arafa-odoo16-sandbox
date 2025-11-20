@@ -134,6 +134,35 @@ class StockPicking(models.Model):
             self.action_update_invoice_delivery_date()
         return res
 
+
+    picking_type_id = fields.Many2one(
+        'stock.picking.type',
+        string="Operation Type",
+        # keep the field definition as is; domain will be applied dynamically
+        domain=lambda self: self._domain_picking_type_id(),
+    )
+
+    @api.model
+    def _domain_picking_type_id(self):
+        """
+        Return dynamic domain based on user's allowed warehouses.
+        Behaves like your dynamic action logic:
+        - full access group → show all
+        - no warehouses assigned → show nothing
+        - otherwise → only allowed warehouses
+        """
+        allow_all_xmlid = "acc_enhance.group_allow_all_warehouses"
+        allowed_warehouses = self.env.user.allowed_warehouse_ids.ids
+
+        if allow_all_xmlid and self.env.user.has_group(allow_all_xmlid):
+            return []  # full access
+
+        if not allowed_warehouses:
+            return [('id', '=', 0)]  # show nothing
+
+        return [('warehouse_id', 'in', allowed_warehouses)]
+
+
 class StockReturnPicking(models.TransientModel):
     _inherit = 'stock.return.picking'
 

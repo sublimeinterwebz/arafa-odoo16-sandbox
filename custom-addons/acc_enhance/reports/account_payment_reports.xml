@@ -150,11 +150,143 @@
     <report
         id="action_report_payment_receipt2"
         model="account.payment"
-        string="Payment Receipt 2"
+        string="Payment Receipt Custom"
         report_type="qweb-pdf"
         name="acc_enhance.report_payment_receipt2"
         file="acc_enhance.report_payment_receipt2"
         paperformat="acc_enhance.paperformat_a5_report"
+    />
+
+<!--#############################################Receipt Payment#########################################################-->
+
+    <template id="report_payment_receipt_receipt_style">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <div style="text-align:center; font-size:12px; width:100%;">
+
+                    <!-- Logo -->
+                    <div style="margin-bottom: 5px;">
+                        <t t-if="doc.company_id.logo">
+                            <img t-att-src="'data:image/png;base64,%s' % doc.company_id.logo.decode('utf-8')"
+                                style="height: 120px;"/>
+                        </t>
+                    </div>
+
+                    <!-- Company Name -->
+                    <div style="margin-bottom: 8px; font-size:14px; font-weight:bold;">
+                        <t t-esc="doc.company_id.name"/>
+                    </div>
+
+                    <!-- Receipt Header -->
+                    <div style="margin-bottom:5px; font-size:12px;">
+                        <strong>Payment Receipt: <t t-esc="doc.name"/></strong>
+                    </div>
+
+                    <!-- Barcode -->
+                    <div style="margin-bottom:5px;">
+                        <barcode 
+                            t-field="doc.name" 
+                            t-options="{'widget': 'barcode', 'width': 300, 'height': 25}"
+                            t-att-style="'width: 100%; height: auto;'"/>
+                    </div>
+                    
+                    <div style="text-align:center; font-size:12px;">
+                        <span>Posting Date: <t t-esc="doc.create_date.strftime('%d-%m-%Y %I:%M %p')"/></span><br/>
+                    </div>
+
+                    <div class="receipt-body" style="font-size:14px; margin-top:15px; width:100%;">
+                        <table style="width: 100%; border-collapse: collapse; font-size:11px;">
+
+                            <!-- Processed By -->
+                            <tr style="border-bottom: 1px solid #000;">
+                                <td style="width: 40%; padding:2px;">Processed by:</td>
+                                <td style="width: 60%; font-weight:bold; padding:2px;"><t t-esc="doc.create_uid.name"/></td>
+                            </tr>
+
+                            <!-- Document Type -->
+                            <tr style="border-bottom: 1px solid #000;">
+                                <td style="font-weight:bold; padding:2px;">Document Type:</td>
+                                <td style="padding:2px;">
+                                    <t t-if="doc.payment_type == 'outbound'">Outbound</t>
+                                    <t t-elif="doc.payment_type == 'inbound'">Inbound</t>
+                                    <t t-else="">Transfer</t>
+                                </td>
+                            </tr>
+
+                            <tr style="border-bottom: 1px solid #000;">
+                                <td style="font-weight:bold; padding:2px;">Payment Method:</td>
+                                <td style="padding:2px;">
+                                    <t t-if="doc.journal_id.payment_method == 'cash'">Cash</t>
+                                    <t t-elif="doc.journal_id.payment_method == 'card'">Card</t>
+                                    <t t-else="">Bank Transfer</t>
+                                </td>
+                            </tr>
+
+                            <!-- Partner -->
+                            <tr style="border-bottom: 1px solid #000;">
+                                <td style="font-weight:bold; padding:2px;">
+                                    <t t-if="doc.payment_type in ['outbound','internal']">Paid to:</t>
+                                    <t t-elif="doc.payment_type == 'inbound'">Received from:</t>
+                                </td>
+                                <td style="padding:2px;">
+                                    <t t-if="doc.payment_type in ['outbound','internal']">
+                                        <t t-esc="doc.partner_id.name or doc.journal_id.name"/>
+                                    </t>
+                                    <t t-elif="doc.payment_type == 'inbound'">
+                                        <t t-esc="doc.partner_id.name"/>
+                                    </t>
+                                </td>
+                            </tr>
+
+                            <!-- Contact -->
+                            <t t-if="doc.partner_id.mobile and doc.payment_type != 'internal'">
+                                <tr style="border-bottom: 1px solid #000;">
+                                    <td style="font-weight:bold; padding:2px;">Contact:</td>
+                                    <td style="padding:2px;"><t t-esc="doc.partner_id.mobile"/></td>
+                                </tr>
+                            </t>
+
+                            <!-- Amount -->
+                            <tr style="border-bottom: 1px solid #000;">
+                                <td style="font-weight:bold; padding:2px;">Amount:</td>
+                                <td style="padding:2px;"><span t-field="doc.amount" t-options="{'widget':'monetary'}"/></td>
+                            </tr>
+
+                        </table>
+                    </div>
+
+                    <!-- Amount in Words -->
+                    <div style="width: 100%; text-align: center; margin-top:10px; margin-bottom:10px; font-size:13px; border-bottom: 1px solid #000; padding-bottom:5px;">
+                        <div style="font-weight:bold; margin-bottom:3px;">Amount in Words</div>
+                        <div>Only <t t-esc="doc.currency_id.amount_to_text(doc.amount)"/></div>
+                    </div>
+
+                    <!-- Memo -->
+                    <div style="width: 100%; text-align: center; margin-top:10px; margin-bottom:10px; font-size:13px; border-bottom: 1px solid #000; padding-bottom:5px;">
+                        <div style="font-weight:bold; margin-bottom:3px;">Memo</div>
+                        <div><t t-esc="doc.ref or '-'"/></div>
+                    </div>
+
+                    <hr style="margin:5px 0;"/>
+
+                    <!-- Printing timestamp -->
+                    <div style="font-size:10px; text-align:center;">
+                        Printing Date: <t t-esc="datetime.datetime.now().strftime('%d-%m-%Y %I:%M %p')"/>
+                    </div>
+
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <report
+        id="action_report_payment_receipt_receipt_style"
+        model="account.payment"
+        string="Payment Receipt (Receipt Style)"
+        report_type="qweb-pdf"
+        name="acc_enhance.report_payment_receipt_receipt_style"
+        file="acc_enhance.report_payment_receipt_receipt_style"
+        paperformat="acc_enhance.receipt_paper_format"
     />
 
 </odoo>

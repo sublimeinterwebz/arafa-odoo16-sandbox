@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Dynamic server action for warehouse-filtered overview -->
+    <record id="action_picking_type_dynamic" model="ir.actions.server">
+        <field name="name">Inventory Overview (Dynamic Warehouse Filter)</field>
+        <field name="model_id" ref="stock.model_stock_picking_type"/>
+        <field name="state">code</field>
+        <field name="code">action = env['stock.picking.type'].action_user_warehouses()</field>
+    </record>
+
+    <record id="stock.stock_picking_type_menu" model="ir.ui.menu">
+        <field name="action" ref="acc_enhance.action_picking_type_dynamic"/>
+    </record>
+
+    <record id="action_picking_tree_allowed_warehouses" model="ir.actions.server">
+        <field name="name">Transfers (Dynamic)</field>
+        <field name="model_id" ref="stock.model_stock_picking_type"/>
+        <field name="state">code</field>
+        <field name="code">
+            action = env['stock.picking.type'].action_picking_tree_allowed_warehouses()
+        </field>
+    </record>
+
+    <record id="stock.all_picking" model="ir.ui.menu">
+        <field name="action" ref="acc_enhance.action_picking_tree_allowed_warehouses"/>
+    </record>
+
+
+</odoo>
