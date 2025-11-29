@@ -1,4 +1,4 @@
-from odoo import models, api
+from odoo import api, models, fields
 
 class StockQuant(models.Model):
     _inherit = 'stock.quant'
@@ -44,3 +44,42 @@ class StockQuant(models.Model):
             'domain': domain,
             'context': {'search_default_internal_loc': 1},
         }
+
+    location_id = fields.Many2one(
+        'stock.location',
+        'Location',
+        domain=lambda self: self._domain_location_id(),
+        auto_join=True, ondelete='restrict',
+        required=True, index=True, check_company=True
+    )
+
+    def _domain_location_id(self):
+        base_domain = []
+        if self._is_inventory_mode():
+            base_domain = [('usage', 'in', ['internal', 'transit'])]
+
+        user = self.env.user
+        allow_all_xmlid = "acc_enhance.group_allow_all_warehouses"
+
+        # Full access → return base domain only
+        if user.has_group(allow_all_xmlid):
+            return base_domain
+
+        allowed_wh = user.allowed_warehouse_ids
+        all_wh = self.env['stock.warehouse'].search([])
+
+        # Disallowed warehouses = all - allowed
+        disallowed_wh = all_wh - allowed_wh
+        disallowed_root_locations = disallowed_wh.mapped('view_location_id')
+
+        if not disallowed_root_locations:
+            return base_domain
+
+        # Exclude the entire tree of disallowed warehouses
+        # Domain equivalent to:
+        # id NOT child_of disallowed_roots
+        restriction = [
+            '!', ('id', 'child_of', disallowed_root_locations.ids)
+        ]
+
+        return base_domain + restriction

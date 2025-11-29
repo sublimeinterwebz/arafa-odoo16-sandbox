@@ -1,5 +1,7 @@
 from odoo import models, fields, api,_
 from odoo.tools import float_compare
+from odoo.exceptions import UserError
+from odoo.tools.safe_eval import safe_eval
 
 
 class StockPicking(models.Model):
@@ -127,13 +129,30 @@ class StockPicking(models.Model):
                 })
 
     def button_validate(self):
+        # Check for internal transfer and user warehouse restrictions
+        if self.picking_type_id.code == 'internal':  # internal transfer
+            user_allowed_warehouses = self.env.user.allowed_warehouse_ids.ids
+
+            # Try to get warehouse from destination location
+            dest_warehouse = self.env['stock.warehouse'].search(
+                [('lot_stock_id', '=', self.location_dest_id.id)], limit=1
+            )
+
+            # Only block if location belongs to a warehouse and user is not allowed
+            if dest_warehouse and dest_warehouse.id not in user_allowed_warehouses:
+                raise UserError(
+                    "Unauthorized to validate this transfer: destination warehouse not allowed for your user."
+                )
+
+        # Preserve existing logic
         res = super().button_validate()
+
         if self.from_rbill:
             self._adjust_rbill_journal_entries()
         if self.invoice_id:
             self.action_update_invoice_delivery_date()
-        return res
 
+        return res
 
     picking_type_id = fields.Many2one(
         'stock.picking.type',
@@ -161,6 +180,67 @@ class StockPicking(models.Model):
             return [('id', '=', 0)]  # show nothing
 
         return [('warehouse_id', 'in', allowed_warehouses)]
+
+    location_id = fields.Many2one(
+        'stock.location',
+        "Source Location",
+        domain=lambda self: self._domain_restricted_location_id(),
+        compute="_compute_location_id", store=True, precompute=True, readonly=False,
+        required=True, check_company=True,
+        states={'done': [('readonly', True)]},
+    )
+
+    def _domain_restricted_location_id(self):
+        """Restrict location_id to only allowed warehouse locations."""
+        user = self.env.user
+
+        allow_all_xmlid = "acc_enhance.group_allow_all_warehouses"
+
+        # If user can access all warehouses → no restriction
+        if user.has_group(allow_all_xmlid):
+            return []
+
+        allowed_wh = user.allowed_warehouse_ids
+        all_wh = self.env['stock.warehouse'].search([])
+
+        # Warehouses the user is NOT allowed to access
+        disallowed_wh = all_wh - allowed_wh
+
+        # Get root locations of those disallowed warehouses
+        disallowed_root_locations = disallowed_wh.mapped('view_location_id')
+
+        if not disallowed_root_locations:
+            return []
+
+        # Exclude the entire location tree of disallowed warehouses
+        return [
+            '!', ('id', 'child_of', disallowed_root_locations.ids)
+        ]
+    
+    
+    def get_stock_picking_action_picking_type(self):
+        action = self._get_action('stock.stock_picking_action_picking_type')
+
+        # Fetch allowed warehouses from your custom logic
+        allowed_warehouse_ids = self.env.user.allowed_warehouse_ids.ids  
+
+        if allowed_warehouse_ids:
+            # Inject dynamic domain restriction
+            domain = [('picking_type_id.warehouse_id', 'in', allowed_warehouse_ids)]
+        else:
+            # If no warehouses assigned, restrict everything
+            domain = [('id', '=', 0)]
+
+        # Merge with existing action domain (if any)
+        existing_domain = action.get('domain', [])
+        if isinstance(existing_domain, str):
+            # Convert safe_eval string to list
+            existing_domain = safe_eval(existing_domain)
+
+        # Combine domains (AND logic)
+        action['domain'] = existing_domain + domain
+
+        return action
 
 
 class StockReturnPicking(models.TransientModel):

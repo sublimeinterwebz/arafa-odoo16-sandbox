@@ -243,4 +243,19 @@
         <field name="perm_unlink" eval="1"/>
     </record>
 
+    <record id="rule_stock_picking_warehouse_user" model="ir.rule">
+        <field name="name">Stock picking: allowed warehouses</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <!-- domain_force is evaluated with the `user` variable available -->
+        <field name="domain_force">
+            [
+                '|',
+                ('location_id.warehouse_id', 'in', user.allowed_warehouse_ids.ids),
+                ('location_dest_id.warehouse_id', 'in', user.allowed_warehouse_ids.ids)
+            ]
+        </field>
+        <!-- adjust groups as needed: apply to internal users or a specific group -->
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
 </odoo>

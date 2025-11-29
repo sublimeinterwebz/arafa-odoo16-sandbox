@@ -9,7 +9,34 @@ class ManufactureOrderLinesIn(models.Model):
     received_qty = fields.Float(string="Received Quantity")
     #received = fields.Boolean(string="Received?", default=False)
     picking_id = fields.Many2one('stock.picking', string="Stock Picking")
-    warehouse_id = fields.Many2one('stock.warehouse', string="Warehouse", required=True)
+    # Override ONLY the warehouse_id field to add domain
+    warehouse_id = fields.Many2one(
+        'stock.warehouse',
+        string="Warehouse",
+        required=True,
+        domain=lambda self: self._domain_warehouse_id(),
+    )
+
+    def _domain_warehouse_id(self):
+        """
+        Restrict warehouse selection based on allowed warehouses.
+        """
+        user = self.env.user
+        allow_all_xmlid = "acc_enhance.group_allow_all_warehouses"
+
+        # Full access → no restriction
+        if user.has_group(allow_all_xmlid):
+            return []
+
+        allowed_wh_ids = user.allowed_warehouse_ids.ids
+
+        # No warehouses assigned → empty domain
+        if not allowed_wh_ids:
+            return [('id', '=', 0)]
+
+        # Normal restriction
+        return [('id', 'in', allowed_wh_ids)]
+
     cost = fields.Float(string="Unit Cost")
     selling_price = fields.Float(
         string="Selling Price",

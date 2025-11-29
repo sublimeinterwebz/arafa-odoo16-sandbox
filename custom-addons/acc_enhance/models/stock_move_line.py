@@ -1,7 +1,16 @@
 from odoo import models, fields, api
+from odoo.exceptions import UserError
 
 class StockMoveLine(models.Model):
     _inherit = 'stock.move.line'
+
+    lot_name_input = fields.Char(
+        string="Lot/Serial Input",
+        related="lot_id.name",
+        readonly=False,
+        help="Enter a lot or serial number manually"
+    )
+
 
     running_qty = fields.Float(string="Balance", compute="_compute_running_qty", store=False)
 
@@ -31,4 +40,34 @@ class StockMoveLine(models.Model):
                 running_total += sign * move.qty_done
                 move.running_qty = running_total
 
+    @api.onchange('lot_name_input')
+    def _onchange_lot_name_input(self):
+        if not self.lot_name_input or not self.product_id or not self.location_id:
+            return
 
+        Lot = self.env['stock.lot']
+        lot = Lot.search([
+            ('name', '=', self.lot_name_input),
+            ('product_id', '=', self.product_id.id),
+            ('company_id', '=', self.company_id.id)
+        ], limit=1)
+
+        if lot:
+            # Filter quants for this product and location
+            quants = lot.quant_ids.filtered(
+                lambda q: q.product_id == self.product_id and q.location_id == self.location_id
+            )
+            total_qty = sum(quants.mapped('quantity'))
+
+            if total_qty <= 0:
+                self.lot_name_input = False
+                raise UserError("The lot exists but has no available quantity in this location.")
+            
+            # Assign lot_id and quantities
+            self.lot_id = lot.id
+            self.qty_done = total_qty
+            self.reserved_uom_qty = total_qty
+            
+        else:
+            self.lot_name_input = False
+            raise UserError("Invalid Lot/Serial Number!")
