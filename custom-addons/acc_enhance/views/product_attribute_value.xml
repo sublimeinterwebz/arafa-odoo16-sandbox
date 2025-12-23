@@ -21,4 +21,35 @@
             </xpath>
         </field>
     </record>
+
+    <record id="view_product_attribute_value_tree_custom_inherit" model="ir.ui.view">
+        <field name="name">product.attribute.value.tree.custom.inherit</field>
+        <field name="model">product.attribute.value</field>
+        <field name="inherit_id" ref="stock_enhance.view_product_attribute_value_tree_custom"/>
+        <field name="arch" type="xml">
+            <xpath expr="//tree" position="attributes">
+                <attribute name="editable">bottom</attribute>
+                <attribute name="multi_edit">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='name']" position="attributes">
+                <attribute name="readonly">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='attribute_id']" position="attributes">
+                <attribute name="readonly">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='attribute_id']" position="after">
+                <field name="generic_extra_price" 
+                    widget="monetary" 
+                    options="{'currency_field': 'currency_id', 'field_digits': True}" 
+                    optional="hide" 
+                    groups="account.group_account_manager"/>
+                
+                <field name="roll" 
+                    optional="hide" 
+                    groups="account.group_account_manager"/>
+            </xpath>
+        </field>
+    </record>
+
+
 </odoo>
