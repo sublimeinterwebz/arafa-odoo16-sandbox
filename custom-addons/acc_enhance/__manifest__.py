@@ -19,7 +19,7 @@
         'views/sales_menu_item.xml','views/account_journal.xml','reports/account_payment_reports.xml',
         'views/stock_picking_type.xml','views/stock_quant.xml'
     ],
-    'post_init_hook': 'disable_account_move_rule',
+    #'post_init_hook': 'disable_account_move_rule',
     'installable': True,
     'application': False,
     'assets': {

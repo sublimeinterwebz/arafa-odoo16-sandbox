@@ -13,18 +13,7 @@
                         <field name="discount_limit"/>
                     </group>
                     <group string="Custom User Groups">
-                        <field name="groups_id" widget="many2many_checkboxes"
-                            domain="[('id','in',[
-                                %(acc_enhance.group_hide_otherinfo)d,
-                                %(acc_enhance.group_allow_payments)d,
-                                %(acc_enhance.group_hide_buttons)d,
-                                %(acc_enhance.group_product_cost)d,
-                                %(acc_enhance.group_invoice_price_user)d,
-                                %(acc_enhance.group_lock_invoice_price)d,
-                                %(sales_employees.group_allow_salesteams)d,
-                                %(acc_enhance.group_allow_all_journals)d,
-                                %(acc_enhance.group_lock_invoicelines)d
-                            ])]"/>
+                        <field name="groups_id" widget="many2many_checkboxes"/>
                     </group>
                     <group string="Salesmen Invoice Privileges ">
                         <field name="allowed_pricelist_ids" widget="many2many_tags"/>
