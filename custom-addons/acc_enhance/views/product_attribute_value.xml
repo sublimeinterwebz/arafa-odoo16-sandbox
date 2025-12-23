@@ -46,7 +46,8 @@
                 
                 <field name="roll" 
                     optional="hide" 
-                    groups="account.group_account_manager"/>
+                    groups="account.group_account_manager"
+                    readonly="1"/>
             </xpath>
         </field>
     </record>
