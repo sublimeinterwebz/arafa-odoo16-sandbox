@@ -3,10 +3,16 @@ from odoo import models, fields, api
 class ProductTemplate(models.Model):
     _inherit = 'product.template'
 
-    bar_gen = fields.Boolean(
+    lot_bar_gen = fields.Boolean(
         string="Generated Barcode",
         default=False,
         help="Set true if lot barcode is mostly system generated for this product and isn't normally recieved encoded."
+    )
+
+    product_bar_gen  = fields.Boolean(
+        string="Local Barcode",
+        default=False,
+        help="Set true if product does not have a GTIN barcode,also set to true auto generate local barcode(s) for exisiting variants with null barcode."
     )
 
     company_id = fields.Many2one(
@@ -15,16 +21,50 @@ class ProductTemplate(models.Model):
         default=lambda self: self.env.company,  # Set default to the current company
     )
 
-    @api.model
-    def create(self, vals):
-        # Set the company_id to the current user's company if not provided
-        if 'company_id' not in vals:
-            vals['company_id'] = self.env.company.id
-        return super(ProductTemplate, self).create(vals)
+    @api.model_create_multi
+    def create(self, vals_list):
+        # Set company_id for each record in the list if missing
+        for vals in vals_list:
+            if 'company_id' not in vals:
+                vals['company_id'] = self.env.company.id
+        
+        templates = super(ProductTemplate, self).create(vals_list)
+        
+        # Trigger barcode generation if the flag is True on creation
+        for template in templates:
+            if template.product_bar_gen:
+                template._generate_local_barcodes()
+        return templates
 
     def write(self, vals):
-        # Ensure the company_id is set correctly when updating
-        if 'company_id' not in vals:
+        # Ensure company logic remains for updates
+        if 'company_id' not in vals and not self.company_id:
             vals['company_id'] = self.env.company.id
-        return super(ProductTemplate, self).write(vals)
+            
+        res = super(ProductTemplate, self).write(vals)
 
+        # Trigger barcodes if field is toggled to True
+        if vals.get('product_bar_gen'):
+            self._generate_local_barcodes()
+        return res
+
+    def _generate_local_barcodes(self):
+        """Helper to fill empty barcodes using the numeric sequence"""
+        for template in self:
+            # Filters for variants where barcode is False or empty string
+            variants = template.product_variant_ids.filtered(lambda v: not v.barcode)
+            for variant in variants:
+                variant.barcode = self.env['ir.sequence'].next_by_code('product.local.barcode')
+
+class ProductProduct(models.Model):
+    _inherit = 'product.product'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        # Handle new variants added to an existing template (e.g., adding a new color)
+        products = super(ProductProduct, self).create(vals_list)
+        for product in products:
+            if product.product_tmpl_id.product_bar_gen and not product.barcode:
+                product.barcode = self.env['ir.sequence'].next_by_code('product.local.barcode')
+        return products
+    

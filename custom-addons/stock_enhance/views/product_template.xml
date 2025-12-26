@@ -7,7 +7,11 @@
         <field name="arch" type="xml">
 
             <xpath expr="//group[@name='traceability']" position="inside">
-                <field name="bar_gen" attrs="{'invisible': [('tracking', '!=', 'lot')]}"/>
+                <field name="lot_bar_gen" attrs="{'invisible': [('tracking', '!=', 'lot')]}"/>
+            </xpath>
+
+            <xpath expr="//field[@name='detailed_type']" position="after">
+                <field name="product_bar_gen"/>
             </xpath>
             
         </field>

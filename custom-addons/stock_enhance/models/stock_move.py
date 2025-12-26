@@ -367,7 +367,7 @@ class StockMove(models.Model):
         # Choose the view based on conditions
         if self.picking_type_id.show_reserved:
             view = self.env.ref('stock.view_stock_move_operations')
-        elif self.product_id.product_tmpl_id.bar_gen and self.product_id.tracking == "lot":
+        elif self.product_id.product_tmpl_id.lot_bar_gen and self.product_id.tracking == "lot":
             # Reference your custom view here
             view = self.env.ref('stock_enhance.view_stock_move_nosuggest_operations_lot')
         else:
@@ -481,11 +481,12 @@ class StockMoveLine(models.Model):
         for move in self:
             if (
                 move.product_id
-                and move.product_id.product_tmpl_id.bar_gen
+                and move.product_id.product_tmpl_id.lot_bar_gen
                 and move.product_id.tracking == 'lot'
                 and move.qty_done > 0
             ):
                 # Generate sequence and assign to lot_name
                 lot_name = self._generate_lot_name_sequence()
                 move.lot_name = lot_name
+
 
