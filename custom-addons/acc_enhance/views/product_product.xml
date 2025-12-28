@@ -53,11 +53,17 @@
         <field name="arch" type="xml">
             <!-- Add the unit_price field -->
             <xpath expr="//field[@name='lst_price']" position="after">
+                <field name="unit_price_bd"/>
+                <field name="product_discount"/>
                 <field name="unit_price"/>
                 <field name="purchase_ok"/>
             </xpath>
+            <xpath expr="//field[@name='lst_price']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
             <xpath expr="//field[@name='standard_price']" position="attributes">
                 <attribute name="groups">account.group_account_manager</attribute>
+                <attribute name="optional">hide</attribute>
             </xpath>
             <field name="purchase_ok" position="attributes">
                 <attribute name="optional">hide</attribute>

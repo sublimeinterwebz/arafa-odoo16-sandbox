@@ -16,8 +16,10 @@ class ProductProduct(models.Model):
         store=True,
         readonly=False
     )
+
+    unit_price_bd = fields.Float(string='Unit Price', compute ='_compute_unit_price_bdis', store=True)
     
-    unit_price = fields.Float(string='Unit Price', compute ='_compute_unit_price', store=True)
+    unit_price = fields.Float(string='Net Unit Price', compute ='_compute_unit_price', store=True)
 
     hide_product_cost = fields.Boolean(
         string="Lock cost and purchase",
@@ -34,6 +36,11 @@ class ProductProduct(models.Model):
     def _compute_unit_price(self):        
         for product in self:
             product.unit_price = product.qf_value * product.lst_price * (1-(product.product_discount/100)) 
+
+    @api.depends('qf_value', 'lst_price')
+    def _compute_unit_price_bdis(self):        
+        for product in self:
+            product.unit_price_bd = product.qf_value * product.lst_price 
 
     @api.depends('lst_price', 'product_discount')
     def _compute_discounted_price(self):        
