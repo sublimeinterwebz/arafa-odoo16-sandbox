@@ -1,5 +1,6 @@
 from odoo import fields, models, api
 from odoo.exceptions import UserError
+from odoo.tools import float_compare
 
 class ProductTemplateAttributeValue(models.Model):
     _inherit = "product.template.attribute.value"
@@ -24,6 +25,50 @@ class ProductTemplateAttributeValue(models.Model):
         readonly=True
     )
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        # Set the bypass flag during creation
+        records = super(ProductTemplateAttributeValue, self.with_context(extra_price_recompute=True)).create(vals_list)
+        # Recompute once for the new records
+        records._compute_price_extra()
+        return records
+
+    def write(self, vals):
+        # 1. If the "Do Not Disturb" flag is set, just do the standard Odoo save and STOP.
+        if self.env.context.get('extra_price_recompute'):
+            return super(ProductTemplateAttributeValue, self).write(vals)
+
+        # 2. Otherwise, do the standard save with the flag attached
+        res = super(ProductTemplateAttributeValue, self.with_context(extra_price_recompute=True)).write(vals)
+        
+        # 3. Now that the record is saved, trigger the math (this won't loop because of the flag above)
+        self._compute_price_extra()
+        return res
+
+    @api.depends("disable_att_extra_price", "product_discount", "generic_extra_price")
+    def _compute_price_extra(self):
+        for record in self:
+            if record.disable_att_extra_price:
+                new_val = 0.0
+            else:
+                discount_factor = (100 - record.product_discount) / 100
+                new_val = record.generic_extra_price / discount_factor if discount_factor else 0.0
+            
+            # Optimization: Only trigger a write if the value actually changed
+            if float_compare(record.price_extra, new_val, precision_digits=2) != 0:
+                # This assignment triggers write(), but our flag in the context 
+                # will prevent it from calling _compute_price_extra() again.
+                record.with_context(extra_price_recompute=True).price_extra = new_val
+
+    def _inverse_price_extra(self):
+        for record in self:
+            # Allow the system to set the value during recompute without throwing an error
+            if self.env.context.get('extra_price_recompute'):
+                continue
+            if not record.disable_att_extra_price and record.price_extra != 0:
+                raise UserError("Extra price is only editable when 'Disable Extra Price' is set to True.")
+
+    """
     @api.depends("disable_att_extra_price", "product_discount", "generic_extra_price")
     def _compute_price_extra(self):
         for record in self:
@@ -32,27 +77,4 @@ class ProductTemplateAttributeValue(models.Model):
             else:
                 discount_factor = (100 - record.product_discount) / 100
                 record.price_extra = record.generic_extra_price / discount_factor if discount_factor else 0.0
-
-    def _inverse_price_extra(self):
-        #Allows setting extra_price only when disable_att_extra_price is True, or value is 0.
-        for record in self:
-            if not record.disable_att_extra_price and record.price_extra != 0:
-                raise UserError("Extra price is only editable when 'Disable Extra Price' is set to True.")
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        records = super(ProductTemplateAttributeValue, self).create(vals_list)
-        # Force recompute after import/creation to ensure math is applied
-        records._compute_price_extra() 
-        return records
-
-    def write(self, vals):
-        # 1. Execute the standard update
-        res = super(ProductTemplateAttributeValue, self).write(vals)
-        
-        # 2. Trigger the recompute for the records being updated
-        # This ensures that even if an import updates an old record, the math is refreshed.
-        for record in self:
-            record._compute_price_extra()
-            
-        return res
+    """
