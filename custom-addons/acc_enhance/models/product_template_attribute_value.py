@@ -38,3 +38,21 @@ class ProductTemplateAttributeValue(models.Model):
         for record in self:
             if not record.disable_att_extra_price and record.price_extra != 0:
                 raise UserError("Extra price is only editable when 'Disable Extra Price' is set to True.")
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super(ProductTemplateAttributeValue, self).create(vals_list)
+        # Force recompute after import/creation to ensure math is applied
+        records._compute_price_extra() 
+        return records
+
+    def write(self, vals):
+        # 1. Execute the standard update
+        res = super(ProductTemplateAttributeValue, self).write(vals)
+        
+        # 2. Trigger the recompute for the records being updated
+        # This ensures that even if an import updates an old record, the math is refreshed.
+        for record in self:
+            record._compute_price_extra()
+            
+        return res
