@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>    
+    <record id="product_template_attribute_value_view_form_inherit" model="ir.ui.view">
+        <field name="name">product.template.attribute.value.view.form.inherit</field>
+        <field name="model">product.template.attribute.value</field>
+        <field name="inherit_id" ref="product.product_template_attribute_value_view_form"/>
+        <field name="arch" type="xml">
+            
+            <xpath expr="//field[@name='price_extra']" position="before">
+                <field name="disable_att_extra_price" invisible="1"/>
+            </xpath>
+
+            <xpath expr="//field[@name='price_extra']" position="attributes">
+                <attribute name="attrs">{'readonly': [('disable_att_extra_price', '=', False)]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='price_extra']" position="after">
+                <div colspan="2" attrs="{'invisible': [('user_message', '=', False)]}" class="mt-2">
+                    <field name="user_message" 
+                        readonly="1" 
+                        nolabel="1"
+                        class="font-italic"
+                        style="color: #666666; white-space: nowrap; display: block; width: 100%; font-size: 14px;"/>
+                </div>
+            </xpath>
+
+        </field>
+    </record>
+</odoo>
