@@ -14,6 +14,10 @@
                 <attribute name="attrs">{'readonly': [('disable_att_extra_price', '=', False)]}</attribute>
             </xpath>
 
+            <xpath expr="//field[@name='exclude_for']" position="attributes">
+                <attribute name="attrs">{'readonly': [('disable_att_extra_price', '=', False)]}</attribute>
+            </xpath>
+
             <xpath expr="//field[@name='price_extra']" position="after">
                 <div colspan="2" attrs="{'invisible': [('user_message', '=', False)]}" class="mt-2">
                     <field name="user_message" 
