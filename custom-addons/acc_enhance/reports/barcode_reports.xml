@@ -202,8 +202,9 @@
                             <td class="text-center align-middle" style="height: 20mm; border: none !important;" colspan="2">
                                 <t t-if="product.barcode">
                                     <div t-field="product.barcode"
-                                        t-options="{'widget': 'barcode', 'width': 750, 'height': 50, 'img_style': 'width: 100%; height: 7.5mm;'}"/>
-                                    <span t-field="product.barcode" style="font-size:16px;font-weight:bold;"/>
+                                        t-options="{'widget': 'barcode', 'width': 750, 'height': 80, 'img_style': 'width: 100%; height: 12mm;'}"/>
+                                    <!--<span t-field="product.barcode" style="font-size:16px;font-weight:bold;"/>-->
+                                    <span t-field="product.barcode" style="font-size:16px; font-weight:bold; direction: ltr; unicode-bidi: isolate; display: inline-block;"/>
                                 </t>
                                 <t t-else="">
                                     <span class="text-muted">No barcode available</span>
@@ -225,7 +226,74 @@
                         </tr>
 
                         <tr>
-                            <td colspan="2" style="text-align:center;font-size:27px;font-weight:bold;margin-bottom:30px;" class="text-center">
+                            <td colspan="2" style="text-align:center;font-size:24px;font-weight:bold;margin-bottom:30px;" class="text-center">
+                                <span t-esc="product.display_name"/>
+                            </td>
+                        </tr>
+                    </table>
+                    <tr>
+                        <td colspan="2" style="text-align:center; font-size:15px; font-weight:normal;" class="text-center">
+                            <span><t t-esc="'\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0Printed on: ' + datetime.datetime.now().strftime('%Y-%m-%d %I:%M:%S %p')"/></span>
+                        </td>
+                    </tr>
+                </div>
+            </t>
+        </template>
+
+        <template id="report_product_template_barcode2">
+            <!--<t t-call="web.basic_layout">-->
+            <t t-if="product">
+                <div style="width:440px;height:220px; display: inline-table; margin: 0; padding: 0;">
+                    <style>
+                        table {
+                            border-collapse: collapse;
+                            margin: 0;
+                            padding: 0;
+                            width: 100%;
+                        }
+                        table, th, td {
+                            border: 1px solid black;
+                        }
+                        body, html {
+                            margin: 0;
+                            padding: 0;
+                        }
+                    </style>
+                    <table dir="rtl" style="margin-top:10px">
+                        <tr>
+                            <td colspan="2" style="text-align:center" class="text-center">
+                                <t t-if="env.company">
+                                    <span style="font-size:30px;font-weight:bold;" t-esc="env.company.name"/>
+                                </t>
+                                <t t-else="">
+                                    <span class="text-muted">No company information available</span>
+                                </t>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="text-center align-middle" style="height: 20mm; border: none !important;" colspan="2">
+                                <t t-if="product.barcode">
+                                    <div t-field="product.barcode"
+                                        t-options="{'widget': 'barcode', 'width': 750, 'height': 80, 'img_style': 'width: 100%; height: 12mm;'}"/>
+                                    <!--<span t-field="product.barcode" style="font-size:16px;font-weight:bold;"/>-->
+                                    <span t-field="product.barcode" style="font-size:16px; font-weight:bold; direction: ltr; unicode-bidi: isolate; display: inline-block;"/>
+                                </t>
+                                <t t-else="">
+                                    <span class="text-muted">No barcode available</span>
+                                </t>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td colspan="2" 
+                                style="text-align:center; font-size:20px; font-weight:bold; width:100%;" 
+                                class="text-center">
+                                <strong t-esc="'%.2f' % product.list_price"/>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td colspan="2" style="text-align:center;font-size:24px;font-weight:bold;margin-bottom:30px;" class="text-center">
                                 <span t-esc="product.display_name"/>
                             </td>
                         </tr>
@@ -273,7 +341,7 @@
                             <td class="text-center align-middle" style="height: 20mm; border: none !important;" colspan="2">
                                 <t t-if="product.barcode">
                                     <div t-field="product.barcode"
-                                        t-options="{'widget': 'barcode', 'width': 750, 'height': 50, 'img_style': 'width: 100%; height: 7.5mm;'}"/>
+                                        t-options="{'widget': 'barcode', 'width': 750, 'height': 75, 'img_style': 'width: 100%; height: 11.25mm;'}"/>
                                     <span t-field="product.barcode" style="font-size:16px;font-weight:bold;"/>
                                 </t>
                                 <t t-else="">
@@ -292,6 +360,77 @@
                                 style="text-align:center; font-size:20px; font-weight:bold; width:50%;" 
                                 class="text-center">
                                 <strong t-esc="'%.2f' % product.unit_price"/>
+                            </td>
+                        </tr>
+                        
+                        <tr>
+                            <td colspan="2" style="text-align:center;font-size:27px;font-weight:bold;margin-bottom:30px;" class="text-center">
+                                <t t-if="product.product_tmpl_id.attribute_line_ids">
+                                    <span t-esc="product.product_tmpl_id.name + ' - ' + ' - '.join(val.name for val in product.product_template_attribute_value_ids)"/>
+                                </t>
+                                <t t-else="">
+                                    <span t-esc="product.product_tmpl_id.name"/>
+                                </t>
+                            </td>
+                        </tr>
+                    </table>
+                    <tr>
+                        <td colspan="2" style="text-align:center; font-size:15px; font-weight:normal;" class="text-center">
+                            <span><t t-esc="'\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0Printed on: ' + datetime.datetime.now().strftime('%Y-%m-%d %I:%M:%S %p')"/></span>
+                        </td>
+                    </tr>
+                </div>
+            </t>
+        </template>
+
+        <template id="report_product_product_barcode2">
+            <!--<t t-call="web.basic_layout">-->
+            <t t-if="product">
+                <div style="width:440px;height:220px; display: inline-table; margin: 0; padding: 0;">
+                    <style>
+                        table {
+                            border-collapse: collapse;
+                            margin: 0;
+                            padding: 0;
+                            width: 100%;
+                        }
+                        table, th, td {
+                            border: 1px solid black;
+                        }
+                        body, html {
+                            margin: 0;
+                            padding: 0;
+                        }
+                    </style>
+                    <table dir="rtl" style="margin-top:10px">
+                        <tr>
+                            <td colspan="2" style="text-align:center" class="text-center">
+                                <t t-if="env.company">
+                                    <span style="font-size:30px;font-weight:bold;" t-esc="env.company.name"/>
+                                </t>
+                                <t t-else="">
+                                    <span class="text-muted">No company information available</span>
+                                </t>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="text-center align-middle" style="height: 20mm; border: none !important;" colspan="2">
+                                <t t-if="product.barcode">
+                                    <div t-field="product.barcode"
+                                        t-options="{'widget': 'barcode', 'width': 750, 'height': 75, 'img_style': 'width: 100%; height: 11.25mm;'}"/>
+                                    <span t-field="product.barcode" style="font-size:16px;font-weight:bold;"/>
+                                </t>
+                                <t t-else="">
+                                    <span class="text-muted">No barcode available</span>
+                                </t>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td colspan="2" 
+                                style="text-align:center; font-size:20px; font-weight:bold; width:100%;" 
+                                class="text-center">
+                                <strong t-esc="'%.2f' % product.unit_price_bd"/>
                             </td>
                         </tr>
                         
@@ -349,8 +488,8 @@
                             <td class="text-center align-middle" style="height: 20mm; border: none !important;" colspan="2">
                                 <t t-if="product.barcode">
                                     <div t-field="product.barcode"
-                                        t-options="{'widget': 'barcode', 'width': 750, 'height': 50, 'img_style': 'width: 100%; height: 7.5mm;'}"/>
-                                    <span t-field="product.barcode" style="font-size:16px;font-weight:bold;"/>
+                                        t-options="{'widget': 'barcode', 'width': 750, 'height': 100, 'img_style': 'width: 100%; height: 15mm;'}"/>
+                                    <span t-field="product.barcode" style="font-size:16px; font-weight:bold; direction: ltr; unicode-bidi: isolate; display: inline-block;"/>
                                 </t>
                                 <t t-else="">
                                     <span class="text-muted">No barcode available</span>
@@ -359,7 +498,7 @@
                         </tr>
                         
                         <tr>
-                            <td colspan="2" style="text-align:center;font-size:30px;font-weight:bold;margin-bottom:30px;" class="text-center">
+                            <td colspan="2" style="text-align:center;font-size:28px;font-weight:bold;margin-bottom:30px;" class="text-center">
                                 <span t-esc="product.display_name"/>
                             </td>
                         </tr>
@@ -407,7 +546,7 @@
                             <td class="text-center align-middle" style="height: 20mm; border: none !important;" colspan="2">
                                 <t t-if="product.barcode">
                                     <div t-field="product.barcode"
-                                        t-options="{'widget': 'barcode', 'width': 750, 'height': 50, 'img_style': 'width: 100%; height: 7.5mm;'}"/>
+                                        t-options="{'widget': 'barcode', 'width': 750, 'height': 90, 'img_style': 'width: 100%; height: 13.5mm;'}"/>
                                     <span t-field="product.barcode" style="font-size:16px;font-weight:bold;"/>
                                 </t>
                                 <t t-else="">
@@ -448,12 +587,36 @@
             </t>
         </template>
 
+        <template id="report_productlabel_custom2">
+            <t t-call="web.basic_layout">
+                <div class="page">
+                    <t t-foreach="docs" t-as="product">
+                        <t t-set="product" t-value="product"/>
+                        <t t-call="acc_enhance.report_product_template_barcode2"/>
+                        <div style="page-break-after: always;"></div>
+                    </t>
+                </div>
+            </t>
+        </template>
+
         <template id="report_pplabel_custom">
             <t t-call="web.basic_layout">
                 <div class="page">
                     <t t-foreach="docs" t-as="product">
                         <t t-set="product" t-value="product"/>
                         <t t-call="acc_enhance.report_product_product_barcode"/>
+                        <div style="page-break-after: always;"></div>
+                    </t>
+                </div>
+            </t>
+        </template>
+
+        <template id="report_pplabel_custom2">
+            <t t-call="web.basic_layout">
+                <div class="page">
+                    <t t-foreach="docs" t-as="product">
+                        <t t-set="product" t-value="product"/>
+                        <t t-call="acc_enhance.report_product_product_barcode2"/>
                         <div style="page-break-after: always;"></div>
                     </t>
                 </div>
@@ -485,7 +648,7 @@
         </template>
 
         <record id="action_report_product_template" model="ir.actions.report">
-            <field name="name">Product Barcode Price (PDF)</field>
+            <field name="name">Product Barcode Price AD (PDF)</field>
             <field name="model">product.template</field>
             <field name="report_type">qweb-pdf</field>
             <field name="report_name">acc_enhance.report_productlabel_custom</field>
@@ -493,12 +656,12 @@
             <field name="paperformat_id" ref="acc_enhance.barcode_format_2w_1h"/>
         </record>
 
-        <record id="action_report_product_product" model="ir.actions.report">
-            <field name="name">Product V Barcode Price (PDF)</field>
-            <field name="model">product.product</field>
+        <record id="action_report_product_template2" model="ir.actions.report">
+            <field name="name">Product Barcode Price (PDF)</field>
+            <field name="model">product.template</field>
             <field name="report_type">qweb-pdf</field>
-            <field name="report_name">acc_enhance.report_pplabel_custom</field>
-            <field name="report_file">acc_enhance.report_pplabel_custom</field>
+            <field name="report_name">acc_enhance.report_productlabel_custom2</field>
+            <field name="report_file">acc_enhance.report_productlabel_custom2</field>
             <field name="paperformat_id" ref="acc_enhance.barcode_format_2w_1h"/>
         </record>
 
@@ -508,6 +671,24 @@
             <field name="report_type">qweb-pdf</field>
             <field name="report_name">acc_enhance.report_pt_barcode_noprice</field>
             <field name="report_file">acc_enhance.report_pt_barcode_noprice</field>
+            <field name="paperformat_id" ref="acc_enhance.barcode_format_2w_1h"/>
+        </record>
+
+        <record id="action_report_product_product" model="ir.actions.report">
+            <field name="name">Product V Barcode Price AD (PDF)</field>
+            <field name="model">product.product</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">acc_enhance.report_pplabel_custom</field>
+            <field name="report_file">acc_enhance.report_pplabel_custom</field>
+            <field name="paperformat_id" ref="acc_enhance.barcode_format_2w_1h"/>
+        </record>
+
+        <record id="action_report_product_product2" model="ir.actions.report">
+            <field name="name">Product V Barcode Price (PDF)</field>
+            <field name="model">product.product</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">acc_enhance.report_pplabel_custom2</field>
+            <field name="report_file">acc_enhance.report_pplabel_custom2</field>
             <field name="paperformat_id" ref="acc_enhance.barcode_format_2w_1h"/>
         </record>
 

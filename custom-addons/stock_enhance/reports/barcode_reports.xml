@@ -319,7 +319,7 @@
             </t>
         </template>
 
-
+        <!--
         <record id="action_report_product_template" model="ir.actions.report">
             <field name="name">Product Barcode (PDF)</field>
             <field name="model">product.template</field>
@@ -337,6 +337,7 @@
             <field name="report_file">stock_enhance.report_pplabel_custom</field>
             <field name="paperformat_id" ref="stock_enhance.barcode_format_2w_1h"/>
         </record>
-
+        -->
+        
     </data>
 </odoo>
