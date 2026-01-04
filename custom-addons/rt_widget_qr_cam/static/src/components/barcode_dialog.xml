@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="rt_widget_qr_cam.RTWidgetQrCamBarcodeDialog" owl="1">
+
+
+
+        <Dialog title="'Scan Barcode and QR Code'" 
+        size="'md'"
+        footer="false" 
+        contentClass="'rt_widget_field_char_qr_cam_dialog'">
+            <!-- <div>
+            <div class="mt16 small">By clicking Adopt &amp; Sign, I agree that the chosen signature/initials
+            will be a valid electronic representation of my hand-written signature/initials for all
+            purposes when it is used on documents, including legally binding contracts.</div>
+        </div> -->
+
+            <!-- <div class="p-0 d-flex justify-content-center flex-column">
+                <h1>
+                    microsoft google 
+                </h1>
+        </div> -->
+
+
+            <div t-ref="ref_scanning_wrapper">
+                <div class="input-group">
+                    <select class="form-select" t-ref="ref_cam_select" t-on-change="event =&gt; this.on_change_cam_select(event.target.value)" aria-label="Select camera">
+                        <option selected="">Select camera</option>
+                        <!-- <option value="1">One</option>
+                        <option value="2">Two</option>
+                        <option value="3">Three</option> -->
+                    </select>
+                    <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#rt_widget_qr_cam_barcode_dialog_settings" aria-expanded="false" aria-controls="rt_widget_qr_cam_barcode_dialog_settings">
+                        <i class="fa fa-cog"></i>
+                    </button>
+                </div>
+
+                <!-- 
+====================================
+QR Code or Barcode selection
+====================================
+-->
+
+                <select t-on-change="event =&gt; this.on_change_type_code_select(event.target.value)" class="form-select mt-2" aria-label=".form-select-sm">
+                    <option value="zxing_decoder" t-att-selected="state.type_code === 'zxing_decoder'">ZXing Decoder (Barcode and QR Code)</option>
+                    <option value="both" t-att-selected="state.type_code === 'both'">Both (Barcode and QR Code)</option>
+                    <option value="barcode" t-att-selected="state.type_code === 'barcode'">Barcode</option>
+                    <option value="qrcode" t-att-selected="state.type_code === 'qrcode'">QR Code</option>
+                </select>
+
+                <!-- 
+====================================
+QR Code or Barcode selection
+====================================
+-->
+
+                <div t-ref="ref_setting_div" class="mt-2 collapse" id="rt_widget_qr_cam_barcode_dialog_settings">
+                    <div class="card card-body mb-3">
+                        <div class="form-check">
+                            <input
+                                t-att-checked="state.dont_close_dialog === 'true' ? 'checked' : undefined"
+                                t-on-click="ev =&gt; this._toggle_setting_dont_close_dialog_checkbox(ev)"
+                                class="form-check-input"
+                                name="setting_dont_close_dialog"
+                                type="checkbox"
+                                id="id_setting_dont_close_dialog"
+                            />
+                            <label class="form-check-label" for="id_setting_dont_close_dialog">
+                                Don't close dialog when scan success. (only applied to widget)
+                            </label>
+                        </div>
+
+                        <!-- <div class="d-none">
+                        <input class="form-input js_cls_setting_dont_stop_stream" name="setting_dont_stop_stream"
+                        type="checkbox" value="dont_stop_stream" id="id_setting_dont_stop_stream" />
+                        <label style="padding-top: 0px;" class="form-label" for="id_setting_dont_stop_stream">
+                            Don't stop video stream when scan success.
+                        </label>
+                    </div> -->
+
+                        <div class="form-check">
+                            <input
+                                t-att-checked="state.dont_play_audio === 'true' ? 'checked' : undefined"
+                                t-on-click="ev =&gt; this._toggle_setting_dont_play_audio_checkbox(ev)"
+                                class="form-check-input"
+                                name="setting_dont_play_audio"
+                                type="checkbox"
+                                id="id_setting_dont_play_audio"
+                            />
+                            <label style="padding-top: 0px;" class="form-check-label" for="id_setting_dont_play_audio">
+                                Don't play audio when scan success.
+                            </label>
+                        </div>
+
+                        <div class="form-check">
+                            <input
+                                t-att-checked="state.searchview_dont_select_autocomplete_result === 'true' ? 'checked' : undefined"
+                                t-on-click="ev =&gt; this._toggle_setting_dont_select_autocomplete_result_checkbox(ev)"
+                                class="form-check-input"
+                                name="setting_dont_select_autocomplete_result"
+                                type="checkbox"
+                                id="id_setting_dont_select_autocomplete_result"
+                            />
+                            <label style="padding-top: 0px;" class="form-check-label" for="id_setting_dont_select_autocomplete_result">
+                                In search view, Don't select a first autocomplete result automatically.
+                            </label>
+                        </div>
+
+                        <!-- <div class="form-row">
+                        <input class="col-sm-2 form-input js_cls_setting_m2o_auto_selection_delay"
+                        name="setting_m2o_auto_selection_delay" type="number"
+                        id="id_setting_m2o_auto_selection_delay" step="number" />
+                        <label style="padding-top: 0px;" class="col-sm-10 form-label"
+                        for="id_setting_m2o_auto_selection_delay">
+                            Many2one auto selection delay (Millisecond)
+                        </label>
+                    </div> -->
+
+                        <div class="form-row mt-2">
+                            <input
+                                t-att-value="state.searchview_auto_selection_delay"
+                                t-on-change="ev => this._on_change_searchview_auto_selection_delay(ev)"
+                                class="col-sm-2 form-input"
+                                name="setting_searchview_auto_selection_delay"
+                                type="number"
+                                id="id_setting_searchview_auto_selection_delay"
+                                step="number"
+                            />
+                            <label style="padding-top: 0px;" class="col-sm-10 form-label" for="id_setting_searchview_auto_selection_delay">
+                                Searchview auto selection delay (Millisecond)
+                            </label>
+                        </div>
+
+                        <div class="alert alert-info mt-2" role="alert">
+                            All settings are stored in browser cache so when you clear browser cache the settings are no longer accessible. You need to set settings again after clear browser cache.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="font-weight-bold" t-ref="ref_result_last_scanned_code" style="padding: 5px; font-size: 14px; color: #ffffff;"></div>
+
+                <!-- <a href="" 
+            type="button" 
+            class="js_cls_scan_again_button btn btn-primary btn-lg btn-block mt-2 mb-2">
+                Scan Again
+            </a> -->
+
+                <!-- <button class="d-none btn btn-primary mb-2" t-ref="ref_scan_again_button"
+                t-on-click="on_click_scan_again_button">
+                    <strong>Scan Again</strong>
+                </button> -->
+
+                <video id="rt_widget_field_char_qr_video" style="width: 100%;" t-ref="ref_video" autoplay="true" muted="true" playsinline="true"></video>
+
+                <canvas id="rt_widget_field_char_qr_canvas" t-ref="ref_canvas" hidden="true"></canvas>
+
+                <!-- <div class="text-right mt-2">
+                    <a href="" class="btn btn-link pr-0">
+                        Close dialog and stop scanning
+                    </a>
+                </div> -->
+                <div class="text-right mt-2">
+                    <button class="btn btn-primary btn-sm mb-2" t-on-click="on_click_close_dialog_and_stop_scanning_button">
+                        <strong>Close dialog and stop scanning</strong>
+                    </button>
+                </div>
+            </div>
+
+            <!-- <t t-set-slot="footer">
+          <button class="btn btn-primary" t-att-disabled="signature.isSignatureEmpty"
+            t-on-click="onClickConfirm" >Adopt &amp; Sign</button>
+          <button class="btn btn-secondary" t-on-click="props.close">Cancel</button>
+        </t> -->
+        </Dialog>
+    </t>
+</templates>

@@ -1,0 +1,20 @@
+<templates>
+
+    <t t-name="rt_widget_qr_cam.RTWidgetFieldMany2oneQrCam" t-inherit="web.Many2OneField"
+        t-inherit-mode="primary" owl="1">
+        <xpath expr="//t[@t-if='hasExternalButton']" position="before">
+
+            <button
+                type="button"
+                class="btn btn-secondary fa fa-qrcode"
+                tabindex="-1"
+                draggable="false"
+                aria-label="Scan barcode"
+                title="Scan barcode"
+                data-tooltip="Scan barcode"
+                t-on-click="rt_widget_qr_cam_on_click_many2one_qr_scan_btn" />
+
+        </xpath>
+    </t>
+
+</templates>
