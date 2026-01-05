@@ -36,6 +36,22 @@
             <xpath expr="//field[@name='standard_price']" position="attributes">
                 <attribute name="groups">account.group_account_manager</attribute>
             </xpath>
+            <xpath expr="//field[@name='default_code']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='responsible_id']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='product_tag_ids']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='virtual_available']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='list_price']" position="after">
+                <field name="product_discount"/>
+                <field name="price_after_discount"/>
+            </xpath>
         </field>
     </record>
 
@@ -65,6 +81,68 @@
         name="Product Template Attribute Values" 
         parent="stock.menu_stock_config_settings" 
         action="action_product_template_attribute_value"/>
+
+    <record id="view_product_template_kanban_custom" model="ir.ui.view">
+        <field name="name">product.template.kanban.custom</field>
+        <field name="model">product.template</field>
+        <field name="arch" type="xml">
+            <kanban sample="1" class="o_kanban_product_template">
+                <field name="id"/>
+                <field name="product_variant_count"/>
+                <field name="currency_id"/>
+                <field name="qty_available"/>
+                <field name="list_price"/>
+                <field name="price_after_discount"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_card oe_kanban_global_click">
+                            <div class="o_kanban_image me-1">
+                                <img t-att-src="kanban_image('product.template', 'image_128', record.id.raw_value)" alt="Product" class="o_image_64_contain"/>
+                            </div>
+                            <div class="oe_kanban_details">
+                                <div class="o_kanban_record_top mb-0">
+                                    <div class="o_kanban_record_headings">
+                                        <strong class="o_kanban_record_title">
+                                            <field name="name"/>
+                                        </strong>
+                                    </div>
+                                    <field name="priority" widget="priority"/>
+                                </div>
+                                
+                                <t t-if="record.default_code.value">[<field name="default_code"/>]</t>
+                                
+                                <div t-if="record.product_variant_count.value &gt; 1" groups="product.group_product_variant" class="small">
+                                    <strong><t t-esc="record.product_variant_count.value"/> Variants</strong>
+                                </div>
+
+                                <div class="mt-1">
+                                    <div class="text-muted">List Price: <field name="list_price" widget="monetary"/></div>
+                                    <div class="text-danger"><strong>Disc. Price: <field name="price_after_discount" widget="monetary"/></strong></div>
+                                    <div class="text-info"><strong>On Hand: <field name="qty_available"/></strong></div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="action_product_template_custom" model="ir.actions.act_window">
+        <field name="name">Product Catalog</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">kanban,tree,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('view_product_template_kanban_custom')}),
+            (0, 0, {'view_mode': 'tree', 'view_id': ref('acc_enhance.view_product_template_list_inherit')})
+        ]"/>
+    </record>
+
+    <menuitem id="menu_products_enhanced"
+        name="Search Products"
+        action ="action_product_template_custom"
+        parent="acc_enhance.menu_product_variant_enhanced"
+        sequence="1"/>
 
 
 

@@ -297,6 +297,11 @@ export class RTWidgetQrCamBarcodeDialog extends Component {
      * @private
      */
     async _run_scan_rt_widget_qr_cam() {
+        // --- FIXED: Null check to prevent "null is not an object" error ---
+        if (!this.ref_video || !this.ref_video.el) {
+            return; 
+        }
+
         var detected_barcode_or_qr_code = false;
         var setting_type_code = this.state.type_code;
 
@@ -312,16 +317,11 @@ export class RTWidgetQrCamBarcodeDialog extends Component {
             if (["zxing_decoder"].indexOf(setting_type_code) != -1) {            
                 try {
                     const codes = await this.detector.rt_widget_qr_cam_detect(this.ref_canvas.el);
-                    // if (codes.length === 0) {
-                    //     return;
-                    // }
-                    // this.onResult(codes[0].rawValue);
                     if (codes.length != 0) {
                         detected_barcode_or_qr_code = codes[0].rawValue;
                     }                
                 
                 } catch (err) {
-                    // this.onError(err);
                     console.error(err);
                 }
             }
@@ -340,7 +340,6 @@ export class RTWidgetQrCamBarcodeDialog extends Component {
                     });
 
                     if (code) {
-                        //    std odoo code in order to show autocomplete dropdown
                         detected_barcode_or_qr_code = code.data;
                     }
                 } catch (e) {
@@ -357,7 +356,6 @@ export class RTWidgetQrCamBarcodeDialog extends Component {
             // ----------------------------------------------------------------
             if (["barcode", "both"].indexOf(setting_type_code) != -1) {
                 try {
-                    // Create the QuaggaJS config object for the live stream
                     var fullQuality = this.ref_canvas.el.toDataURL("image/jpeg", 1.0);
                     var liveStreamConfig = {
                         src: fullQuality,
@@ -381,8 +379,6 @@ export class RTWidgetQrCamBarcodeDialog extends Component {
                                 "codabar_reader",
                                 "i2of5_reader",
                                 "2of5_reader",
-                                // 'upc_reader',
-                                // 'upc_e_reader',
                             ],
                             multiple: false,
                         },
@@ -403,16 +399,10 @@ export class RTWidgetQrCamBarcodeDialog extends Component {
                             if (err / countDecodedCodes < 0.1) {
                                 if (result.codeResult.format == "upc_e" || result.codeResult.format == "upc_a") {
                                     if (result.codeResult.code) {
-                                        //$('#scanner_input').val(result.codeResult.code);
-                                    } else {
-                                        //alert("Unable to detect correct code. Please try again.");
+                                        // Handle specific formats if needed
                                     }
                                 } else {
-                                    var msg = "Incorrect barcode detected! Barcode format is: " + result.codeResult.format + " and Barcode number is: " + result.codeResult.code;
                                     detected_barcode_or_qr_code = result.codeResult.code;
-                                    //code_detected_once = true
-                                    //return false; // breaks
-                                    //alert(code);
                                 }
                             }
                         }
@@ -424,12 +414,12 @@ export class RTWidgetQrCamBarcodeDialog extends Component {
             // ----------------------------------------------------------------
             // Quagga
             // ----------------------------------------------------------------
+            
             if (!this.is_searchbar_things_already_done_once) {
                 if (detected_barcode_or_qr_code) {
                     this.is_searchbar_things_already_done_once = true;
                     this._render_last_scanned_code(detected_barcode_or_qr_code);
                     this._play_barcode_scanner_beep_sound(detected_barcode_or_qr_code);
-                    // this._stop_tracks_on_video(detected_barcode_or_qr_code);
                     await this._handle_detected_code_rt_widget_qr_cam(detected_barcode_or_qr_code);
                 }
             }
@@ -441,6 +431,14 @@ export class RTWidgetQrCamBarcodeDialog extends Component {
      */
     _requestFrame() {
         const animate = async () => {
+            // --- ADDED SAFETY CHECK START ---
+            // If the component is being destroyed, cancel the animation frame and exit
+            if (!this.ref_video || !this.ref_video.el) {
+                browser.cancelAnimationFrame(this.handle);
+                return;
+            }
+            // --- ADDED SAFETY CHECK END ---
+
             // Start code decoding
             await this._run_scan_rt_widget_qr_cam();
             if (!this.is_searchbar_things_already_done_once) {
