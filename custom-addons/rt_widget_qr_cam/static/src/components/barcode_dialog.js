@@ -493,7 +493,10 @@ export class RTWidgetQrCamBarcodeDialog extends Component {
      */
     _play_barcode_scanner_beep_sound(code) {
         if (this.state.dont_play_audio == "false") {
-            this.audio_barcode_scanner_beep_sound.play();
+            // Added .catch() to suppress browser permission errors
+            this.audio_barcode_scanner_beep_sound.play().catch(function(error) {
+                console.warn("Barcode beep suppressed due to browser permissions.");
+            });
         }
     }
 
