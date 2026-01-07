@@ -3,7 +3,7 @@
     <data noupdate="0">
 
         <record id="group_allow_salesteams" model="res.groups">
-            <field name="name">Allow SalesTeams</field>
+            <field name="name">Unrestrict SalesTeams</field>
             <field name="category_id" ref="base.module_category_hidden"/>
         </record>
 

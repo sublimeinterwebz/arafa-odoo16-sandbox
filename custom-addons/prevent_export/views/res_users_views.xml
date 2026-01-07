@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <delete id="base.access_ir_exports" model="ir.model.access"/>
+
+    <record id="base.ir_ui_menu_export_data" model="ir.ui.menu">
+        <field name="groups_id" eval="[(4, ref('prevent_export.group_allow_export'))]"/>
+    </record>
+
+    <record id="base.model_res_users_action_export" model="ir.actions.server">
+        <field name="groups_id" eval="[(4, ref('prevent_export.group_allow_export'))]"/>
+    </record>
+    
+</odoo>

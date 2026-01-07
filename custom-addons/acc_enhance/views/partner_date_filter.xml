@@ -50,7 +50,8 @@
                         name="open_filter_wizard"
                         icon="fa-book"
                         context="{'default_partner_id': active_id}"
-                        string="Partner Ledger"/>
+                        string="Partner Ledger"
+                        groups="account.group_account_user,account.group_account_manager"/>
             </xpath>
 
             

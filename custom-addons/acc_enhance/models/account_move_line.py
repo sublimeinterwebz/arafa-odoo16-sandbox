@@ -223,39 +223,6 @@ class Ledger_RS(models.Model):
             initial_running_total = record.run_sum_cash - record.balance
             record.initial_balance_cash = initial_running_total
 
-    
-    @api.constrains('product_id', 'barcode_lookup', 'move_id')
-    def _check_barcode_for_tracked_products(self):
-        for line in self:
-            move = line.move_id
-            product = line.product_id
-
-            # Check if move is a customer invoice and has no invoice_origin
-            if move.move_type == 'out_invoice' and not move.invoice_origin:
-                if product and product.tracking != 'none':
-                    if not line.barcode_lookup:
-                        raise ValidationError(
-                            f"You must enter a barcode for the tracked product '{product.display_name}' in pre-delivery customer invoices."
-                        )
-
-    @api.onchange('product_id', 'barcode_lookup')
-    def _onchange_check_barcode_for_tracked_products(self):
-        if not self.move_id or not self.product_id:
-            return
-
-        move = self.move_id
-        product = self.product_id
-
-        if move.move_type == 'out_invoice' and not move.invoice_origin:
-            if product.tracking != 'none' and not self.barcode_lookup:
-                return {
-                    'warning': {
-                        'title': "Missing Barcode",
-                        'message': f"You must enter a barcode for the tracked product '{product.display_name}' in pre-delivery customer invoices.",
-                        'type': 'notification',
-                    }
-                }
-
     def is_not_in_pricelist(self):
         """
         Return True if product is not included in the pricelist

@@ -2,6 +2,7 @@ from odoo import models, fields, api
 from odoo.exceptions import UserError
 from ast import literal_eval
 from odoo.tools.float_utils import float_round, float_compare, float_is_zero
+from odoo.exceptions import ValidationError
 
 class SupplierInvoiceLine(models.Model):
     _inherit = 'account.move.line'
@@ -111,6 +112,85 @@ class SupplierInvoiceLine(models.Model):
                         'warning': {
                             'title': "Product Not Found",
                             'message': "No product found with this barcode or serial number.",
+                        }
+                    }
+                
+    @api.constrains('product_id', 'barcode_lookup', 'move_id')
+    def _check_barcode_for_tracked_products(self):
+        for line in self:
+            move = line.move_id
+            product = line.product_id
+
+            # Check if move is a customer invoice and has no invoice_origin
+            if move.move_type == 'out_invoice' and not move.invoice_origin:
+                if product and product.tracking != 'none':
+                    if not line.barcode_lookup:
+                        raise ValidationError(
+                            f"You must enter a barcode for the tracked product '{product.display_name}' in pre-delivery customer invoices."
+                        )
+
+    @api.onchange('product_id', 'barcode_lookup')
+    def _onchange_check_barcode_for_tracked_products(self):
+        """ Consolidated onchange to handle barcode requirements AND stock availability """
+        if not self.move_id or not self.product_id:
+            return
+
+        move = self.move_id
+        product = self.product_id
+        uom_rounding = product.uom_id.rounding
+
+        # Logic applies only to direct Customer Invoices (no origin)
+        if move.move_type == 'out_invoice' and not move.invoice_origin:
+            
+            # --- A. BARCODE CHECK FOR TRACKED PRODUCTS ---
+            if product.tracking != 'none' and not self.barcode_lookup:
+                return {
+                    'warning': {
+                        'title': "Missing Barcode",
+                        'message': f"You must enter a barcode for the tracked product '{product.display_name}' in pre-delivery customer invoices.",
+                    }
+                }
+
+            # --- B. STOCK CHECK FOR NON-TRACKED PRODUCTS ---
+            # Tracked products are already handled by your other onchange (_onchange_barcode_lookup)
+            if product.tracking == 'none' and product.detailed_type == 'product':
+                picking_location = move.picking_type_id.default_location_src_id
+                
+                if not picking_location:
+                    return {
+                        'warning': {
+                            'title': "Configuration Error",
+                            'message': "Please define a Source Location in the Operation Type of this invoice to check stock.",
+                        }
+                    }
+
+                # Use sudo() to avoid the "Access Error" for stock.picking/stock.quant 
+                # if the user only has Accounting permissions.
+                quantity_on_hand = self.env['stock.quant'].sudo()._get_available_quantity(
+                    product, location_id=picking_location
+                )
+                quantity_on_hand = float_round(quantity_on_hand, precision_rounding=uom_rounding)
+
+                # Calculate quantity already used in OTHER lines of this specific invoice
+                # We exclude the current line (self._origin) to prevent self-subtraction
+                existing_invoice_qty = sum(move.invoice_line_ids.filtered(
+                    lambda l: l.product_id == product and l._origin != self._origin
+                ).mapped('quantity'))
+                
+                available_now = quantity_on_hand - existing_invoice_qty
+
+                # If the product is totally out of stock, block the selection
+                if float_compare(available_now, 0.0, precision_rounding=uom_rounding) <= 0:
+                    self.product_id = False  # Reset the selection
+                    raise UserError(f"Stock Error: '{product.display_name}' is not available in {picking_location.name}. Please create a Sales Order instead.")
+                
+                # If the current quantity entered exceeds available stock, cap it
+                if float_compare(self.quantity, available_now, precision_rounding=uom_rounding) > 0:
+                    self.quantity = available_now
+                    return {
+                        'warning': {
+                            'title': "Stock Adjusted",
+                            'message': f"Only {available_now} available in {picking_location.name}. Quantity adjusted to maximum available.",
                         }
                     }
 
