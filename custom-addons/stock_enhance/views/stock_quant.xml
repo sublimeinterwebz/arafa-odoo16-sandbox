@@ -9,9 +9,55 @@
                 <field name="reserved_quantity"/>
             <!--    <field name="available_quantity"/> -->
             </xpath>
+
             <xpath expr="//field[@name='available_quantity']" position="attributes">
                 <attribute name="optional">hide</attribute>
             </xpath>
+            
         </field>
     </record>
+
+    <record id="view_stock_quant_tree_editable_inherit_accounting" model="ir.ui.view">
+        <field name="name">stock.quant.tree.editable.inherit</field>
+        <field name="model">stock.quant</field>
+        <field name="inherit_id" ref="stock.view_stock_quant_tree_editable"/>
+        <field name="arch" type="xml">
+            
+            <xpath expr="//field[@name='value']" position="attributes">
+                <attribute name="optional">hide</attribute>
+                <attribute name="groups">account.group_account_manager</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='inventory_quantity_auto_apply']" position="after">
+                <field name="inventory_quantity"/>
+            </xpath>
+
+        </field>
+    </record>
+
+    <record id="action_inventory_adjustments_custom" model="ir.actions.act_window">
+        <field name="name">Inventory Adjustments</field>
+        <field name="res_model">stock.quant</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{
+            'inventory_mode': True, 
+            'search_default_internal_loc': 1,
+        }</field>
+        <field name="view_id" ref="stock.view_stock_quant_tree_inventory_editable"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Import your inventory here.
+            </p>
+            <p>
+                Map your Excel file to 'Product', 'Location', and 'Counted Quantity'.
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_custom_inventory_adjustments"
+        name="Physical Inventory"
+        parent="stock.menu_stock_warehouse_mgmt"
+        action="action_inventory_adjustments_custom"
+        sequence="10"/>
+
 </odoo>
