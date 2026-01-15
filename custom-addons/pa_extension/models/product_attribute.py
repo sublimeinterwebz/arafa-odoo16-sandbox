@@ -2,6 +2,7 @@ from odoo import models, fields, api
 from odoo.tools import frozendict
 from odoo.tools.float_utils import float_round
 from odoo.tools import float_is_zero
+from odoo.exceptions import ValidationError
 
 
 class PA_extension(models.Model):
@@ -11,7 +12,7 @@ class PA_extension(models.Model):
 
 class PAV_extension(models.Model):
     _inherit = 'product.attribute.value'
-    #name_b = fields.Char(string="Name", default='new', required=False)
+    name_b = fields.Char(string="Name", default='new', required=False)
     width = fields.Float(string="Width", default=1)
     length = fields.Float(string="Length", default=1)
     roll = fields.Boolean(string="Carpet Roll", default=False)
@@ -20,7 +21,7 @@ class PAV_extension(models.Model):
     name = fields.Char(
         compute="_compute_name", 
         inverse="_inverse_name",
-        store=False, 
+        store=True, 
         readonly=False, 
         required=False,
         #default="new"
@@ -32,11 +33,7 @@ class PAV_extension(models.Model):
             # ONLY assign to rec.name here
             if rec.attribute_id.quantifiable:
                 rec.name = f"\u202a{rec.size_name}\u202c" or "Unnamed Size"
-            else:
-                # If not quantifiable, keep current name or set default
-                if not rec.name:
-                    rec.name = "New Value"
-
+            
 
     @api.depends('width', 'length')
     def _compute_area(self):
@@ -82,8 +79,35 @@ class PAV_extension(models.Model):
             manual changes when the record is saved.
             """
             pass
+"""  
+    def write(self, vals):
+        for record in self:
+            # 1. Determine the Attribute ID (from vals or existing record)
+            attr_id = vals.get('attribute_id', record.attribute_id.id)
 
-"""
+            # 2. Determine the Name being saved
+            # If name isn't in vals, we use the record's existing name
+            name_to_test = vals.get('name', record.name)
+
+            # --- NULL VALUE CHECK ---
+            if not name_to_test or not str(name_to_test).strip() or name_to_test in ["new", "New Value"]:
+                raise ValidationError("Input Required: Please provide a valid name for this attribute.")
+
+            # --- UNIQUE CHECK (Within the same Attribute) ---
+            # Search for other values with the same name under the same attribute
+            # We exclude the current record ID to allow updating without self-conflict
+            existing_value = self.env['product.attribute.value'].search([
+                ('attribute_id', '=', attr_id),
+                ('name', '=', name_to_test),
+                ('id', '!=', record.id)
+            ], limit=1)
+
+            if existing_value:
+                raise ValidationError(f"The value '{name_to_test}' already exists for this attribute. Please use a unique name.")
+
+        return super(PAV_extension, self).write(vals)
+
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
