@@ -88,7 +88,7 @@
     </record>
     
             
-
+<!--
     <record id="view_product_attribute_form_inherit" model="ir.ui.view">
         <field name="name">product.attribute.form.inherit</field>
         <field name="model">product.attribute</field>
@@ -101,4 +101,5 @@
             <xpath expr="//field[@name='value_ids']/tree/field[@name='name']" position="replace"/>
         </field>
     </record>
+-->
 </odoo>

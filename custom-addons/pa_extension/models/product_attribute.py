@@ -11,7 +11,7 @@ class PA_extension(models.Model):
 
 class PAV_extension(models.Model):
     _inherit = 'product.attribute.value'
-    name_b = fields.Char(string="Name", default='new', required=True)
+    #name_b = fields.Char(string="Name", default='new', required=False)
     width = fields.Float(string="Width", default=1)
     length = fields.Float(string="Length", default=1)
     roll = fields.Boolean(string="Carpet Roll", default=False)
@@ -22,52 +22,18 @@ class PAV_extension(models.Model):
         inverse="_inverse_name",
         store=True, 
         readonly=False, 
-        required=True
+        required=False,
+        default="new"
     )
 
-    @api.depends('size_name', 'name_b', 'attribute_id.quantifiable')
+    @api.depends('size_name', 'attribute_id.quantifiable')
     def _compute_name(self):
         for rec in self:
-            if rec.attribute_id and rec.attribute_id.quantifiable:
+            # ONLY assign to rec.name here
+            if rec.attribute_id.quantifiable:
                 rec.name = rec.size_name or "Unnamed Size"
-            else:
-                rec.name = rec.name_b or "Unnamed Value"
-
-    def _inverse_name(self):
-        for rec in self:
-            # When user edits 'name', we push it to 'name_b' 
-            # to satisfy the required=True constraint.
-            if rec.attribute_id and not rec.attribute_id.quantifiable:
-                rec.name_b = rec.name
-
-    @api.model
-    def create(self, vals):
-        # 1. Fetch the attribute to check if it's quantifiable
-        attribute_id = vals.get('attribute_id')
-        attribute = self.env['product.attribute'].browse(attribute_id)
-
-        if attribute and attribute.quantifiable:
-            # Case A: Quantifiable - name should follow size_name
-            # We ensure name_b gets a value anyway because it is required=True
-            if 'size_name' in vals:
-                vals['name'] = vals['size_name']
-            
-            if 'name_b' not in vals:
-                # Fallback for the required constraint on name_b
-                vals['name_b'] = vals.get('name') or 'Unnamed Size'
-                
-        else:
-            # Case B: Not Quantifiable - name and name_b should be synced
-            # If user provided 'name' but not 'name_b' (direct edit in UI)
-            if 'name' in vals and 'name_b' not in vals:
-                vals['name_b'] = vals['name']
-            
-            # If user provided 'name_b' but not 'name' (standard Odoo behavior/import)
-            elif 'name_b' in vals and 'name' not in vals:
-                vals['name'] = vals['name_b']
-
-        return super(PAV_extension, self).create(vals)
-    
+#            else:
+#                rec.name = rec.name_b or "Unnamed Value"
 
     @api.depends('width', 'length')
     def _compute_area(self):
@@ -92,6 +58,88 @@ class PAV_extension(models.Model):
                 # If roll is False, concatenate with 'x' in between
                 #record.concatenated_value = f"{str(record.float1)} x {str(record.float2)}"
                 record.size_name = "{} x {}".format(str(record.width), str(record.length))
+                
+
+    def _inverse_name(self):
+            """ 
+            We need an inverse method so Odoo knows the field is editable.
+            Since we removed name_b, we don't need to 'push' the value anywhere,
+            but the presence of this method prevents the compute from wiping 
+            manual changes when the record is saved.
+            """
+            pass
+
+"""
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            attribute_id = vals.get('attribute_id')
+            attribute = self.env['product.attribute'].browse(attribute_id)
+            
+            if attribute.quantifiable:
+                # 1. Force the values to be floats (default to 1.0)
+                width_val = float(vals.get('width', 1.0))
+                length_val = float(vals.get('length', 1.0))
+                is_roll = vals.get('roll', False)
+
+                # 2. Format to exactly one decimal place (e.g., 6.0)
+                # %.1f ensures that 6 becomes "6.0" and 6.5 remains "6.5"
+                w = "%.1f" % width_val
+                l = "%.1f" % length_val
+
+                if is_roll:
+                    generated_name = f"Roll W {w}"
+                else:
+                    generated_name = f"{w} x {l}"
+                
+                # 3. Apply to both name and name_b immediately
+                vals['name'] = generated_name
+                vals['name_b'] = generated_name
+            else:
+                # Standard logic for non-quantifiable
+                if 'name' in vals and 'name_b' not in vals:
+                    vals['name_b'] = vals['name']
+                elif 'name_b' in vals and 'name' not in vals:
+                    vals['name'] = vals['name_b']
+                    
+        return super(PAV_extension, self).create(vals_list)
+    
+    
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            # Fetch the attribute to check quantifiable status
+            attribute = self.env['product.attribute'].browse(vals.get('attribute_id'))
+            
+            if attribute.quantifiable:
+                # Replicate the logic from _compute_size_name
+                # We use vals.get with a default to avoid KeyError
+                w = str(vals.get('width', 1.0))
+                l = str(vals.get('length', 1.0))
+                is_roll = vals.get('roll', False)
+
+                if is_roll:
+                    generated_name = f"Roll W {w}"
+                else:
+                    generated_name = "{} x {}".format(w, l)
+                
+                # Populate BOTH fields to satisfy database constraints
+                vals['name'] = generated_name
+                vals['name_b'] = generated_name
+            else:
+                # Logic for non-quantifiable attributes (manual editing)
+                if 'name' in vals and 'name_b' not in vals:
+                    vals['name_b'] = vals['name']
+                elif 'name_b' in vals and 'name' not in vals:
+                    vals['name'] = vals['name_b']
+                # If both are missing, use your default from the field definition
+                elif 'name' not in vals and 'name_b' not in vals:
+                    vals['name'] = vals['name_b'] = 'new'
+                    
+        return super(PAV_extension, self).create(vals_list)
+"""    
+
+    
 
     
 
