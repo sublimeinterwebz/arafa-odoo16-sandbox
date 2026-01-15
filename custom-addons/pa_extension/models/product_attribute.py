@@ -57,7 +57,18 @@ class PAV_extension(models.Model):
             else:
                 # If roll is False, concatenate with 'x' in between
                 #record.concatenated_value = f"{str(record.float1)} x {str(record.float2)}"
-                record.size_name = "{} x {}".format(str(record.width), str(record.length))
+                formated_sizename = "{} x {}".format(str(record.width), str(record.length))
+                record.size_name = f"\u202a{formated_sizename}\u202c"
+    
+
+    @api.depends('width', 'length', 'roll')            
+    def _compute_size_name(self):
+        for record in self:
+            if record.roll:
+                record.size_name = f"Roll W {str(record.width)}"
+            else:
+                # Wrap the string in LTR markers
+                record.size_name = "\u202a%.1f x %.1f\u202c" % (record.width, record.length)
                 
 
     def _inverse_name(self):
