@@ -17,8 +17,58 @@ class PAV_extension(models.Model):
     roll = fields.Boolean(string="Carpet Roll", default=False)
     qf = fields.Float(string="Quantity Factor", compute='_compute_area', store=True)
     size_name = fields.Text(string='Carpet Size', compute='_compute_size_name')
+    name = fields.Char(
+        compute="_compute_name", 
+        inverse="_inverse_name",
+        store=True, 
+        readonly=False, 
+        required=True
+    )
 
+    @api.depends('size_name', 'name_b', 'attribute_id.quantifiable')
+    def _compute_name(self):
+        for rec in self:
+            if rec.attribute_id and rec.attribute_id.quantifiable:
+                rec.name = rec.size_name or "Unnamed Size"
+            else:
+                rec.name = rec.name_b or "Unnamed Value"
+
+    def _inverse_name(self):
+        for rec in self:
+            # When user edits 'name', we push it to 'name_b' 
+            # to satisfy the required=True constraint.
+            if rec.attribute_id and not rec.attribute_id.quantifiable:
+                rec.name_b = rec.name
+
+    @api.model
+    def create(self, vals):
+        # 1. Fetch the attribute to check if it's quantifiable
+        attribute_id = vals.get('attribute_id')
+        attribute = self.env['product.attribute'].browse(attribute_id)
+
+        if attribute and attribute.quantifiable:
+            # Case A: Quantifiable - name should follow size_name
+            # We ensure name_b gets a value anyway because it is required=True
+            if 'size_name' in vals:
+                vals['name'] = vals['size_name']
+            
+            if 'name_b' not in vals:
+                # Fallback for the required constraint on name_b
+                vals['name_b'] = vals.get('name') or 'Unnamed Size'
+                
+        else:
+            # Case B: Not Quantifiable - name and name_b should be synced
+            # If user provided 'name' but not 'name_b' (direct edit in UI)
+            if 'name' in vals and 'name_b' not in vals:
+                vals['name_b'] = vals['name']
+            
+            # If user provided 'name_b' but not 'name' (standard Odoo behavior/import)
+            elif 'name_b' in vals and 'name' not in vals:
+                vals['name'] = vals['name_b']
+
+        return super(PAV_extension, self).create(vals)
     
+
     @api.depends('width', 'length')
     def _compute_area(self):
         for record in self:
@@ -43,26 +93,6 @@ class PAV_extension(models.Model):
                 #record.concatenated_value = f"{str(record.float1)} x {str(record.float2)}"
                 record.size_name = "{} x {}".format(str(record.width), str(record.length))
 
-    name = fields.Char(compute="_compute_name", store=True, readonly=True, required=True)
+    
 
-    @api.model
-    def create(self, vals):
-        #"""Ensure 'name' is populated before creation."""
-        attribute_id = vals.get('attribute_id')
-        attribute = self.env['product.attribute'].browse(attribute_id)
-
-        if attribute and attribute.quantifiable:
-            vals['name'] = vals.get('size_name', 'Unnamed Size')
-        else:
-            vals['name'] = vals.get('name_b', 'Unnamed Value')
-
-        return super(PAV_extension, self).create(vals)
-
-    @api.depends('size_name', 'name_b', 'attribute_id.quantifiable')
-    def _compute_name(self):
-        #"""Compute 'name' after creation."""
-        for rec in self:
-            if rec.attribute_id and rec.attribute_id.quantifiable:
-                rec.name = rec.size_name or "Unnamed Size"
-            else:
-                rec.name = rec.name_b or "Unnamed Value"
+    
