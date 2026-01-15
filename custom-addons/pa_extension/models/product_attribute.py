@@ -20,10 +20,10 @@ class PAV_extension(models.Model):
     name = fields.Char(
         compute="_compute_name", 
         inverse="_inverse_name",
-        store=True, 
+        store=False, 
         readonly=False, 
         required=False,
-        default="new"
+        #default="new"
     )
 
     @api.depends('size_name', 'attribute_id.quantifiable')
@@ -31,9 +31,12 @@ class PAV_extension(models.Model):
         for rec in self:
             # ONLY assign to rec.name here
             if rec.attribute_id.quantifiable:
-                rec.name = rec.size_name or "Unnamed Size"
-#            else:
-#                rec.name = rec.name_b or "Unnamed Value"
+                rec.name = f"\u202a{rec.size_name}\u202c" or "Unnamed Size"
+            else:
+                # If not quantifiable, keep current name or set default
+                if not rec.name:
+                    rec.name = "New Value"
+
 
     @api.depends('width', 'length')
     def _compute_area(self):
