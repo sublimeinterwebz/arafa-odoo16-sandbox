@@ -1285,7 +1285,7 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_product_product__unit_price
 msgid "Net Unit Price"
-msgstr "صافي السعر"
+msgstr "صافي سعر الوحدة"
 
 #. module: acc_enhance
 #. odoo-python
