@@ -61,6 +61,9 @@
             <xpath expr="//field[@name='lst_price']" position="attributes">
                 <attribute name="optional">hide</attribute>
             </xpath>
+            <xpath expr="//field[@name='virtual_available']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
             <xpath expr="//field[@name='standard_price']" position="attributes">
                 <attribute name="groups">account.group_account_manager</attribute>
                 <attribute name="optional">hide</attribute>

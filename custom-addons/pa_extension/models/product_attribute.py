@@ -89,23 +89,6 @@ class PAV_extension(models.Model):
                 # Check if this is a size_name based attribute to give a better error
                 msg = _("The value '%s' already exists for this attribute.") % record.name
                 if record.attribute_id.quantifiable:
-                    msg = _("The size '%s' already exists.") % record.size_name
+                    msg = _("The size '%s' already exists. You cannot create duplicate sizes !!") % record.size_name
                 raise ValidationError(msg)
 
-"""        
-    @api.constrains('name', 'size_name', 'attribute_id')
-    def _check_duplicates(self):
-        for record in self:
-            # We search the database for any OTHER record with the same values
-            # under the same attribute parent.
-            
-            if record.name:
-                duplicate_name = self.search([
-                    ('id', '!=', record.id),
-                    ('attribute_id', '=', record.attribute_id.id),
-                    ('name', '=', record.name)
-                ], limit=1)
-                if duplicate_name:
-                    raise ValidationError(_("Duplicate detected: The name '%s' is already used for this attribute.") % record.name)
-
-"""           
