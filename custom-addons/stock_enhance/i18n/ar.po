@@ -1,0 +1,495 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* stock_enhance
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 16.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-01-17 13:48+0000\n"
+"PO-Revision-Date: 2026-01-17 13:48+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: stock_enhance
+#. odoo-python
+#: code:addons/stock_enhance/models/account_move.py:0
+#, python-format
+msgid " Please select a picking type"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_inherit
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_lot
+msgid ""
+"<span attrs=\"{'invisible': ['|', ('state', '=', 'done'), "
+"('from_immediate_transfer', '=', True)]}\"> / </span>"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.report_product_product_barcode
+#: model_terms:ir.ui.view,arch_db:stock_enhance.report_product_template_barcode
+#: model_terms:ir.ui.view,arch_db:stock_enhance.report_simple_barcode
+msgid "<span class=\"text-muted\">No barcode available</span>"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.report_product_product_barcode
+#: model_terms:ir.ui.view,arch_db:stock_enhance.report_product_template_barcode
+msgid "<span class=\"text-muted\">No company information available</span>"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.report_simple_barcode
+msgid "<span style=\"float:right;\">-</span>"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_lot
+msgid "<span>Clear All</span>"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_inherit
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_lot
+msgid "<span>Select All</span>"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.actions.act_window,name:stock_enhance.action_product_attribute_value_custom
+#: model:ir.ui.menu,name:stock_enhance.menu_quantifiable_attributes_2
+msgid "Attribute Values"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_account_move_line__barcode_lookup
+#: model:ir.model.fields,field_description:stock_enhance.field_stock_move_line__lot_id
+msgid "Barcode"
+msgstr "رقم الدفعة/الرقم التسلسلي "
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_stock_move__barcode_lookup
+msgid "Barcode Lookup"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_import_lots_quantities_wizard
+msgid "Cancel"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_lot
+msgid "Clear Lines"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_lot
+msgid "Close"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_product_product__company_id
+#: model:ir.model.fields,field_description:stock_enhance.field_product_template__company_id
+msgid "Company"
+msgstr "الشركة "
+
+#. module: stock_enhance
+#: model:ir.model,name:stock_enhance.model_res_config_settings
+msgid "Config Settings"
+msgstr "تهيئة الإعدادات "
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_lot
+msgid "Confirm"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_import_lots_quantities_wizard__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_import_lots_quantities_wizard__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_res_config_settings__default_selling_mode
+msgid "Default Selling Mode"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_res_config_settings_inherit_selling_mode
+msgid "Default selling mode for new transactions"
+msgstr ""
+
+#. module: stock_enhance
+#. odoo-python
+#: code:addons/stock_enhance/models/stock_move.py:0
+#, python-format
+msgid "Detailed Operations"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_lot
+msgid "Discard"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_import_lots_quantities_wizard__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: stock_enhance
+#. odoo-python
+#: code:addons/stock_enhance/models/importex.py:0
+#, python-format
+msgid "Error generating template: %s"
+msgstr ""
+
+#. module: stock_enhance
+#. odoo-python
+#: code:addons/stock_enhance/models/importex.py:0
+#, python-format
+msgid "Error processing the file: %s"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_import_lots_quantities_wizard__file
+msgid "File"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_import_lots_quantities_wizard__filename
+msgid "Filename"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_stock_picking__from_rbill
+msgid "From Rbill"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_product_product__lot_bar_gen
+#: model:ir.model.fields,field_description:stock_enhance.field_product_template__lot_bar_gen
+msgid "Generated Barcode"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_import_lots_quantities_wizard__id
+msgid "ID"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_import_lots_quantities_wizard
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_inherit
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_lot
+msgid "Import"
+msgstr ""
+
+#. module: stock_enhance
+#. odoo-python
+#: code:addons/stock_enhance/models/stock_move.py:0
+#, python-format
+msgid "Import Lots & Quantities"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_import_lots_quantities_wizard
+msgid "Import Lots and Quantities"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model,name:stock_enhance.model_import_lots_quantities_wizard
+msgid "Import Lots and Quantities Wizard"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.actions.act_window,help:stock_enhance.action_inventory_adjustments_custom
+msgid "Import your inventory here."
+msgstr ""
+
+#. module: stock_enhance
+#. odoo-python
+#: code:addons/stock_enhance/models/importex.py:0
+#, python-format
+msgid "Invalid data in row %s. Lot Name and Quantity Done are required."
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.actions.act_window,name:stock_enhance.action_inventory_adjustments_custom
+msgid "Inventory Adjustments"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model,name:stock_enhance.model_account_move
+msgid "Journal Entry"
+msgstr "قيد اليومية"
+
+#. module: stock_enhance
+#: model:ir.model,name:stock_enhance.model_account_move_line
+msgid "Journal Item"
+msgstr "عنصر اليومية"
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_stock_picking__journal_item_ids
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_picking_form_inherit_journal_tab
+msgid "Journal Items"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_import_lots_quantities_wizard____last_update
+msgid "Last Modified on"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_import_lots_quantities_wizard__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_import_lots_quantities_wizard__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_stock_move__move_lines_count
+msgid "Lines Count"
+msgstr "عدد بنود الحركة "
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_product_product__product_bar_gen
+#: model:ir.model.fields,field_description:stock_enhance.field_product_template__product_bar_gen
+msgid "Local Barcode"
+msgstr "تعيين باركود داخلي"
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_stock_move_line__lot_name
+msgid "Lot Name"
+msgstr "اسم الدفعة/الرقم التسلسلي "
+
+#. module: stock_enhance
+#: model:ir.model.fields,help:stock_enhance.field_stock_move_line__lot_name
+msgid "Lot name automatically assigned when conditions are met."
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model,name:stock_enhance.model_stock_lot
+msgid "Lot/Serial"
+msgstr "رقم الدفعة/الرقم التسلسلي "
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_line_operation_tree_lot
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_form_inherit
+msgid "Lot/Serial Number"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.actions.report,name:stock_enhance.action_report_stock_move_barcode
+#: model:ir.actions.report,name:stock_enhance.action_report_stock_move_line_barcode
+msgid "Lots Barcode (PDF)"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.actions.act_window,help:stock_enhance.action_inventory_adjustments_custom
+msgid "Map your Excel file to 'Product', 'Location', and 'Counted Quantity'."
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_lot
+msgid "Move Detail"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_stock_lot__quantity
+msgid "On Hand Quantity"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.ui.menu,name:stock_enhance.menu_custom_inventory_adjustments
+msgid "Physical Inventory"
+msgstr ""
+
+#. module: stock_enhance
+#. odoo-python
+#: code:addons/stock_enhance/models/importex.py:0
+#, python-format
+msgid "Please upload a file."
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_inherit
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_lot
+msgid "Print"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model,name:stock_enhance.model_product_template
+msgid "Product"
+msgstr "المنتج"
+
+#. module: stock_enhance
+#: model:ir.model,name:stock_enhance.model_stock_move_line
+msgid "Product Moves (Stock Move Line)"
+msgstr "تحركات المنتج (بنود حركة المخزون)"
+
+#. module: stock_enhance
+#: model:ir.model,name:stock_enhance.model_product_product
+msgid "Product Variant"
+msgstr "متغير المنتج "
+
+#. module: stock_enhance
+#: model:ir.model.fields.selection,name:stock_enhance.selection__account_move__selling_mode__retail
+#: model:ir.model.fields.selection,name:stock_enhance.selection__res_config_settings__default_selling_mode__retail
+msgid "Retail"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_form_inherit
+msgid "Save"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,help:stock_enhance.field_account_move_line__barcode_lookup
+msgid "Scan a product barcode to add it to the invoice lines."
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_stock_move_line__select_print
+msgid "Select"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_stock_move__select_all
+msgid "Select All"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_inherit
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_lot
+msgid "Select Lines"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,help:stock_enhance.field_stock_move__select_all
+msgid "Select all move records"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_account_bank_statement_line__selling_mode
+#: model:ir.model.fields,field_description:stock_enhance.field_account_move__selling_mode
+#: model:ir.model.fields,field_description:stock_enhance.field_account_payment__selling_mode
+msgid "Selling Mode"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,help:stock_enhance.field_res_config_settings__default_selling_mode
+msgid "Set the default selling mode for invoices."
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,help:stock_enhance.field_product_product__lot_bar_gen
+#: model:ir.model.fields,help:stock_enhance.field_product_template__lot_bar_gen
+msgid ""
+"Set true if lot barcode is mostly system generated for this product and "
+"isn't normally recieved encoded."
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,help:stock_enhance.field_product_product__product_bar_gen
+#: model:ir.model.fields,help:stock_enhance.field_product_template__product_bar_gen
+msgid ""
+"Set true if product does not have a GTIN barcode,also set to true auto "
+"generate local barcode(s) for exisiting variants with null barcode."
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model,name:stock_enhance.model_stock_move
+msgid "Stock Move"
+msgstr "حركة المخزون"
+
+#. module: stock_enhance
+#. odoo-python
+#: code:addons/stock_enhance/models/stock_enhan.py:0
+#, python-format
+msgid "The Serial Numbers sequence is not configured or returned no value."
+msgstr ""
+
+#. module: stock_enhance
+#. odoo-python
+#: code:addons/stock_enhance/models/stock_enhan.py:0
+#, python-format
+msgid ""
+"The Serial Numbers sequence is not found. Please ensure it is configured "
+"correctly."
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,help:stock_enhance.field_stock_move__barcode_lookup
+msgid "The barcode or serial number from the invoice line."
+msgstr ""
+
+#. module: stock_enhance
+#. odoo-python
+#: code:addons/stock_enhance/models/stock_enhan.py:0
+#, python-format
+msgid "The field Number of SN is not set. Please provide a valid value."
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields,help:stock_enhance.field_stock_lot__quantity
+msgid "The total quantity on hand for this lot across all locations."
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model,name:stock_enhance.model_stock_picking
+msgid "Transfer"
+msgstr "الشحنة"
+
+#. module: stock_enhance
+#. odoo-python
+#: code:addons/stock_enhance/models/stock_enhan.py:0
+#, python-format
+msgid ""
+"Unable to retrieve the next serial number from the Serial Numbers sequence. Please ensure the sequence exists and is correctly configured.\n"
+"\n"
+"Details: %s"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_form_inherit
+msgid "Unit of Measure"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_import_lots_quantities_wizard
+msgid ""
+"Upload an excel sheet with two labeled columns, first insert the values of "
+"Serial numbers on the left column and then  lot quantities in order to "
+"successfully import the data."
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.stock_view_picking_form_inherit
+msgid "Valuation"
+msgstr ""
+
+#. module: stock_enhance
+#: model:ir.model.fields.selection,name:stock_enhance.selection__account_move__selling_mode__wholesale
+#: model:ir.model.fields.selection,name:stock_enhance.selection__res_config_settings__default_selling_mode__wholesale
+msgid "Wholesale"
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_line_operation_tree_lot
+msgid "Write your SN/LN one by one or copy paste a list."
+msgstr ""
+
+#. module: stock_enhance
+#: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_form_inherit
+msgid "Write your SN/LN one by one or scan Barcodes"
+msgstr ""

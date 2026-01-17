@@ -742,7 +742,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:acc_enhance.field_product_template__disable_att_extra_price
 #: model:ir.model.fields,field_description:acc_enhance.field_product_template_attribute_value__disable_att_extra_price
 msgid "Disable Attribute Extra Price"
-msgstr ""
+msgstr "تجاهل زيادة سعر المتغيير"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt
