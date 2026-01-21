@@ -83,6 +83,39 @@ class ResPartner(models.Model):
                         f"The mobile number {partner.mobile} is already used by another partner."
                     )
                 
+    
+    def open_whatsapp(self):
+        self.ensure_one()  # Ensures the button works for one contact at a time
+        if self.mobile:
+            # Remove any non-numerical characters (spaces, dashes, etc.)
+            clean_mobile = "".join(filter(str.isdigit, self.mobile))
+            
+            # Build the URL. Note: we assume Egypt (+2) based on your original code.
+            # If the number already starts with '2', we avoid double-adding it.
+            phone_number = clean_mobile if clean_mobile.startswith('2') else f"2{clean_mobile}"
+            
+            url = f"https://wa.me/{phone_number}?text=Hello%20{self.name},"
+            
+            return {
+                'type': 'ir.actions.act_url',
+                'url': url,
+                'target': 'new',
+            }
+        else:
+            # Optional: Show a notification if the mobile is missing
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': 'Missing Mobile Number',
+                    'message': 'Please provide a mobile number to open WhatsApp.',
+                    'sticky': False,
+                }
+            }
+    
+    
+    """
+    
     def open_whatsapp(self):
         for record in self:
             if record.mobile:
@@ -92,3 +125,5 @@ class ResPartner(models.Model):
                     'url': url,
                     'target': 'new',
                 }
+            
+    """
