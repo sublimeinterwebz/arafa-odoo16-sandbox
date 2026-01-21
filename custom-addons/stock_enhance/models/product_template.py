@@ -1,5 +1,6 @@
 from odoo import models, fields, api
 
+
 class ProductTemplate(models.Model):
     _inherit = 'product.template'
 
@@ -55,6 +56,11 @@ class ProductTemplate(models.Model):
             variants = template.product_variant_ids.filtered(lambda v: not v.barcode)
             for variant in variants:
                 variant.barcode = self.env['ir.sequence'].next_by_code('product.local.barcode')
+    
+    # We redefine the field to remove the inverse method that often 
+    # pushes variant images back to the template.
+    image_1920 = fields.Image("Image", compute=False, inverse=False, store=True)
+    
 
 class ProductProduct(models.Model):
     _inherit = 'product.product'
@@ -68,3 +74,19 @@ class ProductProduct(models.Model):
                 product.barcode = self.env['ir.sequence'].next_by_code('product.local.barcode')
         return products
     
+    # On the variant, we override the compute method so it ONLY looks
+    # at 'image_variant_1920' and ignores 'product_tmpl_id.image_1920'.
+    @api.depends('image_variant_1920')
+    def _compute_image_1920(self):
+        for record in self:
+            record.image_1920 = record.image_variant_1920
+
+    # We also override the inverse method to ensure that saving an image
+    # on the variant form ONLY writes to the variant field.
+    def _set_image_1920(self):
+        for record in self:
+            record.image_variant_1920 = record.image_1920
+
+
+
+

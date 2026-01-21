@@ -5,3 +5,5 @@ from . import account_move
 from . import product_template
 from . import importex
 from . import stock_picking
+#from . import image_comp
+

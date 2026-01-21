@@ -16,7 +16,7 @@
     'application': False,
     'assets': {
         'web.assets_backend': [
-            'stock_enhance/static/src/css/custom_styles.css',
+            'stock_enhance/static/src/css/custom_styles.css', 'stock_enhance/static/src/js/image_upload.js',
         ],
     }
 
