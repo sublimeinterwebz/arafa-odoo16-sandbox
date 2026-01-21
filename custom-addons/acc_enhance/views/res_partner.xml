@@ -11,13 +11,29 @@
                 <attribute name="groups">account.group_account_manager,account.group_account_user,account.group_account_readonly</attribute>
             </xpath>
 
+            <!--
+
             <xpath expr="//field[@name='mobile']" position="after">
-                <button name="open_whatsapp"
-                        type="object"
-                        icon="fa-whatsapp"
-                        string=" Send WhatsApp"
-                        class="btn-link oe_inline" 
-                        attrs="{'invisible': [('mobile', '=', False)]}"/>
+                <field name="whatsapp_url" 
+                    widget="url" 
+                    text="WhatsApp" 
+                    icon="fa-whatsapp"
+                    attrs="{'invisible': [('mobile', '=', False)]}"
+                    class="btn-link oe_inline"/>
+            </xpath>
+
+            -->
+
+            <xpath expr="//field[@name='mobile']" position="after">
+                <field name="whatsapp_url" invisible="1"/>
+                
+                <button name="action_open_whatsapp" 
+                        type="object" 
+                        icon="fa-whatsapp" 
+                        string="WhatsApp" 
+                        class="btn-link oe_inline"
+                        attrs="{'invisible': [('mobile', '=', False)]}"
+                        />
             </xpath>
 
         </field>

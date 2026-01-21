@@ -1,6 +1,7 @@
 from odoo import models, api, fields
 from odoo.exceptions import ValidationError
 import re
+from odoo.tools import html_escape
 
 PHONE_RE = re.compile(r'^[+\d][\d\s\-()]{4,}$')
 
@@ -83,7 +84,30 @@ class ResPartner(models.Model):
                         f"The mobile number {partner.mobile} is already used by another partner."
                     )
                 
-    
+    whatsapp_url = fields.Char(compute='_compute_whatsapp_url')
+
+    @api.depends('mobile', 'name')
+    def _compute_whatsapp_url(self):
+        for record in self:
+            if record.mobile:
+                # Remove spaces/dashes
+                clean_mobile = "".join(filter(str.isdigit, record.mobile))
+                # Add country code for Egypt if missing
+                phone = clean_mobile if clean_mobile.startswith('2') else f"2{clean_mobile}"
+                # Set the URL
+                record.whatsapp_url = f"https://wa.me/{phone}?text=Hello%20{record.name},"
+            else:
+                record.whatsapp_url = False
+
+    def action_open_whatsapp(self):
+        self.ensure_one()
+        if self.whatsapp_url:
+            return {
+                'type': 'ir.actions.act_url',
+                'url': self.whatsapp_url,
+                'target': 'self', # 'self' opens in the current tab, bypassing the iPhone pop-up blocker
+            }
+
     def open_whatsapp(self):
         self.ensure_one()  # Ensures the button works for one contact at a time
         if self.mobile:
@@ -112,10 +136,8 @@ class ResPartner(models.Model):
                     'sticky': False,
                 }
             }
-    
-    
+        
     """
-    
     def open_whatsapp(self):
         for record in self:
             if record.mobile:
