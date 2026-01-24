@@ -13,6 +13,18 @@
         <field name="paperformat_id" ref="acc_enhance.receipt_paper_format"/>
     </record>
 
+    <record id="action_report_receipt_fresh_ar_cn" model="ir.actions.report">
+        <field name="name">Thermal Receipt CN Ar</field>
+        <field name="model">account.move</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">acc_enhance.report_receipt_fresh_ar_cn</field>
+        <field name="report_file">acc_enhance.report_receipt_fresh_ar_cn</field>
+        <field name="print_report_name">'Receipt - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="account.model_account_move"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="acc_enhance.receipt_paper_format"/>
+    </record>
+
     <record id="action_report_receipt_fresh_en" model="ir.actions.report">
         <field name="name">Thermal Receipt En</field>
         <field name="model">account.move</field>
@@ -129,6 +141,142 @@
                             <t t-if="doc.amount_residual == 0">
                                 <div style="font-size: 20px;">خالص الثمن</div>
                             </t>
+                            
+                            <t t-if="res_company.report_footer">
+                                <div t-raw="res_company.report_footer"/>
+                            </t>
+                            <div style="margin-top: 5px; direction: ltr; color: #0d0d0d;">
+                                Printed: <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d-%m-%Y %I:%M %p')"/>
+                            </div>
+
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_receipt_fresh_ar_cn">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.basic_layout">
+                    <div class="page" style="direction: rtl; text-align: right; font-size: 12px; color: black; width: 100%;">
+                        
+                        <div style="text-align: center; margin-bottom: 10px;">
+                            <t t-if="res_company.logo">
+                                <img t-att-src="image_data_uri(res_company.logo)" style="max-height: 180px; width: auto; margin-bottom: 5px;"/>
+                            </t>
+                            <div style="font-size: 20px; font-weight: bold; margin-bottom: 12px;"><t t-esc="res_company.name"/></div>
+                            <div style="font-size: 13px; font-weight: bold; margin-bottom: 6px;"><t t-esc="doc.name"/></div>
+                            
+                            <div style="margin-bottom: 10px; margin-top: 5px;">
+                                <barcode 
+                                    t-field="doc.name" 
+                                    t-options="{'widget': 'barcode', 'width': 300, 'height': 25}"
+                                    t-att-style="'width: 100%; height: auto;'"
+                                />
+                            </div>
+
+                            <div style="width: 100%; text-align: center; margin-top: 5px; display: block;">
+                                <div style="display: inline-block; direction: rtl; font-size: 10px;">
+                                    <span> التاريخ </span>
+                                    <t t-esc="doc.create_date.strftime('%d-%m-%Y %I:%M %p').replace('AM', 'ص').replace('PM', 'م')"/>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div style="border-top: 1px dashed black; margin: 8px 0;"></div>
+
+                        <t t-set="credit_notes" t-value="doc.env['account.move'].search([('move_type', '=', 'out_refund'), ('invoice_origin', '=', doc.name), ('state', '=', 'posted')])"/>
+
+                        <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+                            <thead>
+                                <tr style="border-bottom: 1px solid black;">
+                                    <th style="text-align: right; padding-bottom: 3px;">الصنف</th>
+                                    <th style="text-align: center; width: 35px;">خصم</th>
+                                    <th style="text-align: center; width: 35px;">كمية</th>
+                                    <th style="text-align: center; width: 65px;">اجمالي</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                <t t-foreach="doc.invoice_line_ids" t-as="line">
+                                    <t t-set="refund_lines" t-value="credit_notes.mapped('invoice_line_ids').filtered(lambda r: r.product_id == line.product_id)"/>
+                                    <t t-set="refunded_qty" t-value="sum(refund_lines.mapped('quantity'))"/>
+                                    
+                                    <t t-set="net_qty" t-value="line.quantity - refunded_qty"/>
+
+                                    <t t-if="net_qty &gt; 0">
+                                        <tr style="border-bottom: 0.5px solid #eee;">
+                                            <td style="padding: 4px 0; text-align: right; vertical-align: top;">
+                                                <span style="font-weight: bold;"><t t-esc="line.product_id.name"/></span>
+                                                <t t-if="line.product_id.product_template_attribute_value_ids">
+                                                    <div style="font-size: 9px; color: #0c0c0c;">
+                                                        <t t-esc="', '.join(line.product_id.product_template_attribute_value_ids.mapped('name'))"/>
+                                                    </div>
+                                                </t>
+                                            </td>
+                                            <td style="text-align: center; vertical-align: top; padding-top: 4px;">
+                                                <t t-if="line.discount > 0">
+                                                    <t t-esc="str(int(round(line.discount))) + '%'"/>
+                                                </t>
+                                            </td>
+                                            <td style="text-align: center; vertical-align: top; padding-top: 4px;">
+                                                <t t-esc="'%g' % net_qty"/>
+                                            </td>
+                                            <td style="text-align: center; vertical-align: top; padding-top: 4px;">
+                                                <t t-set="net_subtotal" t-value="(line.price_unit * net_qty) * (1 - line.discount/100)"/>
+                                                <t t-esc="'{:,.2f}'.format(net_subtotal)"/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <t t-set="net_gross" t-value="0.0"/>
+                        <t t-set="net_discount" t-value="0.0"/>
+                        <t t-set="net_total_final" t-value="0.0"/>
+
+                        <t t-foreach="doc.invoice_line_ids" t-as="l">
+                            <t t-set="r_qty" t-value="sum(credit_notes.mapped('invoice_line_ids').filtered(lambda r: r.product_id == l.product_id).mapped('quantity'))"/>
+                            <t t-set="remaining_qty" t-value="l.quantity - r_qty"/>
+                            
+                            <t t-if="remaining_qty &gt; 0">
+                                <t t-set="net_gross" t-value="net_gross + (l.price_unit * remaining_qty)"/>
+                                <t t-set="line_net_total" t-value="(l.price_unit * remaining_qty) * (1 - l.discount/100)"/>
+                                <t t-set="net_total_final" t-value="net_total_final + line_net_total"/>
+                            </t>
+                        </t>
+                        <t t-set="net_discount" t-value="net_gross - net_total_final"/>
+
+                        <div style="margin-top: 10px; border-top: 1px solid black; padding-top: 5px;">
+                            <table style="width: 100%; font-size: 14px;">
+                                <tr t-if="net_discount &gt; 0.01">
+                                    <td style="text-align: right; padding-top: 5px;">الاجمالي</td>
+                                    <td style="text-align: center; padding-top: 5px;">
+                                        <t t-esc="'{:,.2f}'.format(net_gross)"/>
+                                    </td>
+                                </tr>
+                                
+                                <tr t-if="net_discount &gt; 0.01">
+                                    <td style="text-align: right; padding-top: 5px;">الخصم</td>
+                                    <td style="text-align: center; padding-top: 5px;">
+                                        <t t-esc="'{:,.2f}'.format(net_discount)"/>
+                                    </td>
+                                </tr>
+                                
+                                <tr style="font-weight: bold; font-size: 14px;">
+                                    <td style="text-align: right; padding-top: 5px;">الاجمالي الصافي</td>
+                                    <td style="text-align: center; padding-top: 5px;">
+                                        <t t-esc="'{:,.2f}'.format(net_total_final)"/>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <div style="text-align: center; margin-top: 15px; font-size: 10px;">
                             
                             <t t-if="res_company.report_footer">
                                 <div t-raw="res_company.report_footer"/>
