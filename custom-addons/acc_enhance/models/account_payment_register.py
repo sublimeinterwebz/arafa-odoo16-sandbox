@@ -35,37 +35,41 @@ class AccountPaymentRegister(models.TransientModel):
         default = 'open'
     )
 
-    def distribute_payment_difference(self):
+    def distribute_payment_difference(self, amount=None):
         """Distributes payment difference across invoice lines based on their price_subtotal weight."""
         for wizard in self:
             move = wizard.line_ids.mapped('move_id')  # Get the related account.move (invoice)
             if not move or move.move_type not in ('out_invoice', 'in_invoice'):
-                continue  # Ensure it's an invoice before proceeding
+                continue
 
-            payment_diff = wizard.payment_difference
+            # PRIORITY: 1. Passed amount argument, 2. Context, 3. Field value
+            payment_diff = amount or self._context.get('forced_payment_difference') or wizard.payment_difference
+            
             if not payment_diff:
-                continue  # No difference to distribute
+                continue
 
             invoice_lines = move.invoice_line_ids.filtered(lambda l: l.price_subtotal > 0 and l.price_unit > 0)
-
             total_subtotal = sum(invoice_lines.mapped('price_subtotal'))
+            
             if not total_subtotal:
-                continue  # Avoid division by zero
+                continue
 
             for line in invoice_lines:
                 weight = line.price_subtotal / total_subtotal
-                discount_share = payment_diff * weight  # Each line's share of payment difference
+                discount_share = payment_diff * weight
 
-                # Adjust discount calculation
-                new_discount = 1 - ((line.price_subtotal - discount_share) / (line.tq * line.price_unit))
-                new_discount = max(0, min(100, new_discount * 100))
+                # Use the 'tq' field as per your original logic
+                # Formula: 1 - ((Subtotal - Share) / (Quantity * Price))
+                denominator = line.tq * line.price_unit
+                if denominator:
+                    new_discount = 1 - ((line.price_subtotal - discount_share) / denominator)
+                    new_discount = max(0, min(100, new_discount * 100))
+                    line.discount = new_discount
 
-                line.discount = new_discount  # Update the discount field
-
-            # Ensure the move (invoice) is recomputed after changes
+            # Ensure the move (invoice) is recomputed and flushed after changes
             move._compute_amount()
-
-            # Update the payment register's amount field with the new invoice total
+            
+            # Since you are in a wizard, we update the amount to match the new total
             wizard.amount = move.amount_total
 
     @api.depends('early_payment_discount_mode', 'line_ids')
@@ -82,32 +86,86 @@ class AccountPaymentRegister(models.TransientModel):
             else:
                 wizard.cust_invoice = False
 
+    
     def action_create_payments_2(self):
-        """ Run distribute_payment_difference first if conditions are met, then the original method """
+        notification_msg = False
+        
         for record in self:
             if record.cust_invoice and record.payment_difference_handling_2 == 'discount':
-                 # Get the logged-in user's discount limit
-                user_discount_limit = self.env.user.discount_limit
+                
+                # --- NEW FIX: Capture the ACTUAL amount the user wants to pay now ---
+                # We store this because distribute_payment_difference will overwrite it
+                original_payment_amount = record.amount
 
-                # Get the total amount from the related invoice
+                # 1. FREEZE DATA
+                stored_diff = record.payment_difference
+                currency = record.currency_id
+                
+                # Security Limit Check
+                user_limit = self.env.user.discount_limit
                 invoice_total = sum(record.line_ids.mapped('move_id.amount_total'))
-                max_allowed_discount = (user_discount_limit / 100) * invoice_total
+                max_allowed = (user_limit / 100) * invoice_total
+                
+                if stored_diff > max_allowed:
+                    formatted_max = formatLang(self.env, max_allowed, currency_obj=currency)
+                    raise UserError(_("Discount exceeds your limit. Max: %s") % formatted_max)
 
-                formatted_discount = formatLang(self.env, max_allowed_discount, currency_obj=record.currency_id)
+                # 2. IDENTIFY & UNRECONCILE
+                invoice_lines = record.line_ids.filtered(lambda l: l.move_id.is_invoice())
+                all_partials = invoice_lines.matched_debit_ids + invoice_lines.matched_credit_ids
+                
+                prev_payments = self.env['account.move.line']
+                for partial in all_partials:
+                    counterpart = partial.credit_move_id if partial.debit_move_id in invoice_lines else partial.debit_move_id
+                    prev_payments |= counterpart
 
-                # Check if the payment difference exceeds the allowed discount limit
-                if record.payment_difference > max_allowed_discount:
-                    raise UserError(_(
-                        "Discount cannot exceed your approved limit.\n\n"
-                        "Your allowed limit: %s" % formatted_discount
-                    ))
+                if all_partials:
+                    all_partials.unlink()
+                    invoice_lines.move_id.invalidate_model(['amount_residual', 'amount_residual_signed'])
 
-                # If within limit, proceed with distributing payment difference
-                record.distribute_payment_difference()
-        
-        # Call the original method
-        return super().action_create_payments()
-    
+                # 3. DISTRIBUTE
+                record.with_context(forced_payment_difference=stored_diff).distribute_payment_difference(amount=stored_diff)
+                
+                # 4. FLUSH & RE-RECONCILE
+                invoice_lines.move_id.flush_recordset()
+                if prev_payments:
+                    for line in invoice_lines:
+                        try:
+                            (line + prev_payments).reconcile()
+                        except:
+                            continue 
+                
+                # --- NEW FIX: Restore the user's intended payment amount ---
+                # This ensures the new payment is for the correct amount, not the whole invoice
+                record.amount = original_payment_amount
+
+                # Prepare announcement string
+                formatted_diff = formatLang(self.env, stored_diff, currency_obj=currency)
+                notification_msg = _("A discount of %s was applied to the invoice.") % formatted_diff
+
+        # 5. EXECUTE ORIGINAL PAYMENT CREATION
+        res = super(AccountPaymentRegister, self).action_create_payments()
+
+        # 6. RETURN WITH NOTIFICATION POPUP
+        if notification_msg:
+            action = {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('Discount Applied'),
+                    'message': notification_msg,
+                    'sticky': False,
+                    'type': 'success',
+                }
+            }
+            if isinstance(res, dict):
+                action['params']['next'] = res
+            else:
+                action['params']['next'] = {'type': 'ir.actions.act_window_close'}
+            return action
+
+        return res
+
     @api.constrains('amount')
     def _check_payment_amount(self):
         for wizard in self:
