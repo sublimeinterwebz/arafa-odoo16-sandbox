@@ -725,4 +725,13 @@ class AccountMove(models.Model):
                     'target': 'new',
                 }
     
-
+    def copy(self, default=None):
+        # Prevent duplication for Customer Invoices and Credit Notes
+        if self.move_type in ['out_invoice', 'out_refund']:
+            # Check if the user DOES NOT have the Advisor group
+            if not self.env.user.has_group('account.group_account_manager'):
+                raise UserError(_(
+                    "Duplicating Customer Invoices or Credit Notes is strictly prohibited "
+                    "for your user level. Please create a new record."
+                ))
+        return super(AccountMove, self).copy(default)
