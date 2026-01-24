@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_home_landing_page"
+              name="Home"
+              action="__export__.ir_actions_3_3bc01710"
+              sequence="-1"/>
+</odoo>

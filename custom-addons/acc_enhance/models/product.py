@@ -154,6 +154,43 @@ class PurchaseOrder(models.Model):
 
 
     def action_group_lines(self):
+        """Groups purchase order lines by product template safely."""
+        for order in self:
+            # 1. DELETE: The "Delete" error happens here if these lines 
+            # are linked to something else (Receipts, Invoices, etc.)
+            order.grouped_line_ids.unlink()
+
+            grouped_data = {}
+            for line in order.order_line:
+                # Skip non-product lines (Notes/Sections)
+                if not line.product_id:
+                    continue
+                    
+                tmpl_id = line.product_id.product_tmpl_id.id
+                if tmpl_id not in grouped_data:
+                    grouped_data[tmpl_id] = {
+                        'total_quantity': 0.0,
+                        'total_price': 0.0,
+                        # We store the variant ID to satisfy the mandatory field
+                        'variant_id': line.product_id.id, 
+                    }
+                
+                tq_val = getattr(line, 'tq', 0.0)
+                grouped_data[tmpl_id]['total_quantity'] += tq_val
+                grouped_data[tmpl_id]['total_price'] += line.price_unit * tq_val
+
+            # 2. CREATE: Adding the missing product_id
+            for tmpl_id, data in grouped_data.items():
+                self.env['purchase.order.line.grouped'].create({
+                    'purchase_order_id': order.id,
+                    'product_template_id': tmpl_id,
+                    'product_id': data['variant_id'],  # <--- THIS WAS MISSING
+                    'bprice': data['total_price'] / data['total_quantity'] if data['total_quantity'] else 0.0,
+                    'total_quantity': data['total_quantity'],
+                })
+
+
+    def action_group_linesb(self):
         """Groups purchase order lines by product template for the current purchase order."""
         for order in self:
             # Clear existing grouped lines for the current order

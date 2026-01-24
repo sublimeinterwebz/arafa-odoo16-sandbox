@@ -168,12 +168,12 @@
                     <div style="margin-bottom: 5px;">
                         <t t-if="doc.company_id.logo">
                             <img t-att-src="'data:image/png;base64,%s' % doc.company_id.logo.decode('utf-8')"
-                                style="height: 120px;"/>
+                                style="height: 180px;"/>
                         </t>
                     </div>
 
                     <!-- Company Name -->
-                    <div style="margin-bottom: 8px; font-size:14px; font-weight:bold;">
+                    <div style="margin-bottom: 8px; font-size:16px; font-weight:bold;">
                         <t t-esc="doc.company_id.name"/>
                     </div>
 
