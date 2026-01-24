@@ -724,3 +724,5 @@ class AccountMove(models.Model):
                     'url': url,
                     'target': 'new',
                 }
+    
+

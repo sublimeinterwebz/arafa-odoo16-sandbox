@@ -114,3 +114,65 @@ class AccountPaymentRegister(models.TransientModel):
             invoice_total = sum(wizard.line_ids.mapped('move_id.amount_total'))  # Get total invoice amount
             if wizard.amount > invoice_total:
                 raise ValidationError("The payment amount cannot be greater than the total invoice amount.")
+
+    @api.depends('payment_difference_handling', 'company_id', 'payment_date')
+    def _compute_write_off_account_id(self):
+        super()._compute_write_off_account_id()
+        for wizard in self:
+            # Check if we are dealing with a Credit Note (out_refund) 
+            # or if the payment difference needs a write-off
+            if wizard.payment_difference_handling == 'reconcile':
+                # Pull the Gain/Loss account from company settings
+                # If difference > 0 it's usually a gain, if < 0 it's a loss
+                if wizard.payment_difference > 0:
+                    wizard.write_off_account_id = wizard.company_id.income_currency_exchange_account_id
+                else:
+                    wizard.write_off_account_id = wizard.company_id.expense_currency_exchange_account_id
+
+                # If you have a specific 'hardcoded' account name for write-offs:
+                # wizard.write_off_account_id = self.env['account.account'].search([
+                #     ('code', '=', '706000'), ('company_id', '=', wizard.company_id.id)], limit=1)
+
+    @api.model
+    def default_get(self, fields_list):
+        """ Sets the default account when the wizard first opens """
+        res = super(AccountPaymentRegister, self).default_get(fields_list)
+        
+        active_ids = self._context.get('active_ids')
+        if active_ids:
+            invoices = self.env['account.move'].browse(active_ids)
+            # Check if any selected record is a Credit Note
+            if any(inv.move_type == 'out_refund' for inv in invoices):
+                gain_account = self.env.company.account_journal_early_pay_discount_gain_account_id
+                if gain_account:
+                    res['write_off_account_id'] = gain_account.id
+        return res
+
+    writeoff_account_id = fields.Many2one(
+        'account.account', 
+        string="Difference Account", 
+        copy=False, 
+        domain="[('deprecated', '=', False), ('company_id', '=', company_id)]",
+    )
+
+    @api.model
+    def default_get(self, fields_list):
+        res = super(AccountPaymentRegister, self).default_get(fields_list)
+        
+        # Get the IDs of the invoices/bills being paid from the context
+        active_ids = self._context.get('active_ids')
+        if active_ids:
+            records = self.env['account.move'].browse(active_ids)
+            company = self.env.company
+            
+            # Logic for GAIN account: Vendor Bill (in_invoice) or Customer Credit Note (out_refund)
+            if any(rec.move_type in ['in_invoice', 'out_refund'] for rec in records):
+                res['writeoff_account_id'] = company.account_journal_early_pay_discount_gain_account_id.id
+            
+            # Logic for LOSS account: Customer Invoice (out_invoice) or Vendor Credit Note (in_refund)
+            elif any(rec.move_type in ['out_invoice', 'in_refund'] for rec in records):
+                res['writeoff_account_id'] = company.account_journal_early_pay_discount_loss_account_id.id
+                
+        return res
+
+   

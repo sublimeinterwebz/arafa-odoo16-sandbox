@@ -28,6 +28,26 @@
                 <xpath expr="//button[@name='action_create_payments']" position="attributes">
                     <attribute name="attrs">{'invisible': [('cust_invoice', '=', True)]}</attribute>
                 </xpath>
+                <xpath expr="//field[@name='writeoff_account_id']" position="replace">
+                    <field name="writeoff_account_id"
+                        string="Post Difference In"
+                        options="{'no_create': True}"
+                        groups="!account.group_account_manager"
+                        attrs="{
+                            'invisible': [('payment_difference_handling', '!=', 'reconcile')],
+                            'required': [('payment_difference_handling', '=', 'reconcile'), ('early_payment_discount_mode', '=', False)],
+                            'readonly': [('payment_difference_handling', '=', 'reconcile')]
+                        }"/>
+
+                    <field name="writeoff_account_id"
+                        string="Post Difference In"
+                        options="{'no_create': True}"
+                        groups="account.group_account_manager"
+                        attrs="{
+                            'invisible': [('payment_difference_handling', '!=', 'reconcile')],
+                            'required': [('payment_difference_handling', '=', 'reconcile'), ('early_payment_discount_mode', '=', False)]
+                        }"/>
+                </xpath>
             </field>
         </record>
     </data>
