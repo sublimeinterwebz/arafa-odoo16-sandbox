@@ -17,7 +17,8 @@ class ResUsers(models.Model):
             'acc_enhance.group_lock_invoice_price',
             'sales_employees.group_allow_salesteams',
             'acc_enhance.group_allow_all_journals',
-            'acc_enhance.group_lock_invoicelines'
+            'acc_enhance.group_lock_invoicelines',
+            'acc_enhance.group_allow_transfers'
         ]
         group_ids = []
         for xml_id in xml_ids:
