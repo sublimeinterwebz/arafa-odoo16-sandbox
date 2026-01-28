@@ -10,7 +10,8 @@
         'views/stock_extension.xml', 'views/stock_picking.xml', 'views/account_move.xml', 
         'views/settings_view.xml', 'views/stock_quant.xml', 'views/product_template.xml', 
         'views/stock_move.xml','security/access_rights.xml','views/attribute_value_views.xml',
-        'reports/barcode_reports.xml','data/sequence.xml'
+        'reports/barcode_reports.xml','data/sequence.xml','security/ir.model.access.csv',
+        'wizard/product_image_wizard_view.xml'
     ],
     'installable': True,
     'application': False,
