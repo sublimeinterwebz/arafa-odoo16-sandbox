@@ -144,6 +144,4 @@
         parent="acc_enhance.menu_product_variant_enhanced"
         sequence="1"/>
 
-
-
 </odoo>

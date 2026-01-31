@@ -8,87 +8,91 @@ from odoo.exceptions import ValidationError
 class PA_extension(models.Model):
     _inherit = 'product.attribute'
     quantifiable = fields.Boolean(string="Quantifiable", default=False)
-    
 
-class PAV_extension(models.Model):
-    _inherit = 'product.attribute.value'
-    name_b = fields.Char(string="Name", default='new', required=False)
-    width = fields.Float(string="Width", default=1)
-    length = fields.Float(string="Length", default=1)
-    roll = fields.Boolean(string="Carpet Roll", default=False)
-    qf = fields.Float(string="Quantity Factor", compute='_compute_area', store=True)
-    size_name = fields.Text(string='Carpet Size', compute='_compute_size_name',store=False)
-    name = fields.Char(
-        compute="_compute_name", 
-        inverse="_inverse_name",
-        store=True, 
-        readonly=False, 
-        required=False,
-        #default="new"
-    )
-
-    @api.depends('size_name', 'attribute_id.quantifiable')
-    def _compute_name(self):
-        for rec in self:
-            # ONLY assign to rec.name here
-            if rec.attribute_id.quantifiable:
-                rec.name = f"\u202a{rec.size_name}\u202c" or "Unnamed Size"
-
-    @api.depends('width', 'length')
-    def _compute_area(self):
-        for record in self:
-            record.qf = record.width * record.length
-
-    @api.onchange('roll')
-    def _onchange_roll(self):
-        for record in self:
-            if record.roll:
-                record.length = 1  # Set length to 1 if roll is True
-            else:
-                record.length = 1  # Or leave it to whatever logic you need        
-
-    @api.depends('width', 'length', 'roll')
-    def _compute_size_name(self):
-        for record in self:
-            if record.roll:
-                # If roll is True, prefix the second float with 'roll'
-                record.size_name = f"Roll W {str(record.width)}"
-            else:
-                # If roll is False, concatenate with 'x' in between
-                #record.concatenated_value = f"{str(record.float1)} x {str(record.float2)}"
-                formated_sizename = "{} x {}".format(str(record.width), str(record.length))
-                record.size_name = f"\u202a{formated_sizename}\u202c"
-
-    def _inverse_name(self):
-            """ 
-            We need an inverse method so Odoo knows the field is editable.
-            Since we removed name_b, we don't need to 'push' the value anywhere,
-            but the presence of this method prevents the compute from wiping 
-            manual changes when the record is saved.
-            """
-            pass
-    
-    @api.constrains('name', 'attribute_id')
-    def _check_duplicates(self):
-        # This forces Odoo to write pending compute changes to the DB 
-        # so that 'search' can actually see them.
-        self.flush_recordset(['name', 'attribute_id'])
+    def action_open_attribute_form(self):
+        self.ensure_one()
         
-        for record in self:
-            if not record.name:
-                continue
-                
-            # Search for the name (which now includes the Unicode markers)
-            duplicate = self.env['product.attribute.value'].search([
-                ('id', '!=', record.id),
-                ('attribute_id', '=', record.attribute_id.id),
-                ('name', '=', record.name)
-            ], limit=1)
+        # Identify the target view based on the boolean
+        if self.quantifiable:
+            view_id = self.env.ref('pa_extension.product_attribute_view_form_qf').id
+        else:
+            view_id = self.env.ref('product.product_attribute_view_form').id
 
-            if duplicate:
-                # Check if this is a size_name based attribute to give a better error
-                msg = _("The value '%s' already exists for this attribute.") % record.name
-                if record.attribute_id.quantifiable:
-                    msg = _("The size '%s' already exists. You cannot create duplicate sizes !!") % record.size_name
-                raise ValidationError(msg)
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'product.attribute',
+            'res_id': self.id,
+            'view_mode': 'form',
+            'views': [(view_id, 'form')],
+            'target': 'current',
+        }
+    
+    def action_open_attribute_custom(self):
+        self.ensure_one()
+        
+        # 1. Decide which XML View to load
+        if self.quantifiable: # Ensure this field name matches your model
+            # Use raise_if_not_found=False to avoid crashing if the view ID is wrong
+            view = self.env.ref('pa_extension.product_attribute_view_form_qf', raise_if_not_found=False)
+        else:
+            view = self.env.ref('product.product_attribute_view_form')
 
+        # Fallback if view not found
+        if not view:
+             view = self.env.ref('product.product_attribute_view_form')
+
+        # 2. Return the Action
+        return {
+            'name': 'Attribute Setup',
+            'type': 'ir.actions.act_window',
+            'res_model': 'product.attribute',
+            'res_id': self.id,
+            'view_mode': 'form',
+            'views': [(view.id, 'form')],
+            'target': 'current', # Use 'new' if you prefer a pop-up window
+        }
+
+    def get_formview_action(self, access_uid=None):
+        """
+        This method is triggered by Odoo whenever a Many2one link 
+        pointing to this record is clicked.
+        """
+        res = super(PA_extension, self).get_formview_action(access_uid=access_uid)
+        
+        # Check our custom logic
+        if self.quantifiable:
+            # Get the ID of your custom form view
+            view_id = self.env.ref('pa_extension.product_attribute_view_form_qf', raise_if_not_found=False)
+            if view_id:
+                # Override the view ID in the action dictionary
+                res['views'] = [(view_id.id, 'form')]
+        
+        return res
+
+class ProductTemplateAttributeLine(models.Model):
+    _inherit = 'product.template.attribute.line'
+
+    def action_open_attribute_custom(self):
+        """
+        This is the controller. When the user clicks the attribute name,
+        we check the attribute's properties and choose the view.
+        """
+        self.ensure_one()
+        attribute = self.attribute_id
+
+        # 1. Determine the View ID
+        if attribute.quantifiable: # Your custom boolean field
+            view_id = self.env.ref('pa_extension.product_attribute_view_form_qf').id
+        else:
+            view_id = self.env.ref('product.product_attribute_view_form').id
+
+        # 2. Return the Action to open that specific view
+        return {
+            'name': 'Attribute details',
+            'type': 'ir.actions.act_window',
+            'res_model': 'product.attribute',
+            'res_id': attribute.id,
+            'view_mode': 'form',
+            'views': [(view_id, 'form')],
+            'target': 'current',
+        }

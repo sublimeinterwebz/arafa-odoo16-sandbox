@@ -52,9 +52,17 @@ class ProductQF(models.Model):
             # Get the qf values from attribute values
             qf_values = product.mapped('product_template_attribute_value_ids.product_attribute_value_id.qf')
 
-            # Set qf_value based on the retrieved qf values or default to 1.0
-            product.qf_value = qf_values[0] if qf_values else 1.0
+            # Start with 1.0 (the identity value for multiplication)
+            total_qf = 1.0
 
+            for value in qf_values:
+                # Multiply the running total by each value found
+                # Example: 1.0 * 1.5 * 2.0 = 3.0
+                total_qf *= value
+
+            product.qf_value = total_qf
+
+##############################################################################################################################################################
     
 
 class SalesInvoice_QF(models.Model):
