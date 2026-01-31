@@ -11,7 +11,7 @@
         'views/settings_view.xml', 'views/stock_quant.xml', 'views/product_template.xml', 
         'views/stock_move.xml','security/access_rights.xml','views/attribute_value_views.xml',
         'reports/barcode_reports.xml','data/sequence.xml','security/ir.model.access.csv',
-        'wizard/product_image_wizard_view.xml'
+        'wizard/product_image_wizard_view.xml','views/stock_lot.xml',
     ],
     'installable': True,
     'application': False,
