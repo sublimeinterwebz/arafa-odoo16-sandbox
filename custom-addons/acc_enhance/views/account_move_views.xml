@@ -319,6 +319,24 @@
             <xpath expr="//field[@name='invoice_date']" position="after">
                 <field name="delivery_date" optional="hide"/>
             </xpath>
+            <xpath expr="//field[@name='amount_untaxed_signed']"  position="attributes">
+                <attribute name="groups">account.group_account_manager</attribute>
+            </xpath>
+            <xpath expr="//field[@name='amount_untaxed']"  position="attributes">
+                <attribute name="groups">account.group_account_manager</attribute>
+            </xpath>
+            <xpath expr="//field[@name='amount_tax_signed']"  position="attributes">
+                <attribute name="groups">account.group_account_manager</attribute>
+            </xpath>
+            <xpath expr="//field[@name='amount_total_signed']"  position="attributes">
+                <attribute name="groups">account.group_account_manager</attribute>
+            </xpath>
+            <xpath expr="//field[@name='amount_total_in_currency_signed']"  position="attributes">
+                <attribute name="groups">account.group_account_manager</attribute>
+            </xpath>
+            <xpath expr="//field[@name='amount_residual_signed']"  position="attributes">
+                <attribute name="groups">account.group_account_manager</attribute>
+            </xpath>
         </field>
     </record>
 
