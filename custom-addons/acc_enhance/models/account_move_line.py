@@ -256,7 +256,7 @@ class Ledger_RS(models.Model):
         for line in self:
             # No pricelist → reset to product defaults
             if not line.move_id.pricelist_id:
-                if line.move_id.move_type == 'out_invoice' and line.product_id:
+                if line.move_id.move_type in ['out_invoice', 'out_refund'] and line.product_id:
                     line.price_unit = line.product_id.lst_price
                     line.discount = line.product_id.product_discount or 0.0
                 continue

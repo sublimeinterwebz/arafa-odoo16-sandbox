@@ -1,0 +1,391 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* pa_extension
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 16.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-02-01 16:32+0000\n"
+"PO-Revision-Date: 2026-02-01 16:32+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: pa_extension
+#. odoo-python
+#: code:addons/pa_extension/models/pa_extension.py:0
+#, python-format
+msgid "(Discount)"
+msgstr ""
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.product_attribute_view_form_qf
+msgid "<span class=\"o_stat_text\">Related Products</span>"
+msgstr ""
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.report_purchaseorder_document_inherit
+#: model_terms:ir.ui.view,arch_db:pa_extension.report_purchasequotation_document_inherit
+#: model_terms:ir.ui.view,arch_db:pa_extension.sale_report_inherit_qf_value
+msgid "<span> / </span>"
+msgstr ""
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.report_purchaseorder_document_inherit
+msgid "<strong class=\"mr16\">Subtotal</strong>"
+msgstr ""
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.report_purchaseorder_document_inherit
+msgid "<strong>Amount</strong>"
+msgstr ""
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.report_purchaseorder_document_inherit
+msgid "<strong>Expected Delivery:</strong>"
+msgstr ""
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.report_purchasequotation_document_inherit
+msgid "<strong>Expected On:</strong>"
+msgstr ""
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.report_purchasequotation_document_inherit
+msgid "<strong>Ordered On:</strong>"
+msgstr ""
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.report_purchasequotation_document_inherit
+msgid "<strong>Price</strong>"
+msgstr ""
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.report_purchaseorder_document_inherit
+#: model_terms:ir.ui.view,arch_db:pa_extension.report_purchasequotation_document_inherit
+msgid "<strong>Product</strong>"
+msgstr ""
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.report_purchasequotation_document_inherit
+msgid "<strong>Qty Ordered</strong>"
+msgstr ""
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.report_purchaseorder_document_inherit
+msgid "<strong>Qty</strong>"
+msgstr ""
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.report_purchaseorder_document_inherit
+msgid "<strong>Taxes</strong>"
+msgstr ""
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.report_purchaseorder_document_inherit
+msgid "<strong>Unit Price</strong>"
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model,name:pa_extension.model_report_account_report_invoice_with_payments
+msgid "Account report with payment lines"
+msgstr "تقرير محاسبي مع بنود السداد"
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.product_attribute_view_form_qf
+msgid "Attribute Name"
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model,name:pa_extension.model_product_attribute_value
+msgid "Attribute Value"
+msgstr "قيمة الخاصية"
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.product_attribute_view_form_qf
+msgid "Attribute Values"
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model.fields,field_description:pa_extension.field_purchase_order_line__barcode_lookup
+msgid "Barcode Lookup"
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model.fields,field_description:pa_extension.field_product_attribute_value__roll
+msgid "Carpet Roll"
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model.fields,field_description:pa_extension.field_product_attribute_value__size_name
+msgid "Carpet Size"
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model.fields,field_description:pa_extension.field_account_move_line__quantity
+#: model:ir.model.fields,field_description:pa_extension.field_purchase_order_line__product_qty
+#: model:ir.model.fields,field_description:pa_extension.field_sale_order_line__product_uom_qty
+msgid "Count"
+msgstr "عدد"
+
+#. module: pa_extension
+#. odoo-python
+#: code:addons/pa_extension/models/product_attribute_value.py:0
+#, python-format
+msgid ""
+"Creation Blocked: The attribute '%s' is marked as Quantifiable. New values "
+"must be created through the Attributes Configuration menu to ensure data "
+"integrity."
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model.fields,help:pa_extension.field_purchase_order_line__barcode_lookup
+msgid "Enter a product barcode to look it up."
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model.fields,help:pa_extension.field_stock_move_line__roll
+msgid "Indicates whether the 'roll' attribute is set for the product variant."
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model.fields,field_description:pa_extension.field_product_product__is_quantifiable
+msgid "Is Quantifiable"
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model,name:pa_extension.model_account_move
+msgid "Journal Entry"
+msgstr "قيد اليومية"
+
+#. module: pa_extension
+#: model:ir.model,name:pa_extension.model_account_move_line
+msgid "Journal Item"
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model.fields,field_description:pa_extension.field_product_attribute_value__length
+msgid "Length"
+msgstr "طول"
+
+#. module: pa_extension
+#: model:ir.model.fields,field_description:pa_extension.field_product_attribute_value__name_b
+msgid "Name"
+msgstr ""
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.view_vstock_quant_inventory_tree_editable_inherit
+msgid "On hand Count"
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model,name:pa_extension.model_product_template
+msgid "Product"
+msgstr "المنتج"
+
+#. module: pa_extension
+#: model:ir.model,name:pa_extension.model_product_attribute
+#: model_terms:ir.ui.view,arch_db:pa_extension.product_attribute_view_form_qf
+msgid "Product Attribute"
+msgstr "خاصية المنتج"
+
+#. module: pa_extension
+#: model:ir.model,name:pa_extension.model_stock_move_line
+msgid "Product Moves (Stock Move Line)"
+msgstr "تحركات المنتج (بنود حركة المخزون)"
+
+#. module: pa_extension
+#: model:ir.model,name:pa_extension.model_product_template_attribute_line
+msgid "Product Template Attribute Line"
+msgstr "بند خاصية قالب المنتج"
+
+#. module: pa_extension
+#: model:ir.model,name:pa_extension.model_product_product
+msgid "Product Variant"
+msgstr "متغير المنتج "
+
+#. module: pa_extension
+#: model:ir.model,name:pa_extension.model_purchase_order_line
+msgid "Purchase Order Line"
+msgstr "بند أمر الشراء"
+
+#. module: pa_extension
+#: model:ir.model.fields,field_description:pa_extension.field_stock_quant__qf_value
+msgid "QF"
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model.fields,field_description:pa_extension.field_product_attribute__quantifiable
+msgid "Quantifiable"
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.actions.act_window,name:pa_extension.attribute_action_qf
+#: model:ir.ui.menu,name:pa_extension.menu_quantifiable_attributes
+#: model:ir.ui.menu,name:pa_extension.menu_quantifiable_attributes_2
+msgid "Quantifiable Attributes"
+msgstr "المتغيرات الكمية"
+
+#. module: pa_extension
+#: model:ir.model.fields,field_description:pa_extension.field_account_move_line__qf_value
+#: model:ir.model.fields,field_description:pa_extension.field_product_attribute_value__qf
+#: model:ir.model.fields,field_description:pa_extension.field_product_product__qf_value
+#: model:ir.model.fields,field_description:pa_extension.field_purchase_order_line__qf_value
+#: model:ir.model.fields,field_description:pa_extension.field_sale_order_line__qf_value
+#: model:ir.model.fields,field_description:pa_extension.field_stock_move__qf_value
+msgid "Quantity Factor"
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model,name:pa_extension.model_stock_quant
+msgid "Quants"
+msgstr "سجلات الكميات "
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.report_purchasequotation_document_inherit
+msgid "Request for Quotation"
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model.fields,field_description:pa_extension.field_stock_move__roll
+#: model:ir.model.fields,field_description:pa_extension.field_stock_move_line__roll
+#: model:ir.model.fields,field_description:pa_extension.field_stock_quant__roll_value
+msgid "Roll"
+msgstr "رول"
+
+#. module: pa_extension
+#: model:ir.model,name:pa_extension.model_sale_order_line
+msgid "Sales Order Line"
+msgstr "بند أمر المبيعات"
+
+#. module: pa_extension
+#. odoo-python
+#: code:addons/pa_extension/models/stock.py:0
+#, python-format
+msgid ""
+"Serial number (%s) already exists in location(s): %s. Please correct the "
+"serial number encoded."
+msgstr ""
+
+#. module: pa_extension
+#. odoo-python
+#: code:addons/pa_extension/models/stock.py:0
+#, python-format
+msgid ""
+"Serial number has already been assigned: \n"
+" Product: %s, Serial Number: %s"
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model,name:pa_extension.model_stock_move
+msgid "Stock Move"
+msgstr "حركة المخزون"
+
+#. module: pa_extension
+#: model:ir.model.fields,field_description:pa_extension.field_account_move_line__tq
+#: model:ir.model.fields,field_description:pa_extension.field_product_product__tq
+#: model:ir.model.fields,field_description:pa_extension.field_purchase_order_line__tq
+#: model:ir.model.fields,field_description:pa_extension.field_sale_order_line__tq
+#: model:ir.model.fields,field_description:pa_extension.field_stock_move__tq
+#: model:ir.model.fields,field_description:pa_extension.field_stock_quant__tqt
+msgid "TQ"
+msgstr "كمية"
+
+#. module: pa_extension
+#: model:ir.model.fields,field_description:pa_extension.field_product_product__tq_forecast
+msgid "TQ Forecast"
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model.fields,field_description:pa_extension.field_product_product__tq_sales
+msgid "TQ Sales"
+msgstr ""
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.report_purchaseorder_document_inherit
+msgid "Tax 15%"
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model.fields,help:pa_extension.field_account_move_line__quantity
+msgid ""
+"The optional quantity expressed by this line, eg: number of product sold. "
+"The quantity is not a legal requirement but is very useful for some reports."
+msgstr ""
+
+#. module: pa_extension
+#. odoo-python
+#: code:addons/pa_extension/models/product_attribute_value.py:0
+#, python-format
+msgid "The size '%s' already exists. You cannot create duplicate sizes !!"
+msgstr ""
+
+#. module: pa_extension
+#. odoo-python
+#: code:addons/pa_extension/models/product_attribute_value.py:0
+#, python-format
+msgid "The value '%s' already exists for this attribute."
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model.fields,field_description:pa_extension.field_product_attribute_value__name
+msgid "Value"
+msgstr "القيمة"
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.product_attribute_view_form_qf
+msgid "Values"
+msgstr ""
+
+#. module: pa_extension
+#: model_terms:ir.ui.view,arch_db:pa_extension.attribute_tree_view_qf
+msgid "Variant Values"
+msgstr ""
+
+#. module: pa_extension
+#. odoo-python
+#: code:addons/pa_extension/models/stock.py:0
+#: code:addons/pa_extension/models/stock.py:0
+#, python-format
+msgid "Warning"
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model.fields,field_description:pa_extension.field_product_attribute_value__width
+msgid "Width"
+msgstr "عرض"
+
+#. module: pa_extension
+#. odoo-python
+#: code:addons/pa_extension/models/stock.py:0
+#, python-format
+msgid "You can only process 1.0 %s of products with unique serial number."
+msgstr ""
+
+#. module: pa_extension
+#. odoo-python
+#: code:addons/pa_extension/models/product_attribute_value.py:0
+#, python-format
+msgid ""
+"You cannot create values for quantifiable attributes directly from the "
+"product form."
+msgstr ""
+
+#. module: pa_extension
+#. odoo-python
+#: code:addons/pa_extension/models/stock.py:0
+#: code:addons/pa_extension/models/stock.py:0
+#, python-format
+msgid ""
+"You cannot use the same serial number twice. Please correct the serial "
+"numbers encoded."
+msgstr ""
+
+#. module: pa_extension
+#: model:ir.model.fields,field_description:pa_extension.field_stock_quant__is_quant
+msgid "is_QF"
+msgstr ""

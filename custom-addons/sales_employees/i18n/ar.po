@@ -1,0 +1,95 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* sales_employees
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 16.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-02-01 16:46+0000\n"
+"PO-Revision-Date: 2026-02-01 16:46+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: sales_employees
+#: model:ir.model.fields,field_description:sales_employees.field_account_bank_statement_line__allowed_team_ids
+#: model:ir.model.fields,field_description:sales_employees.field_account_move__allowed_team_ids
+#: model:ir.model.fields,field_description:sales_employees.field_account_payment__allowed_team_ids
+#: model:ir.model.fields,field_description:sales_employees.field_sale_order__allowed_team_ids
+msgid "Allowed Team"
+msgstr ""
+
+#. module: sales_employees
+#: model_terms:ir.ui.view,arch_db:sales_employees.crm_team_view_form_inherit_employees
+msgid "Avatar"
+msgstr ""
+
+#. module: sales_employees
+#: model:ir.model.fields,field_description:sales_employees.field_account_bank_statement_line__employee_id
+#: model:ir.model.fields,field_description:sales_employees.field_account_move__employee_id
+#: model:ir.model.fields,field_description:sales_employees.field_account_payment__employee_id
+#: model:ir.model.fields,field_description:sales_employees.field_crm_team_member__employee_id
+#: model:ir.model.fields,field_description:sales_employees.field_sale_order__employee_id
+msgid "Employee"
+msgstr "الموظف"
+
+#. module: sales_employees
+#: model_terms:ir.ui.view,arch_db:sales_employees.crm_team_view_form_inherit_employees
+msgid "Employees"
+msgstr ""
+
+#. module: sales_employees
+#: model:ir.model.fields,help:sales_employees.field_crm_team__employee_ids
+msgid "Employees assigned to this sales team"
+msgstr ""
+
+#. module: sales_employees
+#: model:ir.model,name:sales_employees.model_account_move
+msgid "Journal Entry"
+msgstr "قيد اليومية"
+
+#. module: sales_employees
+#: model:ir.model,name:sales_employees.model_sale_order
+msgid "Sales Order"
+msgstr "أمر البيع"
+
+#. module: sales_employees
+#: model:ir.model,name:sales_employees.model_crm_team
+#: model:ir.model.fields,field_description:sales_employees.field_account_bank_statement_line__team_id
+#: model:ir.model.fields,field_description:sales_employees.field_account_move__team_id
+#: model:ir.model.fields,field_description:sales_employees.field_account_payment__team_id
+#: model:ir.model.fields,field_description:sales_employees.field_sale_order__team_id
+msgid "Sales Team"
+msgstr "فريق المبيعات"
+
+#. module: sales_employees
+#: model:ir.model,name:sales_employees.model_crm_team_member
+msgid "Sales Team Member"
+msgstr "عضو فريق المبيعات "
+
+#. module: sales_employees
+#: model:ir.model.fields,field_description:sales_employees.field_account_bank_statement_line__team_employee_ids
+#: model:ir.model.fields,field_description:sales_employees.field_account_move__team_employee_ids
+#: model:ir.model.fields,field_description:sales_employees.field_account_payment__team_employee_ids
+#: model:ir.model.fields,field_description:sales_employees.field_sale_order__team_employee_ids
+msgid "Team Employee"
+msgstr ""
+
+#. module: sales_employees
+#: model:ir.model.fields,field_description:sales_employees.field_crm_team__employee_ids
+msgid "Team Members"
+msgstr ""
+
+#. module: sales_employees
+#: model:res.groups,name:sales_employees.group_allow_salesteams
+msgid "Unrestrict SalesTeams"
+msgstr ""
+
+#. module: sales_employees
+#: model_terms:ir.ui.view,arch_db:sales_employees.crm_team_view_form_inherit_employees
+msgid "Users"
+msgstr ""

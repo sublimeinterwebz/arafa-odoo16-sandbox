@@ -10,7 +10,7 @@ class SupplierInvoiceLine(models.Model):
     barcode_lookup = fields.Char(string="Barcode", help="Scan a product barcode to add it to the invoice lines.")
 
     @api.onchange('barcode_lookup')
-    def _onchange_barcode_lookup(self):
+    def _onchange_barcode_looku_old(self):
         if self.move_id.move_type == 'out_invoice':
 
             if self.barcode_lookup:
@@ -107,6 +107,102 @@ class SupplierInvoiceLine(models.Model):
                     #self.barcode_lookup = False  # Clear the lookup field after use
                 else:
                     # Show a warning if no product or lot/serial is found
+                    self.barcode_lookup = False
+                    return {
+                        'warning': {
+                            'title': "Product Not Found",
+                            'message': "No product found with this barcode or serial number.",
+                        }
+                    }
+
+    @api.onchange('barcode_lookup')
+    def _onchange_barcode_lookup(self):
+        if self.move_id.move_type == 'out_invoice':
+
+            if self.barcode_lookup:
+                # Access picking_type_id from the related account.move model
+                picking_location = self.move_id.picking_type_id.default_location_src_id
+                if not picking_location:
+                    return {
+                        'warning': {
+                            'title': "Location Not Found",
+                            'message': "No source location is defined for this operation.",
+                        }
+                    }
+
+                # First, try to find the product by barcode
+                product = self.env['product.product'].search([('barcode', '=', self.barcode_lookup)], limit=1)
+
+                # If no product found by barcode, try to find by lot/serial number
+                lot = None
+                if not product:
+                    lot = self.env['stock.lot'].search([('name', '=', self.barcode_lookup)], limit=1)
+                    if lot:
+                        product = lot.product_id
+
+                if product:
+                    uom_rounding = product.uom_id.rounding  # Product UoM rounding
+
+                    if product.detailed_type != 'product':
+                        self.product_id = product.id
+                        self.quantity = 1
+                        return
+
+                    # Get available quantity based on whether the product is tracked
+                    if product.tracking != 'none' and lot:
+                        # For tracked products, check quantity specific to the lot/serial
+                        quantity_on_hand = self.env['stock.quant']._get_available_quantity(
+                            product, location_id=picking_location, lot_id=lot
+                        )
+                    else:
+                        # For untracked products, check quantity at the product level
+                        quantity_on_hand = self.env['stock.quant']._get_available_quantity(
+                            product, location_id=picking_location
+                        )
+
+                    # Round the quantity using Odoo's float_round
+                    quantity_on_hand = float_round(quantity_on_hand, precision_rounding=uom_rounding)
+
+                    # Calculate the total existing quantity for the same barcode_lookup in the current invoice
+                    # Note: We exclude self._origin so that if you are re-scanning an existing line, it doesn't subtract itself
+                    existing_quantity = sum(self.move_id.invoice_line_ids.filtered(
+                        lambda line: line.barcode_lookup == self.barcode_lookup and line.product_id and line._origin != self._origin
+                    ).mapped('quantity')) 
+
+                    # Subtract the existing quantity from quantity_on_hand and apply float_round to prevent 0.7000000000000001
+                    available_quantity = float_round(quantity_on_hand - existing_quantity, precision_rounding=uom_rounding)
+
+                    # Check the quantity on hand
+                    if product.tracking != 'none' and self.move_id.selling_mode == 'wholesale' and float_compare(available_quantity, 0.0, precision_rounding=uom_rounding) > 0:
+                        self.product_id = product.id
+                        self.quantity = available_quantity # Set quantity to rounded available quantity
+                        return
+                    
+                    if float_compare(available_quantity, 1.0, precision_rounding=uom_rounding) >= 0:
+                        self.product_id = product.id
+                        self.quantity = 1.0  # Default quantity
+                    elif float_compare(available_quantity, 0.0, precision_rounding=uom_rounding) > 0:
+                        self.product_id = product.id
+                        self.quantity = available_quantity # Set quantity to rounded available quantity
+                    else:
+                        # If quantity is less than or equal to zero (using float_compare)
+                        self.barcode_lookup = False
+                        raise UserError("Product is not available in stock. Please make a sales order instead.")
+                
+                else:
+                    # Show a warning if no product or lot/serial is found
+                    self.barcode_lookup = False
+                    raise UserError("No product found with this barcode or serial number.")
+                
+        elif self.move_id.move_type == 'in_invoice':
+            if self.barcode_lookup:
+                # First, try to find the product by barcode
+                product = self.env['product.product'].search([('barcode', '=', self.barcode_lookup)], limit=1)
+                
+                if product:
+                    self.product_id = product.id
+                    self.quantity = 1.0  # Default quantity
+                else:
                     self.barcode_lookup = False
                     return {
                         'warning': {
@@ -287,8 +383,9 @@ class SupplierInvoiceLine(models.Model):
                             line.product_id, location_id=picking_location
                         )
 
+                    uom_rounding = line.product_id.uom_id.rounding
                     # Raise error if total quantity exceeds available quantity
-                    if total_quantity > available_qty:
+                    if float_compare(total_quantity, available_qty, precision_rounding=uom_rounding) > 0:
                         raise UserError(
                             f"It's not possible to invoice a product quantity that is not in stock.\n"
                             f"Total Quantity Invoiced: {total_quantity}\n"

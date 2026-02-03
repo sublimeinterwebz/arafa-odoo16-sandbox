@@ -144,15 +144,148 @@ class StockPicking(models.Model):
                     "Unauthorized to validate this transfer: destination warehouse not allowed for your user."
                 )
 
-        # Preserve existing logic
-        res = super().button_validate()
-
-        if self.from_rbill:
-            self._adjust_rbill_journal_entries()
         if self.invoice_id:
             self.action_update_invoice_delivery_date()
+            
+        if self.is_return_from_credit_note:
+            # 1. Capture costs before anything changes
+            product_data = {}
+            for move in self.move_ids:
+                prod = move.product_id
+                product_data[prod.id] = {
+                    'old_cost': prod.standard_price,
+                    'old_qty': prod.qty_available
+                }
+            # 2. Force the context onto the moves and the picking
+            # We use 'skip_account_move' AND 'skip_valuation_layer' to be safe
+            self = self.with_context(skip_account_move=True, skip_valuation_layer=True)
+            res = super(StockPicking, self).button_validate()
+            # 3. Safety Check: If Odoo created SVLs anyway, we must remove them 
+            # to prevent double-counting inventory value
+            standard_svls = self.env['stock.valuation.layer'].search([
+                ('stock_move_id', 'in', self.move_ids.ids)
+            ])
+            
+            if standard_svls:
+                # We unlink them because they contain the "defective" prices
+                standard_svls.sudo().unlink()
 
-        return res
+            # 4. Create our clean, manual data
+            original_costs = {m.id: product_data[m.product_id.id]['old_cost'] for m in self.move_ids}
+            self._create_manual_clean_valuation(original_costs)
+
+            # 4. FIX Product Cost & CLEAN UP side-effect moves
+            for prod_id, data in product_data.items():
+                product = self.env['product.product'].browse(prod_id)
+                
+                # This write() usually triggers an automatic journal entry
+                product.sudo().write({'standard_price': data['old_cost']})
+
+                # Find and delete the "Price Difference" entries created by the write() above
+                # We look for moves created by the current user in the last few seconds 
+                # that are not linked to our stock_move_id
+                excess_moves = self.env['account.move'].search([
+                    ('stock_move_id', '=', False),
+                    ('ref', 'ilike', product.name),
+                    ('create_uid', '=', self.env.user.id),
+                    ('state', '=', 'draft') # Odoo usually creates these in draft first
+                ])
+                
+                # Also catch posted ones if your settings post them automatically
+                for ex_move in excess_moves:
+                    if 'standard_price' in (ex_move.ref or ''): # Double check it's a price change
+                        ex_move.button_draft()
+                        ex_move.line_ids.unlink()
+                        ex_move.unlink()
+                    
+            return res
+
+        else:  # Preserve existing logic
+            res = super().button_validate()
+
+            if self.from_rbill:
+                self._adjust_rbill_journal_entries()
+            # Add your new condition here
+
+            return res
+        
+    def _create_manual_clean_valuation(self, original_costs):
+        for picking in self:
+            # 1. FIND AND DELETE ANY EXISTING ENTRIES FIRST
+            # This catches anything Odoo created during the 'super()' call
+            existing_defective_moves = self.env['account.move'].search([
+                ('stock_move_id', 'in', picking.move_ids.ids)
+            ])
+            
+            for defect in existing_defective_moves:
+                # We must reset to draft to allow unlinking
+                if defect.state == 'posted':
+                    defect.button_draft()
+                # Explicitly unlink lines and then the move itself
+                defect.line_ids.unlink()
+                defect.unlink()
+
+            for move in picking.move_ids:
+                true_cost = original_costs.get(move.id, 0.0)
+                total_value = true_cost * move.tq
+
+                # A. Manually create the SVL (Stock Valuation Layer)
+                # Since we skipped account moves, we must ensure the SVL exists for reports
+                svl = self.env['stock.valuation.layer'].create({
+                    'product_id': move.product_id.id,
+                    'stock_move_id': move.id,
+                    'quantity': move.tq,
+                    'unit_cost': true_cost,
+                    'value': total_value,
+                    'remaining_qty': move.tq if move.location_dest_id.usage == 'internal' else 0,
+                    'remaining_value': total_value if move.location_dest_id.usage == 'internal' else 0,
+                    'company_id': picking.company_id.id,
+                })
+
+                # B. Create the Clean Journal Entry
+                self._generate_manual_journal_entry(move, svl, total_value)
+
+    def _generate_manual_journal_entry(self, move, svl, total_value):
+        product = move.product_id
+        categ = product.categ_id
+        
+        # 1. Get Accounts
+        valuation_acc = categ.property_stock_valuation_account_id
+        output_acc = categ.property_stock_account_output_categ_id
+
+        # 2. Get Journal (The "Odoo Way")
+        # We check the category property first, then fall back to any general journal
+        journal = categ.property_stock_journal or \
+                self.env['account.journal'].search([('type', '=', 'general')], limit=1)
+
+        if not journal:
+            # If no journal is found, we can't create the entry
+            return
+
+        # 3. Create the move
+        new_move = self.env['account.move'].create({
+            'move_type': 'entry',
+            'date': fields.Date.context_today(self),
+            'journal_id': journal.id,
+            'stock_move_id': move.id,
+            'stock_valuation_layer_ids': [(6, 0, [svl.id])], # Link SVL to Move
+            'ref': f"Manual Valuation: {move.picking_id.name}",
+            'line_ids': [
+                (0, 0, {
+                    'name': f"{move.picking_id.name} - Debit Valuation: {product.name}",
+                    'account_id': valuation_acc.id,
+                    'debit': total_value,
+                    'credit': 0.0,
+                }),
+                (0, 0, {
+                    'name': f"{move.picking_id.name} - Credit Output: {product.name}",
+                    'account_id': output_acc.id,
+                    'debit': 0.0,
+                    'credit': total_value,
+                }),
+            ]
+        })
+        new_move.action_post()
 
     picking_type_id = fields.Many2one(
         'stock.picking.type',
@@ -270,6 +403,8 @@ class StockReturnPicking(models.TransientModel):
             picking.write(vals)
 
         return result
+
+    
 
 
     

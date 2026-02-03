@@ -33,16 +33,21 @@ class ResPartner(models.Model):
         partners = self.search(domain + args, limit=limit)
         return partners.name_get()
 
-    @api.model_create_multi
+    @api.model
     def name_create(self, name):
         """Create a new partner with the typed number as mobile if it looks like one."""
         vals = {'name': name}
 
         # if the entered text looks like a number, store it in 'mobile'
         if name.isdigit() or name.replace('+', '').isdigit():
-            vals = {'name': '', 'mobile': name}
+            # Note: 'name' is usually required in res.partner, 
+            # so providing a fallback like the name itself is safer than empty string
+            vals = {'name': name, 'mobile': name}
 
+        # self.create(vals) returns a recordset
         partner = self.create(vals)
+        
+        # name_get()[0] returns the tuple (id, "display_name")
         return partner.name_get()[0]
     
     @api.model

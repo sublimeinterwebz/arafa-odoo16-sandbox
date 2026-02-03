@@ -438,6 +438,13 @@ class StockMove(models.Model):
 
         return self.action_show_details()
 
+    def _compute_show_details_visible(self):
+        super()._compute_show_details_visible()
+        for move in self:
+            # Force visibility if it's a "Roll" even if not tracked
+            if move.roll: 
+                move.show_details_visible = True
+
 
 class StockLot(models.Model):
     _inherit = 'stock.lot'

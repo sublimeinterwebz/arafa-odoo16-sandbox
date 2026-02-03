@@ -1,0 +1,119 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* invoice_stock_move
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 16.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-02-01 17:03+0000\n"
+"PO-Revision-Date: 2026-02-01 17:03+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: invoice_stock_move
+#. odoo-python
+#: code:addons/invoice_stock_move/models/invoice_stock.py:0
+#, python-format
+msgid " Please select a picking type"
+msgstr ""
+
+#. module: invoice_stock_move
+#: model:ir.model.fields.selection,name:invoice_stock_move.selection__account_move__state__cancel
+msgid "Cancelled"
+msgstr "تم الإلغاء "
+
+#. module: invoice_stock_move
+#: model:ir.model.fields,help:invoice_stock_move.field_account_bank_statement_line__picking_type_id
+#: model:ir.model.fields,help:invoice_stock_move.field_account_move__picking_type_id
+#: model:ir.model.fields,help:invoice_stock_move.field_account_payment__picking_type_id
+msgid "Determined automatically from the warehouse and move type."
+msgstr ""
+
+#. module: invoice_stock_move
+#: model:ir.model.fields.selection,name:invoice_stock_move.selection__account_move__state__draft
+msgid "Draft"
+msgstr "مسودة"
+
+#. module: invoice_stock_move
+#: model:ir.model,name:invoice_stock_move.model_account_move
+msgid "Journal Entry"
+msgstr "قيد اليومية"
+
+#. module: invoice_stock_move
+#: model:ir.model,name:invoice_stock_move.model_account_move_line
+msgid "Journal Item"
+msgstr ""
+
+#. module: invoice_stock_move
+#: model:ir.model.fields,field_description:invoice_stock_move.field_account_bank_statement_line__invoice_picking_id
+#: model:ir.model.fields,field_description:invoice_stock_move.field_account_move__invoice_picking_id
+#: model:ir.model.fields,field_description:invoice_stock_move.field_account_payment__invoice_picking_id
+msgid "Picking Id"
+msgstr ""
+
+#. module: invoice_stock_move
+#: model:ir.model.fields,field_description:invoice_stock_move.field_account_bank_statement_line__picking_type_id
+#: model:ir.model.fields,field_description:invoice_stock_move.field_account_move__picking_type_id
+#: model:ir.model.fields,field_description:invoice_stock_move.field_account_payment__picking_type_id
+msgid "Picking Type"
+msgstr ""
+
+#. module: invoice_stock_move
+#: model:ir.model.fields.selection,name:invoice_stock_move.selection__account_move__state__post
+msgid "Post"
+msgstr ""
+
+#. module: invoice_stock_move
+#: model:ir.model.fields.selection,name:invoice_stock_move.selection__account_move__state__posted
+msgid "Posted"
+msgstr "تم الحفظ"
+
+#. module: invoice_stock_move
+#: model:ir.model.fields.selection,name:invoice_stock_move.selection__account_move__state__proforma
+#: model:ir.model.fields.selection,name:invoice_stock_move.selection__account_move__state__proforma2
+msgid "Pro-forma"
+msgstr ""
+
+#. module: invoice_stock_move
+#: model:ir.model.fields.selection,name:invoice_stock_move.selection__account_move__state__done
+msgid "Received"
+msgstr ""
+
+#. module: invoice_stock_move
+#: model:ir.model.fields,help:invoice_stock_move.field_account_bank_statement_line__warehouse_id
+#: model:ir.model.fields,help:invoice_stock_move.field_account_move__warehouse_id
+#: model:ir.model.fields,help:invoice_stock_move.field_account_payment__warehouse_id
+msgid "Select the warehouse to determine the correct picking type."
+msgstr ""
+
+#. module: invoice_stock_move
+#: model:ir.model.fields,field_description:invoice_stock_move.field_account_bank_statement_line__picking_count
+#: model:ir.model.fields,field_description:invoice_stock_move.field_account_move__picking_count
+#: model:ir.model.fields,field_description:invoice_stock_move.field_account_payment__picking_count
+#: model_terms:ir.ui.view,arch_db:invoice_stock_move.customer_invoice_stock_move_view
+msgid "Shipment"
+msgstr ""
+
+#. module: invoice_stock_move
+#: model:ir.model.fields,field_description:invoice_stock_move.field_account_bank_statement_line__state
+#: model:ir.model.fields,field_description:invoice_stock_move.field_account_move__state
+#: model:ir.model.fields,field_description:invoice_stock_move.field_account_payment__state
+msgid "Status"
+msgstr "الحالة"
+
+#. module: invoice_stock_move
+#: model_terms:ir.ui.view,arch_db:invoice_stock_move.customer_invoice_stock_move_view
+msgid "Transfer"
+msgstr ""
+
+#. module: invoice_stock_move
+#: model:ir.model.fields,field_description:invoice_stock_move.field_account_bank_statement_line__warehouse_id
+#: model:ir.model.fields,field_description:invoice_stock_move.field_account_move__warehouse_id
+#: model:ir.model.fields,field_description:invoice_stock_move.field_account_payment__warehouse_id
+msgid "Warehouse"
+msgstr "المخزن"

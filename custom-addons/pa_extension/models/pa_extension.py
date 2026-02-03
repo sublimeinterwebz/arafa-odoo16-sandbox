@@ -518,3 +518,6 @@ class StockMove_QF(models.Model):
 
         # Create the stock valuation layers from the collected values
         return self.env['stock.valuation.layer'].sudo().create(svl_vals_list)
+
+    
+    

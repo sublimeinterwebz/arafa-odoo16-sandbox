@@ -346,7 +346,7 @@ msgstr "متغير المنتج "
 #: model:ir.model.fields.selection,name:stock_enhance.selection__account_move__selling_mode__retail
 #: model:ir.model.fields.selection,name:stock_enhance.selection__res_config_settings__default_selling_mode__retail
 msgid "Retail"
-msgstr ""
+msgstr "تجزئة"
 
 #. module: stock_enhance
 #: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_form_inherit
@@ -384,7 +384,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:stock_enhance.field_account_move__selling_mode
 #: model:ir.model.fields,field_description:stock_enhance.field_account_payment__selling_mode
 msgid "Selling Mode"
-msgstr ""
+msgstr "نمط البيع"
 
 #. module: stock_enhance
 #: model:ir.model.fields,help:stock_enhance.field_res_config_settings__default_selling_mode
@@ -482,7 +482,7 @@ msgstr ""
 #: model:ir.model.fields.selection,name:stock_enhance.selection__account_move__selling_mode__wholesale
 #: model:ir.model.fields.selection,name:stock_enhance.selection__res_config_settings__default_selling_mode__wholesale
 msgid "Wholesale"
-msgstr ""
+msgstr "جملة"
 
 #. module: stock_enhance
 #: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_line_operation_tree_lot

@@ -110,8 +110,20 @@ class InvoiceStockMove(models.Model):
                         'move_type': 'direct',
                         'from_rbill': True,
                     }
+                
+                if self.picking_type_id.code == 'incoming' and self.move_type == 'out_refund':
+                    pick = {
+                        'picking_type_id': self.picking_type_id.id,
+                        'partner_id': self.partner_id.id,
+                        'origin': self.name,
+                        'invoice_id': self.id,
+                        'location_dest_id': self.picking_type_id.default_location_dest_id.id,
+                        'location_id': self.partner_id.property_stock_supplier.id,
+                        'move_type': 'direct',
+                        'is_return_from_credit_note': True,
+                    }
 
-                if self.picking_type_id.code == 'incoming':
+                if self.picking_type_id.code == 'incoming' and self.move_type != 'out_refund':
                     pick = {
                         'picking_type_id': self.picking_type_id.id,
                         'partner_id': self.partner_id.id,

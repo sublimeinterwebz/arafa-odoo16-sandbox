@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-01-17 13:07+0000\n"
-"PO-Revision-Date: 2026-01-17 13:07+0000\n"
+"POT-Creation-Date: 2026-02-01 16:18+0000\n"
+"PO-Revision-Date: 2026-02-01 16:18+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -19,6 +19,13 @@ msgstr ""
 #: model:ir.actions.report,print_report_name:acc_enhance.action_report_productlabel_mall
 msgid "'Carpet Label %s' % (object.name)"
 msgstr "لابل سجاد"
+
+#. module: acc_enhance
+#: model:ir.actions.report,print_report_name:acc_enhance.action_report_receipt_fresh_ar
+#: model:ir.actions.report,print_report_name:acc_enhance.action_report_receipt_fresh_ar_cn
+#: model:ir.actions.report,print_report_name:acc_enhance.action_report_receipt_fresh_en
+msgid "'Receipt - %s' % (object.name)"
+msgstr ""
 
 #. module: acc_enhance
 #. odoo-python
@@ -117,8 +124,19 @@ msgid "<span> Transaction</span>"
 msgstr ""
 
 #. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar_cn
+msgid "<span> التاريخ </span>"
+msgstr ""
+
+#. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_payment_receipt_document2
 msgid "<span>-</span>"
+msgstr ""
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_en
+msgid "<span>Date: </span>"
 msgstr ""
 
 #. module: acc_enhance
@@ -186,7 +204,7 @@ msgstr ""
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_invoice_document_custom
 msgid "<strong>Customer Code:</strong>"
-msgstr ""
+msgstr "العميل "
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_invoice_document_custom
@@ -196,16 +214,11 @@ msgstr ""
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_invoice_document_custom
 msgid "<strong>Discount:</strong>"
-msgstr ""
+msgstr " الخصم "
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_payment_receipt_document2
 msgid "<strong>Document Type:</strong>"
-msgstr ""
-
-#. module: acc_enhance
-#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt
-msgid "<strong>Due Amount:</strong>"
 msgstr ""
 
 #. module: acc_enhance
@@ -231,26 +244,16 @@ msgstr ""
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_product_variant_kanban_custom
 msgid "<strong>Net Price: </strong>"
-msgstr "صافي السعر "
+msgstr "صافي السعر"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_invoice_document_custom
 msgid "<strong>Net Total:</strong>"
-msgstr ""
-
-#. module: acc_enhance
-#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt
-msgid "<strong>Net:</strong>"
-msgstr ""
+msgstr " الاجمالي الصافي"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_payment_receipt_document2
 msgid "<strong>Paid to:</strong>"
-msgstr ""
-
-#. module: acc_enhance
-#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt
-msgid "<strong>Paid:</strong>"
 msgstr ""
 
 #. module: acc_enhance
@@ -306,6 +309,13 @@ msgid ""
 msgstr ""
 
 #. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/account_payment_register.py:0
+#, python-format
+msgid "A discount of %s was applied to the invoice."
+msgstr ""
+
+#. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_2
 msgid ""
 "A second payment will be created automatically in the destination journal."
@@ -346,6 +356,11 @@ msgstr ""
 #. module: acc_enhance
 #: model:res.groups,name:acc_enhance.group_allow_payments
 msgid "Allow Payments"
+msgstr ""
+
+#. module: acc_enhance
+#: model:res.groups,name:acc_enhance.group_allow_transfers
+msgid "Allow Transfers"
 msgstr ""
 
 #. module: acc_enhance
@@ -399,7 +414,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:acc_enhance.field_account_move__amount_before_discount
 #: model:ir.model.fields,field_description:acc_enhance.field_account_payment__amount_before_discount
 msgid "Amount Untaxed"
-msgstr ""
+msgstr "اجمالي "
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_tree2
@@ -537,7 +552,7 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_product_category__complete_name
 msgid "Complete Name"
-msgstr ""
+msgstr "الاسم الكامل"
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_product_category__complete_name_stored
@@ -575,7 +590,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_line_grouped__count
 #: model:ir.model.fields,field_description:acc_enhance.field_receipt_lines_grouped__count
 msgid "Count"
-msgstr ""
+msgstr "عدد"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_picking_form_inherit
@@ -669,7 +684,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_inherit_groups
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_tree2
 msgid "Customer"
-msgstr ""
+msgstr "العميل"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_2
@@ -738,6 +753,11 @@ msgid "Details"
 msgstr ""
 
 #. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_account_payment_register__writeoff_account_id
+msgid "Difference Account"
+msgstr "حساب الفرق"
+
+#. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_product_product__disable_att_extra_price
 #: model:ir.model.fields,field_description:acc_enhance.field_product_template__disable_att_extra_price
 #: model:ir.model.fields,field_description:acc_enhance.field_product_template_attribute_value__disable_att_extra_price
@@ -745,13 +765,13 @@ msgid "Disable Attribute Extra Price"
 msgstr "تجاهل زيادة سعر المتغيير"
 
 #. module: acc_enhance
-#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt
-msgid "Disc."
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_product_template_kanban_custom
+msgid "Disc. Price:"
 msgstr ""
 
 #. module: acc_enhance
-#: model_terms:ir.ui.view,arch_db:acc_enhance.view_product_template_kanban_custom
-msgid "Disc. Price:"
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_en
+msgid "Disc.%"
 msgstr ""
 
 #. module: acc_enhance
@@ -760,9 +780,10 @@ msgstr ""
 #: model:ir.model.fields,field_description:acc_enhance.field_account_payment__discount_total
 #: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_line_grouped__product_discount
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_invoice_document_custom
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_en
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
 msgid "Discount"
-msgstr ""
+msgstr "الخصم "
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_account_move_line__discount
@@ -774,6 +795,13 @@ msgid "Discount (%)"
 msgstr "خصم (%)"
 
 #. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/account_payment_register.py:0
+#, python-format
+msgid "Discount Applied"
+msgstr ""
+
+#. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_res_users__discount_limit
 #: model:ir.model.fields,field_description:acc_enhance.field_user_discount_config__discount_limit
 msgid "Discount Limit (%)"
@@ -783,15 +811,7 @@ msgstr ""
 #. odoo-python
 #: code:addons/acc_enhance/models/account_payment_register.py:0
 #, python-format
-msgid ""
-"Discount cannot exceed your approved limit.\n"
-"\n"
-"Your allowed limit: %s"
-msgstr ""
-
-#. module: acc_enhance
-#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt
-msgid "Discount:"
+msgid "Discount exceeds your limit. Max: %s"
 msgstr ""
 
 #. module: acc_enhance
@@ -825,6 +845,11 @@ msgstr "مسودة"
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_invoice_document_custom
 msgid "Draft Invoice"
+msgstr ""
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_en
+msgid "Due"
 msgstr ""
 
 #. module: acc_enhance
@@ -877,6 +902,11 @@ msgid ""
 msgstr ""
 "سعر إضافي للمتغير حامل قيمة هذه الخاصية في سعر البيع. مثال: 200 سعر إضافي، "
 "1000 + 200 = 1200. "
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_en
+msgid "FULLY PAID"
+msgstr ""
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_line_filter_wizard
@@ -1013,11 +1043,6 @@ msgid "Invoice"
 msgstr ""
 
 #. module: acc_enhance
-#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt
-msgid "Invoice Date:"
-msgstr ""
-
-#. module: acc_enhance
 #: model:ir.module.category,name:acc_enhance.module_category_invoice_price
 msgid "Invoice Price Restriction"
 msgstr ""
@@ -1065,7 +1090,7 @@ msgid "Is Lock Group User"
 msgstr ""
 
 #. module: acc_enhance
-#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_en
 msgid "Item"
 msgstr ""
 
@@ -1193,12 +1218,12 @@ msgstr "مقفل"
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_account_move_line__discount_locked
 msgid "Locked Discount"
-msgstr ""
+msgstr "الخصم"
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_account_move_line__price_unit_locked
 msgid "Locked Unit Price"
-msgstr ""
+msgstr "سعر الوحدة"
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_stock_move_line__lot_name_input
@@ -1270,7 +1295,7 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_product_category__name
 msgid "Name"
-msgstr ""
+msgstr "الاسم"
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_account_move_line__list_price_ad
@@ -1278,9 +1303,10 @@ msgid "Net Price"
 msgstr "صافي السعر"
 
 #. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_en
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
 msgid "Net Total"
-msgstr ""
+msgstr "الاجمالي الصافي "
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_product_product__unit_price
@@ -1330,6 +1356,11 @@ msgstr ""
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
 msgid "PP %"
+msgstr ""
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_en
+msgid "Paid"
 msgstr ""
 
 #. module: acc_enhance
@@ -1434,9 +1465,14 @@ msgid "Please use the following communication for your payment :"
 msgstr ""
 
 #. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_register_form_inherited
+msgid "Post Difference In"
+msgstr ""
+
+#. module: acc_enhance
 #: model:ir.model.fields.selection,name:acc_enhance.selection__account_move__state__posted
 msgid "Posted"
-msgstr ""
+msgstr "تم الحفظ"
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_account_payment__posted_at
@@ -1488,9 +1524,15 @@ msgid "Pricing Review"
 msgstr ""
 
 #. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar_cn
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_en
+msgid "Printed:"
+msgstr ""
+
+#. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_payment_receipt_document2
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_payment_receipt_receipt_style
-#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt
 msgid "Printing Date:"
 msgstr ""
 
@@ -1624,7 +1666,7 @@ msgid "Purchase Price"
 msgstr ""
 
 #. module: acc_enhance
-#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_en
 msgid "Qty"
 msgstr ""
 
@@ -1650,11 +1692,6 @@ msgid "RFQ Sent"
 msgstr "تم إرسال طلب عرض السعر"
 
 #. module: acc_enhance
-#: model:ir.actions.report,name:acc_enhance.report_receipt_action
-msgid "Receipt"
-msgstr ""
-
-#. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_account_bank_statement_line__receipt_line_ids
 #: model:ir.model.fields,field_description:acc_enhance.field_account_move__receipt_line_ids
 #: model:ir.model.fields,field_description:acc_enhance.field_account_payment__receipt_line_ids
@@ -1670,7 +1707,7 @@ msgstr ""
 #: model:ir.model,name:acc_enhance.model_account_payment_register
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_2
 msgid "Register Payment"
-msgstr "تسجيل الدفع "
+msgstr "تسجيل دفعة"
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_stock_picking__invoice_id
@@ -1690,11 +1727,6 @@ msgstr ""
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
 msgid "Reset to Draft"
-msgstr ""
-
-#. module: acc_enhance
-#: model:res.groups,name:acc_enhance.group_restrict_product_creation
-msgid "Restrict Product Creation"
 msgstr ""
 
 #. module: acc_enhance
@@ -1735,7 +1767,7 @@ msgstr "بند أمر المبيعات"
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_res_users__crm_team_ids
 msgid "Sales Teams"
-msgstr ""
+msgstr "فرق المبيعات"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_users_form_inherit_payment_limit
@@ -1819,11 +1851,6 @@ msgid "Submit to Pricing"
 msgstr ""
 
 #. module: acc_enhance
-#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt
-msgid "Subtotal"
-msgstr ""
-
-#. module: acc_enhance
 #: model:ir.model.fields,help:acc_enhance.field_account_move_line__initial_balance
 #: model:ir.model.fields,help:acc_enhance.field_account_move_line__initial_balance_cash
 #: model:ir.model.fields,help:acc_enhance.field_account_move_line__pre_balance
@@ -1861,11 +1888,6 @@ msgstr ""
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_invoice_document_custom
 msgid "Tax ID"
-msgstr ""
-
-#. module: acc_enhance
-#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt
-msgid "Tax:"
 msgstr ""
 
 #. module: acc_enhance
@@ -1936,6 +1958,21 @@ msgid "The user this warehouse restriction applies to."
 msgstr ""
 
 #. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_receipt_fresh_ar
+msgid "Thermal Receipt Ar"
+msgstr ""
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_receipt_fresh_ar_cn
+msgid "Thermal Receipt CN Ar"
+msgstr ""
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_receipt_fresh_en
+msgid "Thermal Receipt En"
+msgstr ""
+
+#. module: acc_enhance
 #: model:ir.model.constraint,message:acc_enhance.constraint_user_allowed_journal_user_journal_unique
 msgid "This journal is already assigned to the user."
 msgstr ""
@@ -1951,14 +1988,10 @@ msgid "To Approve"
 msgstr "بانتظار الموافقة "
 
 #. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_en
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_tree2
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_bankcash_account_list
 msgid "Total"
-msgstr ""
-
-#. module: acc_enhance
-#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt
-msgid "Total Items:"
 msgstr ""
 
 #. module: acc_enhance
@@ -2133,6 +2166,17 @@ msgid "Warehouse"
 msgstr ""
 
 #. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_res_partner_form_hide_vendor_bills
+msgid "WhatsApp"
+msgstr ""
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_res_partner__whatsapp_url
+#: model:ir.model.fields,field_description:acc_enhance.field_res_users__whatsapp_url
+msgid "Whatsapp Url"
+msgstr ""
+
+#. module: acc_enhance
 #. odoo-python
 #: code:addons/acc_enhance/models/grouped_po_line.py:0
 #, python-format
@@ -2179,4 +2223,61 @@ msgstr ""
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_2
 msgid "the destination journal"
+msgstr ""
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar_cn
+msgid "اجمالي"
+msgstr ""
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar_cn
+msgid "الاجمالي"
+msgstr ""
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar_cn
+msgid "الاجمالي الصافي"
+msgstr ""
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar_cn
+msgid "الخصم"
+msgstr ""
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar_cn
+msgid "الصنف"
+msgstr ""
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar
+msgid "المتبقي"
+msgstr ""
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar
+msgid "المدفوع"
+msgstr ""
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar
+msgid "خالص الثمن"
+msgstr ""
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar_cn
+msgid "خصم"
+msgstr ""
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar
+#: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar_cn
+msgid "كمية"
 msgstr ""

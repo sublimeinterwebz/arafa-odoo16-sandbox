@@ -12,6 +12,7 @@ class StockPicking(models.Model):
     )
 
     from_rbill= fields.Boolean(string='From Rbill',default=False)
+    is_return_from_credit_note = fields.Boolean(string='Is Return from Credit Note', default=False)
 
     @api.depends('move_ids')
     def _compute_journal_items(self):
