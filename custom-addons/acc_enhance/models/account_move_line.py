@@ -5,6 +5,8 @@ import logging
 from odoo.exceptions import AccessError
 from odoo.exceptions import UserError
 from odoo.tools.float_utils import float_round
+from odoo.tools import float_compare, float_is_zero
+from collections import defaultdict
 
 
 _logger = logging.getLogger(__name__)
@@ -411,4 +413,150 @@ class Ledger_RS(models.Model):
                     reference_effective, listprice, listdiscount,
                     attempted_effective, attempted_price, attempted_discount
                 ))
-    
+
+
+
+from odoo import models, fields
+from odoo.tools.float_utils import float_compare, float_is_zero
+from collections import defaultdict
+
+class AccountMoveLine(models.Model):
+    _inherit = 'account.move.line'
+
+    def _apply_price_difference(self):
+        svl_vals_list = []
+        aml_vals_list = []
+        for line in self:
+            line = line.with_company(line.company_id)
+            po_line = line.purchase_line_id
+            if not po_line:
+                continue
+
+            uom = line.product_uom_id or line.product_id.uom_id
+            
+            # Use 'tq' if available, else standard quantity
+            qf = getattr(line.product_id, 'qf_value', 1.0) or 1.0
+            is_adj = qf != 1.0 and hasattr(line, 'tq') and line.tq
+            
+            curr_qty = line.tq if is_adj else line.quantity
+            # Adjust PO history to match the 'Units' language
+            po_received = po_line.qty_received * qf if is_adj else po_line.qty_received
+            po_invoiced = po_line.qty_invoiced * qf if is_adj else po_line.qty_invoiced
+
+            # Corrected Guardrail
+            quantity = po_received - (po_invoiced - curr_qty)
+            quantity = max(min(curr_qty, quantity), 0)
+            
+            if float_is_zero(quantity, precision_rounding=uom.rounding):
+                continue
+
+            layers = line._get_valued_in_moves().stock_valuation_layer_ids.filtered(
+                lambda svl: svl.product_id == line.product_id and not svl.stock_valuation_layer_id
+            )
+            if not layers:
+                continue
+
+            # Pass to the carefully rewritten generator
+            new_svl_vals_list, new_aml_vals_list = line._custom_generate_price_difference_vals(layers, is_adj)
+            svl_vals_list += new_svl_vals_list
+            aml_vals_list += new_aml_vals_list
+            
+        return self.env['stock.valuation.layer'].sudo().create(svl_vals_list), \
+               self.env['account.move.line'].sudo().create(aml_vals_list)
+
+    def _custom_generate_price_difference_vals(self, layers, is_adj):
+        """
+        Rewritten core logic to replace line.quantity with line.tq 
+        specifically for price difference calculations.
+        """
+        self.ensure_one()
+        po_line = self.purchase_line_id
+        product_uom = self.product_id.uom_id
+        qf = getattr(self.product_id, 'qf_value', 1.0) or 1.0
+
+        # Build history
+        history = [(layer.create_date, False, layer) for layer in layers]
+        am_state_field = self.env['ir.model.fields'].search([('model', '=', 'account.move'), ('name', '=', 'state')], limit=1)
+        
+        for aml in po_line.invoice_lines:
+            if aml.move_id.state != 'posted':
+                continue
+            move = aml.move_id
+            state_trackings = move.message_ids.tracking_value_ids.filtered(lambda t: t.field == am_state_field).sorted('id')
+            time = state_trackings[-1:].create_date or move.create_date
+            history.append((time, aml, False))
+            
+        history.sort(key=lambda item: (item[0], bool(item[1]), (item[1] or item[2]).id))
+
+        layers_and_invoices_qties = defaultdict(lambda: [0, 0])
+        qty_to_invoice_per_layer = defaultdict(lambda: [0, 0])
+
+        history.append((False, self, False))
+        for _time, aml, layer in history:
+            if layer:
+                total_layer_qty_to_invoice = abs(layer.quantity)
+                qty_to_invoice_per_layer[layer] = [total_layer_qty_to_invoice, total_layer_qty_to_invoice]
+            else:
+                invoice = aml.move_id
+                # CRITICAL: Use tq for current line, scale standard quantity for old lines
+                aml_qty = aml.tq if (aml == self and is_adj) else (aml.quantity * qf if is_adj else aml.quantity)
+                
+                layers_to_consume = [(l, qty_to_invoice_per_layer[l][1]) for l in qty_to_invoice_per_layer if l.stock_move_id._is_in()]
+                
+                while float_compare(aml_qty, 0, precision_rounding=product_uom.rounding) > 0 and layers_to_consume:
+                    layer, total_layer_qty_to_invoice = layers_to_consume.pop(0)
+                    if float_is_zero(total_layer_qty_to_invoice, precision_rounding=product_uom.rounding):
+                        continue
+                    common_qty = min(aml_qty, total_layer_qty_to_invoice)
+                    aml_qty -= common_qty
+                    qty_to_invoice_per_layer[layer][1] -= common_qty
+                    layers_and_invoices_qties[(layer, invoice)] = [common_qty, common_qty]
+
+        # Final Valuation Phase
+        invoice = self.move_id
+        svl_vals_list = []
+        aml_vals_list = []
+        
+        for layer in layers:
+            invoicing_layer_qty = layers_and_invoices_qties[(layer, invoice)][1]
+            if float_is_zero(invoicing_layer_qty, precision_rounding=product_uom.rounding):
+                continue
+                
+            total_layer_qty_to_invoice = qty_to_invoice_per_layer[layer][0]
+            out_layer_qty = total_layer_qty_to_invoice - layer.remaining_qty
+            
+            # Determine how much is already out vs on hand
+            invoiced_layer_qty = total_layer_qty_to_invoice - qty_to_invoice_per_layer[layer][1] - invoicing_layer_qty
+            remaining_out_qty_to_invoice = max(0, out_layer_qty - invoiced_layer_qty)
+            out_qty_to_invoice = min(remaining_out_qty_to_invoice, invoicing_layer_qty)
+            qty_to_correct = invoicing_layer_qty - out_qty_to_invoice
+            
+            layer_price_unit = layer.value / layer.quantity if layer.quantity else 0
+            
+            # Unit Price from Bill (converted to company currency)
+            aml_gross_price_unit = self._get_gross_unit_price()
+            # If we are comparing to unit cost in SVL, we must use the price per Unit
+            # Price of 1 Item ($1619) must be converted to Price of 1 m2 ($460)
+            aml_price_unit = (aml_gross_price_unit / self.currency_rate) / qf if is_adj else (aml_gross_price_unit / self.currency_rate)
+            aml_price_unit = self.product_uom_id._compute_price(aml_price_unit, product_uom)
+
+            unit_valuation_difference = aml_price_unit - layer_price_unit
+
+            # 1. Handle Out Quantities (Journal Items)
+            if not float_is_zero(unit_valuation_difference, precision_rounding=self.company_id.currency_id.rounding):
+                if out_qty_to_invoice > 0:
+                    # Convert difference back to Bill currency for the AML
+                    diff_curr = unit_valuation_difference * self.currency_rate
+                    aml_vals_list += self._prepare_pdiff_aml_vals(out_qty_to_invoice, diff_curr)
+
+                # 2. Handle On Hand (SVL adjustment)
+                if qty_to_correct > 0:
+                    po_pu_curr = po_line.currency_id._convert(po_line.price_unit, self.currency_id, self.company_id, self.date, round=False)
+                    # We compare the scaled PO price to the scaled Bill price
+                    price_diff_curr = (po_pu_curr / qf if is_adj else po_pu_curr) - (aml_gross_price_unit / qf if is_adj else aml_gross_price_unit)
+                    
+                    svl_vals = self._prepare_pdiff_svl_vals(layer, qty_to_correct, unit_valuation_difference, price_diff_curr)
+                    layer.remaining_value += svl_vals['value']
+                    svl_vals_list.append(svl_vals)
+                    
+        return svl_vals_list, aml_vals_list
