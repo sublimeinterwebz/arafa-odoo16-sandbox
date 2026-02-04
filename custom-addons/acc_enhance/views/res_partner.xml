@@ -10,20 +10,11 @@
             <xpath expr="//button[field[@name='supplier_invoice_count']]" position="attributes">
                 <attribute name="groups">account.group_account_manager,account.group_account_user,account.group_account_readonly</attribute>
             </xpath>
-
-            <!--
-
-            <xpath expr="//field[@name='mobile']" position="after">
-                <field name="whatsapp_url" 
-                    widget="url" 
-                    text="WhatsApp" 
-                    icon="fa-whatsapp"
-                    attrs="{'invisible': [('mobile', '=', False)]}"
-                    class="btn-link oe_inline"/>
+            
+            <xpath expr="//field[@name='vat']" position="before">
+                <field name="is_vendor" invisible="0"/>
             </xpath>
-
-            -->
-
+            
             <xpath expr="//field[@name='mobile']" position="after">
                 <field name="whatsapp_url" invisible="1"/>
                 

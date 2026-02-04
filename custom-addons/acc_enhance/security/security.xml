@@ -75,6 +75,17 @@
         </record>
 
 
+        <record id="group_allow_credit_notes" model="res.groups">
+            <field name="name">Allow Unrestricted Customer Credit Notes</field>
+            <field name="category_id" ref="base.module_category_hidden"/>
+        </record>
+
+        <record id="group_bypass_cn_deadline" model="res.groups">
+            <field name="name">Bypass Credit Note Deadline</field>
+            <field name="category_id" ref="base.module_category_accounting_accounting"/>
+        </record>
+
+
     </data>
 </odoo>
   

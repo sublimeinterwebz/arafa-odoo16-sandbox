@@ -8,18 +8,8 @@ PHONE_RE = re.compile(r'^[+\d][\d\s\-()]{4,}$')
 class ResPartner(models.Model):
     _inherit = 'res.partner'
 
-    def name_get(self):
-        """Display partner name along with mobile number in dropdowns."""
-        result = []
-        for partner in self:
-            name = partner.name or ''
-            if partner.mobile:
-                name = f"{name} - {partner.mobile}"
-            elif partner.phone:
-                name = f"{name} - {partner.phone}"
-            result.append((partner.id, name))
-        return result
-
+    is_vendor = fields.Boolean(string='Vendor', store=True, readonly=False )
+    
     @api.model
     def name_search(self, name='', args=None, operator='ilike', limit=100):
         """Allow searching by name, mobile, or phone."""
@@ -142,15 +132,18 @@ class ResPartner(models.Model):
                 }
             }
         
-    """
-    def open_whatsapp(self):
-        for record in self:
-            if record.mobile:
-                url = f"https://wa.me/{record.mobile}"
-                return {
-                    'type': 'ir.actions.act_url',
-                    'url': url,
-                    'target': 'new',
-                }
+    @api.model
+    def _search(self, args, offset=0, limit=None, order=None, count=False, access_rights_uid=None):
+        """
+        Intercepts all searches for partners.
+        If the user is not an Accounting Advisor, we inject a filter
+        to hide vendors from the results.
+        """
+        # 1. Check if the current user is NOT an Accounting Manager (Advisor)
+        # 2. Ensure we aren't in 'sudo' mode (which should see everything)
+        if not self.env.user.has_group('account.group_account_manager') and not self.env.su:
+            # Append the domain to hide vendors
+            args = [('is_vendor', '=', False)] + list(args)
             
-    """
+        return super(ResPartner, self)._search(args, offset=offset, limit=limit, order=order, count=count, access_rights_uid=access_rights_uid)
+   

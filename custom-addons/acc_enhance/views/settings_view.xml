@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_res_config_settings_inherit_selling_mode" model="ir.ui.view">
+        <field name="name">res.config.settings.inherit.selling.mode</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='invoicing_setting_container']" position="inside">                
+                <div class="col-12 col-lg-6 o_setting_box" id="cn_deadline_setting">
+                    <div class="o_setting_left_pane"/>
+                    <div class="o_setting_right_pane">
+                        <label for="cn_deadline_days" string="Credit Note Deadline"/>
+                        <div class="text-muted">
+                            Limit returns and credit notes to a specific number of days after invoice date
+                        </div>
+                        <div class="content-group">
+                            <field name="cn_deadline_days" class="oe_inline"/>
+                            <span> Days</span>
+                        </div>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

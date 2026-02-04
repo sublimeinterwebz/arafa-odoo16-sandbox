@@ -215,6 +215,26 @@ class AccountMove(models.Model):
                 'state': 'draft',
             })
 
+    def action_post(self):
+        """
+        When a bill is posted, check if the partner is marked as a vendor.
+        If not, update them to True.
+        """
+        res = super(AccountMove, self).action_post()
+        
+        for move in self:
+            # Only trigger for Vendor Bills (in_invoice) or Refunds (in_refund)
+            if move.move_type in ('in_invoice', 'in_refund') and move.partner_id:
+                partner = move.partner_id
+                
+                # We check the field directly. If it's False, we flip it.
+                # Using sudo() ensures this works even if the billing user 
+                # doesn't have 'write' access to the Contact's private details.
+                if not partner.is_vendor:
+                    partner.sudo().write({'is_vendor': True})
+                    
+        return res
+
     def action_post_2(self):
         # First, check available quantities for all moves
         self._check_available_quantities()
@@ -291,6 +311,64 @@ class AccountMove(models.Model):
                     })
 
     def action_return_or_credit_note(self):
+        self.ensure_one()
+
+        # 1. Fetch the deadline from settings
+        # (Assuming you named the field 'cn_deadline_days' in res.config.settings)
+        icp = self.env['ir.config_parameter'].sudo()
+        deadline_days = int(icp.get_param('acc_enhance.cn_deadline_days', default=0))
+
+        # 2. Check the date difference if a deadline is set
+        if deadline_days > 0:
+            invoice_date = self.invoice_date or fields.Date.context_today(self)
+            today = fields.Date.context_today(self)
+            diff = (today - invoice_date).days
+
+            if diff > deadline_days:
+                # 3. Check for the Bypass Group
+                if not self.env.user.has_group('acc_enhance.group_bypass_cn_deadline'):
+                    raise UserError(_(
+                        "Returns or Credit Notes cannot be made after %s days. "
+                        "This invoice is %s days old. Please contact an authorized supervisor."
+                    ) % (deadline_days, diff))
+
+        # --- Original Logic Starts Here ---
+        delivery = self.env['stock.picking'].search([
+            ('origin', '=', self.name),
+            ('picking_type_id.code', '=', 'outgoing'),
+            ('state', '=', 'done')
+        ], limit=1)
+
+        if delivery:
+            return {
+                'name': 'Return Picking',
+                'type': 'ir.actions.act_window',
+                'res_model': 'stock.return.picking',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {
+                    'active_id': delivery.id,
+                    'active_ids': [delivery.id],
+                    'active_model': 'stock.picking',
+                    'return_from_credit_note': True,
+                    'source_invoice_id': self.id,
+                },
+            }
+        else:
+            return {
+                'name': 'Reverse Invoice',
+                'type': 'ir.actions.act_window',
+                'res_model': 'account.move.reversal',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {
+                    'default_move_ids': [self.id],
+                    'active_model': 'account.move',
+                    'active_ids': [self.id],
+                },
+            }
+
+    def action_return_or_credit_note_old(self):
         self.ensure_one()
         delivery = self.env['stock.picking'].search([
             ('origin', '=', self.name),
