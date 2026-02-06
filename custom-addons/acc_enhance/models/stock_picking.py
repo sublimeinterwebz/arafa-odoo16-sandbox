@@ -146,6 +146,22 @@ class StockPicking(models.Model):
 
         if self.invoice_id:
             self.action_update_invoice_delivery_date()
+
+        if self.origin_cn:
+            for picking in self:
+                # We look at move_ids_without_package to see the individual stock moves
+                for move in picking.move_ids_without_package:
+                    # Compare Done (quantity_done) vs Demand (product_uom_qty)
+                    if move.quantity_done > move.product_uom_qty:
+                        raise UserError(_(
+                            "Validation Blocked: The product '%s' has a 'Done' quantity (%s) "
+                            "that exceeds the 'Refund' quantity (%s). "
+                            "Please correct the quantities before validating."
+                        ) % (move.product_id.display_name, move.quantity_done, move.product_uom_qty))
+            
+            # If all checks pass, run the original Odoo validation logic
+            return super(StockPicking, self).button_validate()
+
             
         if self.is_return_from_credit_note:
             # 1. Capture costs before anything changes
@@ -379,33 +395,46 @@ class StockPicking(models.Model):
 class StockReturnPicking(models.TransientModel):
     _inherit = 'stock.return.picking'
 
-    def create_returns(self, *args, **kwargs):
-        # 1) Let Odoo create the return picking
-        result = super().create_returns(*args, **kwargs)
+    def create_returns(self): # Removed *args, **kwargs as Odoo's standard create_returns doesn't usually use them
+        # 1. VALIDATION FIRST (Before creating anything in the DB)
+        if self.env.context.get('return_from_credit_note') and self.is_credit_note_lock:
+            for line in self.product_return_moves:
+                # Check for Zero or Less
+                if line.quantity <= 0:
+                    raise UserError(_("Product '%s' must have a quantity > 0.") % line.product_id.name)
+
+                # Check for Quantity Increase
+                if line.quantity > line.move_id.quantity_done:
+                    raise UserError(_(
+                        "You cannot return more than delivered (%s) for product '%s'."
+                    ) % (line.move_id.quantity_done, line.product_id.name))
+
+        # 2. LET ODOO CREATE THE RETURN
+        result = super(StockReturnPicking, self).create_returns()
+        
+        # 3. POST-PROCESSING
         picking_id = result.get('res_id')
         ctx = self.env.context
 
         if ctx.get('return_from_credit_note') and picking_id:
+            # DEFINE THE PICKING VARIABLE HERE
             picking = self.env['stock.picking'].browse(picking_id)
-
-            # always set origin_cn
+            
             vals = {'origin_cn': True}
-
-            # now explicitly read the original invoice ID
+            
             source_inv_id = ctx.get('source_invoice_id')
             if source_inv_id:
-                # ensure it's a real invoice
                 inv = self.env['account.move'].browse(source_inv_id)
                 if inv.exists():
                     vals['invoice_id'] = inv.id
-
-            # write both flags in one go
+            
+            # Now 'picking' is defined and valid
             picking.write(vals)
 
         return result
 
     
-
+    is_credit_note_lock = fields.Boolean(string='Locked', store=False)
 
     
-    
+

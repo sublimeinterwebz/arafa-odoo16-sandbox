@@ -16,6 +16,11 @@ class StockMoveLine(models.Model):
         store=True,
         help="Indicates whether the 'roll' attribute is set for the product variant."
     )
+    is_duplicate = fields.Boolean(
+        string='Is Duplicate',
+        default=False,
+        help="Indicates whether this move line is a duplicate in the same based on the lot name."
+    )
 
     @api.depends('product_id')
     def _compute_roll(self):
@@ -66,7 +71,9 @@ class StockMoveLine(models.Model):
                 if self.lot_name:
                     counter = Counter([line.lot_name for line in move_lines_to_check])
                     if counter.get(self.lot_name) and counter[self.lot_name] > 1:
-                        message = _('You cannot use the same serial number twice. Please correct the serial numbers encoded.')
+                        #INSERT CODE HERE TO SET IS_DUPLICATE TO TRUE FOR THE 2ND DUPLICATE
+                        self.is_duplicate = True
+                            
                     elif not self.lot_id:
                         lots = self.env['stock.lot'].search([
                             ('product_id', '=', self.product_id.id),
@@ -76,8 +83,9 @@ class StockMoveLine(models.Model):
                         quants = lots.quant_ids.filtered(
                             lambda q: q.quantity != 0 and q.location_id.usage in ['customer', 'internal', 'transit']
                         )
+                        lots_with_qty = lots.filtered(lambda l: l.product_qty != 0)
                         # Ensure warning triggers only when `roll` is not true
-                        if quants and not self.roll and self.product_id.tracking != 'lot':
+                        if lots_with_qty and not self.roll and self.product_id.tracking != 'lot':
                             message = _(
                                 'Serial number (%s) already exists in location(s): %s. Please correct the serial number encoded.',
                                 self.lot_name, ', '.join(quants.location_id.mapped('display_name'))

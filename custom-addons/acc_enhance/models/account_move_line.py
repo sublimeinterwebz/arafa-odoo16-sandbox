@@ -312,6 +312,7 @@ class Ledger_RS(models.Model):
                     line.discount = 0.0
                     line.price_unit = base_price
 
+    
 
     def _get_pricelist_reference_price(self, product=None, qty=None, uom=None, date=None):
         """Compute reference (listprice, listdiscount) for given product/move.

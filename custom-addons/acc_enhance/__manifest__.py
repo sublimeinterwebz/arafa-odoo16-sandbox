@@ -18,7 +18,7 @@
         'security/custom_access_rights.xml','views/account_payment.xml','views/res_partner.xml',
         'views/sales_menu_item.xml','views/account_journal.xml','reports/account_payment_reports.xml',
         'views/stock_picking_type.xml','views/stock_quant.xml', 'views/product_template_attribute_value.xml',
-        'reports/receipt_report.xml','views/settings_view.xml',
+        'reports/receipt_report.xml','views/settings_view.xml','views/stock_return_picking.xml',
     ],
     #'post_init_hook': 'disable_account_move_rule',
     'installable': True,

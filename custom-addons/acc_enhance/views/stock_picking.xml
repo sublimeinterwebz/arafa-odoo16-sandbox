@@ -24,6 +24,18 @@
                 <field name="invoice_id" invisible="1"/>
                 <field name="cn_id" invisible="1"/>
             </xpath>
+            <xpath expr="//field[@name='origin']" position="attributes">
+                <attribute name="attrs">
+                    {
+                        'readonly': ['|', '|', 
+                            ('origin_cn', '=', True), 
+                            ('invoice_id', '!=', False), 
+                            ('cn_id', '!=', False)
+                        ]
+                    }
+                </attribute>
+                <attribute name="force_save">1</attribute>
+            </xpath>
         </field>
     </record>
 </odoo>
