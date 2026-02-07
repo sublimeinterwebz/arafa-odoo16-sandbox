@@ -6,8 +6,6 @@ from odoo.tools.safe_eval import safe_eval
 
 class StockPicking(models.Model):
     _inherit = 'stock.picking'
-
-    origin_cn = fields.Boolean(string='From Credit Note',default=False)
     
     invoice_id = fields.Many2one(
         'account.move',
@@ -79,6 +77,7 @@ class StockPicking(models.Model):
             'invoice_line_ids': lines,
             'selling_mode': 'retail',
             'picking_count': 1,
+            'cn_of_existing_invoice': True,
         })
 
         self.cn_id = refund.id

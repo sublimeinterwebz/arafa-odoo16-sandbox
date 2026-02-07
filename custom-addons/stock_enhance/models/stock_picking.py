@@ -10,7 +10,7 @@ class StockPicking(models.Model):
         string='Journal Items',
         store=False
     )
-
+    origin_cn = fields.Boolean(string='From Credit Note',default=False)
     from_rbill= fields.Boolean(string='From Rbill',default=False)
     is_return_from_credit_note = fields.Boolean(string='Is Return from Credit Note', default=False)
 

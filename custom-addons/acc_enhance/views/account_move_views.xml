@@ -90,7 +90,7 @@
             </xpath>
 
             <xpath expr="//field[@name='partner_id']" position="after">
-
+                <field name="cn_of_existing_invoice" invisible="1"/>
                 <label for="partner_id" string="Customer"
                     attrs="{'invisible': ['|', ('move_type','=','in_invoice'), ('move_type','=','in_refund')]}"/>
                 <label for="partner_id" string="Vendor"
@@ -266,6 +266,8 @@
 
             <xpath expr="//field[@name='invoice_line_ids']" position="attributes">
                 <attribute name="groups">!acc_enhance.group_lock_invoicelines</attribute>
+                <attribute name="attrs">{'readonly': [('cn_of_existing_invoice', '=', True)]}</attribute>
+                <attribute name="force_save">1</attribute>
             </xpath>
 
             <xpath expr="//field[@name='invoice_line_ids']" position="after">

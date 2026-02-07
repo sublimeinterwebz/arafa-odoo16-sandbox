@@ -7,12 +7,18 @@ from odoo.tools.safe_eval import safe_eval
 from collections import defaultdict #, OrderedDict, Counter
 import re
 from odoo.exceptions import UserError
+_logger = logging.getLogger(__name__)
 #from odoo.exceptions import RedirectWarning, UserError
 
 
 class StockMove(models.Model):
     _inherit = 'stock.move'
 
+    # Pull the value from the Picking onto the Line
+    origin_cn = fields.Boolean(
+        related='picking_id.origin_cn',
+        readonly=True
+    )
     barcode_lookup = fields.Char(string="Barcode Lookup", help="The barcode or serial number from the invoice line.", readonly=True)
     move_lines_count = fields.Integer(
         string='Lines Count',
@@ -97,9 +103,7 @@ class StockMove(models.Model):
 
         # Return confirmed moves
         return moves
-
     
-
     def _action_confirm_roll(self, merge=True, merge_into=False):
         """ Confirms stock move or puts it in waiting if it's linked to another move.
         :param: merge: According to this boolean, a newly confirmed move will be merged
@@ -445,55 +449,112 @@ class StockMove(models.Model):
             if move.roll: 
                 move.show_details_visible = True
 
-
-class StockLot(models.Model):
-    _inherit = 'stock.lot'
-
-    quantity = fields.Float(
-        string="On Hand Quantity",
-        compute="_compute_quantity",
-        store=True,
-        help="The total quantity on hand for this lot across all locations.",
-    )
-
-    @api.depends('quant_ids.quantity')
-    def _compute_quantity(self):
-        for lot in self:
-            lot.quantity = sum(lot.quant_ids.filtered(lambda q: q.location_id.usage == 'internal').mapped('quantity'))
-
-class StockMoveLine(models.Model):
-    _inherit = 'stock.move.line'
-
-    lot_id = fields.Many2one(
-    'stock.lot', 'Barcode',
-    domain="[('product_id', '=', product_id), ('company_id', '=', company_id), ('quantity', '>', 0)]",
-    check_company=True
-    )
-    lot_name = fields.Char(
-        string="Lot Name",
-        compute="_compute_lot_name",
-        store=True,
-        readonly=False,
-        help="Lot name automatically assigned when conditions are met.",
-    )
-    select_print = fields.Boolean(string='Select',default=True)
-
-    def _generate_lot_name_sequence(self):
-        """Generates the next sequence for stock.lot.serial."""
-        return self.env['ir.sequence'].next_by_code('stock.lot.serial')
-
-    @api.depends('qty_done')
-    def _compute_lot_name(self):
-        """Assign `lot_name` when conditions are met."""
+    def _cleanup_empty_lines(self):
+        """Stage 1: Only remove empty lines if they are TRULY redundant."""
         for move in self:
-            if (
-                move.product_id
-                and move.product_id.product_tmpl_id.lot_bar_gen
-                and move.product_id.tracking == 'lot'
-                and move.qty_done > 0
-            ):
-                # Generate sequence and assign to lot_name
-                lot_name = self._generate_lot_name_sequence()
-                move.lot_name = lot_name
+            # We only delete a line if it has no lot AND no quantity 
+            # AND there is at least one other line already filled.
+            all_lines = move.move_line_ids
+            filled_lines = all_lines.filtered(lambda l: l.lot_name or l.qty_done > 0)
+            
+            if filled_lines:
+                empty_redundant_lines = all_lines.filtered(lambda l: not l.lot_name and l.qty_done <= 0)
+                if empty_redundant_lines:
+                    _logger.info("Stage 1: Removing %s redundant empty placeholders.", len(empty_redundant_lines))
+                    empty_redundant_lines.sudo().unlink()
+
+    def _remove_duplicate_lots(self):
+        """Stage 2: Remove duplicates based on lot_name text."""
+        for move in self:
+            seen_lots = set()
+            to_unlink = self.env['stock.move.line']
+            
+            # Sort by qty_done descending so we keep the line that actually has the stock
+            tracked_lines = move.move_line_ids.filtered(lambda l: l.lot_name).sorted(key=lambda r: r.qty_done, reverse=True)
+
+            for line in tracked_lines:
+                if line.lot_name in seen_lots:
+                    _logger.warning("Stage 2: Removing duplicate lot line %s for '%s'", line.id, line.lot_name)
+                    to_unlink |= line
+                else:
+                    seen_lots.add(line.lot_name)
+            
+            if to_unlink:
+                to_unlink.sudo().unlink()        
+    
+    def _remove_null_lot_lines(self):
+        """
+        Standalone method to remove lines that have no lot/serial assigned.
+        Target: Lines where lot_name is empty AND lot_id is not set.
+        """
+        for move in self:
+            # 1. Identify lines with no lot information
+            null_lot_lines = move.move_line_ids.filtered(
+                lambda l: not l.lot_name and not l.lot_id
+            )            
+            null_lot_lines.sudo().unlink()
+
+    def confirm_and_remove_duplicates(self):
+        self.ensure_one()
+        # Step 1: Clean ghost lines
+        self._cleanup_empty_lines()
+        
+        # Step 2: Clear cache to see actual state
+        self.env.cache.invalidate() 
+        
+        self._remove_duplicate_lots()
+
+        self._remove_null_lot_lines()  
+        
+        # Step 4: Final Odoo Confirmation
+        return self._action_confirm()
+
+
+    def action_assign_serial_show_details(self):
+    #Populate `next_serial` with the next serial number from the sequence `stock.lot.serial`, 
+    #and assign `lot_name` accordingly before returning `action_show_details`.
+        self.ensure_one()
+        # Always populate `next_serial` with the next value from the sequence
+        try:
+            # Get the next serial number from the sequence
+            next_serial = self.env['ir.sequence'].next_by_code('stock.lot.serial')
+            if not next_serial:
+                raise UserError(_("The Serial Numbers sequence is not configured or returned no value."))
+            self.next_serial = next_serial  # Set `next_serial` field
+        except Exception as e:
+            raise UserError(_(
+                "Unable to retrieve the next serial number from the Serial Numbers sequence. "
+                "Please ensure the sequence exists and is correctly configured.\n\nDetails: %s"
+            ) % str(e))
+
+        # Generate serial numbers and proceed with the action
+        self._generate_serial_numbers()
+
+        if self.next_serial_count:
+            self.update_sequence_next_number(self.next_serial_count)
+        else:
+            raise UserError(_("The field Number of SN is not set. Please provide a valid value."))
+        
+        return self.action_show_details()
+
+    def update_sequence_next_number(self, next_serial_count):
+        """
+        Update the number_next_actual of the stock.lot.serial sequence by adding next_serial_count.
+        :param next_serial_count: The value to add to number_next_actual.
+        """
+        # Find the sequence with the code 'stock.lot.serial'
+        sequence = self.env['ir.sequence'].search([('code', '=', 'stock.lot.serial')], limit=1)
+        
+        if not sequence:
+            raise UserError(_("The Serial Numbers sequence is not found. Please ensure it is configured correctly."))
+
+        # Update the number_next_actual
+        new_next_actual = sequence.number_next_actual + next_serial_count - sequence.number_increment
+        sequence.sudo().write({'number_next_actual': new_next_actual})
+
+        return True
+
+
+
 
 

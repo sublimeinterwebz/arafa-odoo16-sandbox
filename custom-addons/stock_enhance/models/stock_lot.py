@@ -1,4 +1,4 @@
-from odoo import models, api
+from odoo import models, api, fields, _
 
 class StockLot(models.Model):
     _inherit = 'stock.lot'
@@ -24,3 +24,15 @@ class StockLot(models.Model):
                     node.set('editable', '')
                 
         return arch, view
+    
+    quantity = fields.Float(
+        string="On Hand Quantity",
+        compute="_compute_quantity",
+        store=True,
+        help="The total quantity on hand for this lot across all locations.",
+    )
+
+    @api.depends('quant_ids.quantity')
+    def _compute_quantity(self):
+        for lot in self:
+            lot.quantity = sum(lot.quant_ids.filtered(lambda q: q.location_id.usage == 'internal').mapped('quantity'))

@@ -14,6 +14,8 @@ _logger = logging.getLogger(__name__)
 class AccountMove(models.Model):
     _inherit = 'account.move'
 
+    cn_of_existing_invoice = fields.Boolean(string="Of Existing Invoice?", default=False)
+
     invoice_date = fields.Date(default=fields.Date.today)
 
     delivery_date = fields.Datetime(string='Delivery Date',readonly=True)

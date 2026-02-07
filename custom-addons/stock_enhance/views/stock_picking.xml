@@ -9,6 +9,14 @@
                 <attribute name="attrs">{'invisible': [('id', '!=', False)]}</attribute>
             </xpath>
 
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="origin_cn" invisible="1"/>
+            </xpath>
+
+            <xpath expr="//field[@name='product_id']" position="attributes">
+                <attribute name="attrs">{'readonly': [('origin_cn', '=', True)]}</attribute>
+            </xpath>
+
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button string="Valuation" type="object"
                     name="action_view_stock_valuation_layers"
@@ -20,7 +28,9 @@
 
             <xpath expr="//field[@name='product_id']" position="after">
                 <field name="barcode_lookup"/>
+                <field name="origin_cn" invisible="1"/>
             </xpath>
+
             <field name="barcode_lookup" position="attributes">
                 <attribute name="optional">hide</attribute>
             </field>
