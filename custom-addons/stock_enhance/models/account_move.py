@@ -5,16 +5,6 @@ from odoo.tools.float_utils import float_round
 class AccountMove(models.Model):
     _inherit = 'account.move'
 
-    """
-    selling_mode = fields.Selection(
-        selection=[
-            ('retail', 'Retail'),
-            ('wholesale', 'Wholesale')
-        ],
-        string='Selling Mode',
-        default=lambda self: self.env['ir.config_parameter'].sudo().get_param('account_move.default_selling_mode', default='retail'),
-    )
-    """
     selling_mode = fields.Selection(
         selection=[
             ('retail', 'Retail'),

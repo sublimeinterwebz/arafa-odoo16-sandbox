@@ -10,112 +10,6 @@ class SupplierInvoiceLine(models.Model):
     barcode_lookup = fields.Char(string="Barcode", help="Scan a product barcode to add it to the invoice lines.")
 
     @api.onchange('barcode_lookup')
-    def _onchange_barcode_looku_old(self):
-        if self.move_id.move_type == 'out_invoice':
-
-            if self.barcode_lookup:
-                # Access picking_type_id from the related account.move model
-                picking_location = self.move_id.picking_type_id.default_location_src_id
-                if not picking_location:
-                    return {
-                        'warning': {
-                            'title': "Location Not Found",
-                            'message': "No source location is defined for this operation.",
-                        }
-                    }
-
-                # First, try to find the product by barcode
-                product = self.env['product.product'].search([('barcode', '=', self.barcode_lookup)], limit=1)
-
-                # If no product found by barcode, try to find by lot/serial number
-                lot = None
-                if not product:
-                    lot = self.env['stock.lot'].search([('name', '=', self.barcode_lookup)], limit=1)
-                    if lot:
-                        product = lot.product_id
-
-                if product:
-                    uom_rounding = product.uom_id.rounding  # Product UoM rounding
-
-                    if product.detailed_type != 'product':
-                        self.product_id = product.id
-                        self.quantity = 1
-                        return
-
-                    # Get available quantity based on whether the product is tracked
-                    if product.tracking != 'none' and lot:
-                        # For tracked products, check quantity specific to the lot/serial
-                        quantity_on_hand = self.env['stock.quant']._get_available_quantity(
-                            product, location_id=picking_location, lot_id=lot
-                        )
-                    else:
-                        # For untracked products, check quantity at the product level
-                        quantity_on_hand = self.env['stock.quant']._get_available_quantity(
-                            product, location_id=picking_location
-                        )
-
-                    # Round the quantity using Odoo's float_round
-                    quantity_on_hand = float_round(quantity_on_hand, precision_rounding=uom_rounding)
-
-                    # Calculate the total existing quantity for the same barcode_lookup in the current invoice
-                    existing_quantity = sum(self.move_id.invoice_line_ids.filtered(lambda line: line.barcode_lookup == self.barcode_lookup and line.product_id).mapped('quantity')) 
-
-                    # Subtract the existing quantity from quantity_on_hand
-                    available_quantity = quantity_on_hand - existing_quantity
-                #    return {
-                #        'warning': {
-                #            'title': "Quantities",
-                #            'message': f"On hand quantity is {quantity_on_hand:.2f}.\nExisting quantity in invoice is {existing_quantity:.2f}.",
-                #        }
-                #    }
-                    # Check the quantity on hand
-                    if product.tracking != 'none' and self.move_id.selling_mode == 'wholesale' and float_compare(available_quantity, 0.0, precision_rounding=uom_rounding) > 0:
-                        self.product_id = product.id
-                        self.quantity = available_quantity # Set quantity to available quantity
-                        return
-                    
-                    if float_compare(available_quantity, 1.0, precision_rounding=uom_rounding) > 0:
-                        self.product_id = product.id
-                        self.quantity = 1  # Default quantity
-                    #    if lot:
-                    #        self.lot_id = lot.id  # Set the lot/serial if applicable
-                    elif float_compare(available_quantity, 0.0, precision_rounding=uom_rounding) > 0:
-                        self.product_id = product.id
-                        self.quantity = available_quantity # Set quantity to available quantity
-                    #    if lot:
-                    #        self.lot_id = lot.id  # Set the lot/serial if applicable
-                    elif float_compare(available_quantity, 0.0, precision_rounding=uom_rounding) <= 0:
-                        # If quantity is less than or equal to zero, show a warning and reset fields
-                        self.barcode_lookup = False
-                        raise UserError("Product is not available in stock. Please make a sales order instead.")
-                
-                else:
-                    # Show a warning if no product or lot/serial is found
-                    self.barcode_lookup = False
-                    raise UserError("No product found with this barcode or serial number.")
-                
-#######################################################################################################################################                
-        
-        elif self.move_id.move_type == 'in_invoice':
-            if self.barcode_lookup:
-                # First, try to find the product by barcode
-                product = self.env['product.product'].search([('barcode', '=', self.barcode_lookup)], limit=1)
-                
-                if product:
-                    self.product_id = product.id
-                    self.quantity = 1  # Default quantity, adjust as needed
-                    #self.barcode_lookup = False  # Clear the lookup field after use
-                else:
-                    # Show a warning if no product or lot/serial is found
-                    self.barcode_lookup = False
-                    return {
-                        'warning': {
-                            'title': "Product Not Found",
-                            'message': "No product found with this barcode or serial number.",
-                        }
-                    }
-
-    @api.onchange('barcode_lookup')
     def _onchange_barcode_lookup(self):
         if self.move_id.move_type == 'out_invoice':
 
@@ -135,10 +29,36 @@ class SupplierInvoiceLine(models.Model):
 
                 # If no product found by barcode, try to find by lot/serial number
                 lot = None
+
                 if not product:
                     lot = self.env['stock.lot'].search([('name', '=', self.barcode_lookup)], limit=1)
                     if lot:
                         product = lot.product_id
+
+                        if product.tracking == 'none':
+                            quants = self.env['stock.quant'].search([
+                                ('product_id', '=', product.id),
+                                ('location_id', '=', picking_location.id),
+                                ('lot_id', '=', lot.id)
+                            ])
+                            quantity_on_hand = sum(quants.mapped('quantity'))
+
+                        else:
+                            quantity_on_hand = self.env['stock.quant']._get_available_quantity(
+                                product, location_id=picking_location, lot_id=lot
+                            )
+
+                else:
+                #    quantity_on_hand = self.env['stock.quant']._get_available_quantity(
+                #        product, location_id=picking_location
+                #    )
+
+                    quants = self.env['stock.quant'].search([
+                        ('product_id', '=', product.id),
+                        ('location_id', '=', picking_location.id),
+                        ('lot_id', '=', False)  # This ensures we only get 'null' lot quantities
+                    ])
+                    quantity_on_hand = sum(quants.mapped('quantity'))
 
                 if product:
                     uom_rounding = product.uom_id.rounding  # Product UoM rounding
@@ -147,18 +67,6 @@ class SupplierInvoiceLine(models.Model):
                         self.product_id = product.id
                         self.quantity = 1
                         return
-
-                    # Get available quantity based on whether the product is tracked
-                    if product.tracking != 'none' and lot:
-                        # For tracked products, check quantity specific to the lot/serial
-                        quantity_on_hand = self.env['stock.quant']._get_available_quantity(
-                            product, location_id=picking_location, lot_id=lot
-                        )
-                    else:
-                        # For untracked products, check quantity at the product level
-                        quantity_on_hand = self.env['stock.quant']._get_available_quantity(
-                            product, location_id=picking_location
-                        )
 
                     # Round the quantity using Odoo's float_round
                     quantity_on_hand = float_round(quantity_on_hand, precision_rounding=uom_rounding)
@@ -174,6 +82,11 @@ class SupplierInvoiceLine(models.Model):
 
                     # Check the quantity on hand
                     if product.tracking != 'none' and self.move_id.selling_mode == 'wholesale' and float_compare(available_quantity, 0.0, precision_rounding=uom_rounding) > 0:
+                        self.product_id = product.id
+                        self.quantity = available_quantity # Set quantity to rounded available quantity
+                        return
+
+                    if product.tracking == 'none' and self.move_id.selling_mode == 'wholesale' and lot and float_compare(available_quantity, 0.0, precision_rounding=uom_rounding) > 0:
                         self.product_id = product.id
                         self.quantity = available_quantity # Set quantity to rounded available quantity
                         return
@@ -369,19 +282,38 @@ class SupplierInvoiceLine(models.Model):
                     available_qty = 0  # Default value
 
                     # Check tracking and fetch available quantities accordingly
-                    if line.product_id.tracking != 'none':
+                    #if line.product_id.tracking != 'none':
                         # For tracked products, fetch the lot based on barcode_lookup
-                        lot = self.env['stock.lot'].search([('name', '=', line.barcode_lookup)], limit=1)
-                        if lot:
+                    lot = self.env['stock.lot'].search([('name', '=', line.barcode_lookup)], limit=1)
+                    if lot:
+                        if line.product_id.tracking != 'none':    
                             # Check quantity specific to the lot/serial
                             available_qty = self.env['stock.quant']._get_available_quantity(
                                 line.product_id, location_id=picking_location, lot_id=lot
                             )
+                        else:
+                            quants = self.env['stock.quant'].search([
+                                ('product_id', '=', line.product_id.id),
+                                ('location_id', '=', picking_location.id),
+                                ('lot_id', '=', lot.id)
+                            ])
+                            available_qty = sum(quants.mapped('quantity'))
+
                     else:
                         # For untracked products, check quantity at the product level
-                        available_qty = self.env['stock.quant']._get_available_quantity(
-                            line.product_id, location_id=picking_location
-                        )
+                    #    available_qty = self.env['stock.quant']._get_available_quantity(
+                    #        line.product_id, location_id=picking_location
+                    #    )
+
+                        quants = self.env['stock.quant'].search([
+                            ('product_id', '=', line.product_id.id),
+                            ('location_id', '=', picking_location.id),
+                            ('lot_id', '=', False)  # This ensures we only get 'null' lot quantities
+                        ])
+
+                        available_qty = sum(quants.mapped('quantity'))
+
+                    total_quantity = total_quantity / 2 if line.product_id.tracking != 'none' else total_quantity
 
                     uom_rounding = line.product_id.uom_id.rounding
                     # Raise error if total quantity exceeds available quantity

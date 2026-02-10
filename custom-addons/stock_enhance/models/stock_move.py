@@ -374,6 +374,10 @@ class StockMove(models.Model):
         elif self.product_id.product_tmpl_id.lot_bar_gen and self.product_id.tracking == "lot":
             # Reference your custom view here
             view = self.env.ref('stock_enhance.view_stock_move_nosuggest_operations_lot')
+            return
+        elif self.roll and self.product_id.tracking != "serial":
+            # Reference your custom view here
+            view = self.env.ref('stock_enhance.view_stock_move_nosuggest_operations_lot')
         else:
             view = self.env.ref('stock.view_stock_move_nosuggest_operations')
 

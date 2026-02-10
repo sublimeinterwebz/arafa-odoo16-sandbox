@@ -222,6 +222,7 @@ class AccountMove(models.Model):
         When a bill is posted, check if the partner is marked as a vendor.
         If not, update them to True.
         """
+        self._check_available_quantities()
         res = super(AccountMove, self).action_post()
         
         for move in self:
@@ -453,8 +454,8 @@ class AccountMove(models.Model):
             if move.move_type != 'out_invoice':
                 continue
 
-            if not move.invoice_origin or move.invoice_origin == '0':
-                continue
+            #if not move.invoice_origin or move.invoice_origin == '0':
+            #    continue
 
             source_location = move.picking_type_id.default_location_src_id
             if not source_location:
@@ -467,7 +468,7 @@ class AccountMove(models.Model):
                     continue
 
                 lot = None
-                if product.tracking != 'none' and line.barcode_lookup:
+                if  line.barcode_lookup:
                     lot = self.env['stock.lot'].search([
                         ('name', '=', line.barcode_lookup),
                         ('product_id', '=', product.id)
@@ -482,10 +483,19 @@ class AccountMove(models.Model):
 
                 uom_rounding = product.uom_id.rounding
 
-                if product.tracking != 'none' and lot:
-                    quantity_on_hand = self.env['stock.quant']._get_available_quantity(
-                        product, location_id=source_location, lot_id=lot
-                    )
+                if lot:
+                    if product.tracking != 'none':
+                        quantity_on_hand = self.env['stock.quant']._get_available_quantity(
+                            product, location_id=source_location, lot_id=lot
+                        )
+                    else:
+                        quants = self.env['stock.quant'].search([
+                            ('product_id', '=', product.id),
+                            ('location_id', '=', source_location.id),
+                            ('lot_id', '=', lot.id)
+                        ])
+                        # Sum up the quantities found for that specific lot ID
+                        quantity_on_hand = sum(quants.mapped('quantity'))
                 else:
                     quantity_on_hand = self.env['stock.quant']._get_available_quantity(
                         product, location_id=source_location
@@ -502,10 +512,6 @@ class AccountMove(models.Model):
                         f"Location: {source_location.display_name}\n"
                         f"Available: {quantity_on_hand:.2f}, Requested: {seen_lines[key]:.2f}"
                     ))
-
-    def action_post_3(self):
-        self._check_available_quantities()
-        return super().action_post()
     
     def button_draft_2(self):
         for move in self:
