@@ -27,10 +27,11 @@
             <xpath expr="//field[@name='origin']" position="attributes">
                 <attribute name="attrs">
                     {
-                        'readonly': ['|', '|', 
+                        'readonly': ['|', '|','|',  
                             ('origin_cn', '=', True), 
                             ('invoice_id', '!=', False), 
-                            ('cn_id', '!=', False)
+                            ('cn_id', '!=', False),
+                            ('origin', '!=', False)
                         ]
                     }
                 </attribute>

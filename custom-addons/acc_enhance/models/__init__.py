@@ -28,3 +28,4 @@ from . import stock_quant
 from . import res_users
 from . import product_categories
 from . import settings
+from . import account_move_reversal

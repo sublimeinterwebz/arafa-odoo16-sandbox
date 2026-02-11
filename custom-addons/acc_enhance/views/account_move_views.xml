@@ -124,27 +124,29 @@
                 <attribute name="attrs">
                     {
                         'invisible': [
-                            '|',
+                            '|', '|', '|', '|',
                                 '&amp;', ('picking_count', '>', 0), ('move_type', '=', 'out_invoice'),
-                            '|',
                                 ('state', '!=', 'posted'),
-                            '|',
                                 ('move_type', '=', 'out_refund'),
-                                ('move_type', '=', 'in_refund')
+                                ('move_type', '=', 'in_refund'),
+                                ('credit_note_count', '>', 0)
                         ]
                     }
                 </attribute>
             </xpath>
             <xpath expr="//button[@name='action_stock_move']" position="attributes">
                 <attribute name="groups">account.group_account_manager</attribute>
+                <attribute name="attrs">{'invisible': ['|','|',('invoice_origin', '!=', False),('picking_count', '=', 1),('credit_note_count', '>', 0)]}</attribute>
             </xpath>
 
             <xpath expr="//header" position="inside">
                 <button name="action_stock_move" string="Transfer" type="object" class="oe_highlight" groups="account.group_account_invoice,!account.group_account_manager"
-                    attrs="{'invisible': ['|', '|',
+                    attrs="{'invisible': ['|','|','|','|',
                                             ('state', '!=', 'posted'),
                                             ('picking_count', '=', 1),
-                                            ('payment_state', '!=', 'paid')
+                                            ('payment_state', '!=', 'paid'),
+                                            ('invoice_origin', '!=', False),
+                                            ('credit_note_count', '>', 0)
                                         ]}"/>
 
                 <button name="button_draft_2" string="Reset to Draft" type="object" class="oe_highlight" groups="account.group_account_invoice,!account.group_account_manager,!acc_enhance.group_hide_buttons"
@@ -294,10 +296,6 @@
                         <field name="price_subtotal"/>
                     </tree>
                 </field>
-            </xpath>
-
-            <xpath expr="//button[@name='action_stock_move']" position="attributes">
-                <attribute name="groups">account.group_account_manager</attribute>
             </xpath>
 
             <xpath expr="//button[@name='action_reverse']" position="attributes">

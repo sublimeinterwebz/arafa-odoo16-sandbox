@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>    
+    <record id="view_account_move_reversal_inherit" model="ir.ui.view">
+        <field name="name">account.move.reversal.form.inherit</field>
+        <field name="model">account.move.reversal</field>
+        <field name="inherit_id" ref="account.view_account_move_reversal"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group/group[1]" position="attributes">
+                <attribute name="attrs">{'invisible': [('move_type', 'not in', ('out_invoice', 'in_invoice'))]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='refund_method']" position="attributes">
+                <attribute name="attrs">{}</attribute>
+                <attribute name="readonly">0</attribute>
+            </xpath>
+
+            <xpath expr="//group/group[2]" position="attributes">
+                <attribute name="attrs">{'invisible': [('move_type', 'not in', ('out_invoice', 'in_invoice', 'some_invoice'))]}</attribute>
+            </xpath>
+
+        </field>
+    </record>
+</odoo>
