@@ -26,7 +26,7 @@
     'application': False,
     'assets': {
         'web.assets_backend': [ 
-            #'acc_enhance/static/src/js/partner_quick_create.js',
+            
         ],
     },
 

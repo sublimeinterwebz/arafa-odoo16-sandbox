@@ -1,5 +1,9 @@
-from odoo import models, fields, api
+from odoo import models, fields, api,_
 from ast import literal_eval
+from odoo.exceptions import UserError
+import logging
+
+_logger = logging.getLogger(__name__)
 
 class StockPicking(models.Model):
     _inherit = 'stock.picking'
@@ -39,3 +43,19 @@ class StockPicking(models.Model):
         context.update(self.env.context)
         context['no_at_date'] = True
         return dict(action, domain=domain, context=context)
+
+
+    def copy(self, default=None):
+        _logger.info("Checking duplication rights for user: %s", self.env.user.name)
+        
+        # We check for the specific 'Administrator' group
+        is_admin = self.env.user.has_group('stock.group_stock_manager')
+        
+        if not is_admin:
+            _logger.warning("Access Denied: User %s tried to duplicate a transfer", self.env.user.name)
+            raise UserError(_(
+                "Duplicating Transfers is strictly prohibited for your user level. "
+                "Please create a new record manually."
+            ))
+            
+        return super(StockPicking, self).copy(default)
