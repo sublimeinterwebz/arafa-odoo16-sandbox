@@ -314,7 +314,7 @@
 <!--....................................................................................................................................................................................................-->       
 
         <record id="account_invoices_inherit" model="ir.actions.report">
-            <field name="name">Invoices TQ</field>
+            <field name="name">Receipt A4</field>
 <!--        <field name="inherit_id" ref="account_invoices"/>   -->
             <field name="model">account.move</field>
             <field name="report_type">qweb-pdf</field>
