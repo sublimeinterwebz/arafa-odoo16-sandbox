@@ -168,7 +168,7 @@ class ResPartner(models.Model):
                 if not self.env.user.has_group('account.group_account_manager'):        
                     if not record.mobile:
                         raise UserError(_(
-                            "Security Policy: You must set a mobile number before editing this record."
+                            "Security Policy: You must set a mobile number before saving this record."
                         ))
         
         return super(ResPartner, self).write(vals)
