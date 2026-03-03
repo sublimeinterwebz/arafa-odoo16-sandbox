@@ -57,7 +57,7 @@ class ResPartner(models.Model):
 
         return res
 
-    mobile = fields.Char(string='Mobile', required=True)
+    mobile = fields.Char(string='Mobile')
 
     _sql_constraints = [
         ('mobile_unique', 'unique(mobile)', 'The mobile number must be unique!'),
@@ -163,6 +163,12 @@ class ResPartner(models.Model):
                     if time_since_creation.total_seconds() > 100:
                         raise UserError(_(
                             "Security Policy: Modifying existing records is restricted. "
+                        ))
+                    
+                if not self.env.user.has_group('account.group_account_manager'):        
+                    if not record.mobile:
+                        raise UserError(_(
+                            "Security Policy: You must set a mobile number before editing this record."
                         ))
         
         return super(ResPartner, self).write(vals)
