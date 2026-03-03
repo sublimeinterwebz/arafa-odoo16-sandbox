@@ -53,8 +53,9 @@
                     <field name="partner_id_2"
                         class="o_input_inline"
                         style="width: 150px;"  
-                        attrs="{'readonly':[('state','!=','draft')],
-                                'invisible':[('payment_type','=','internal')]}"/>
+                        attrs="{'readonly':[('state','!=','draft')],'invisible':[('payment_type','=','internal')]}"
+                        options="{'no_quick_create': True, 'no_create_edit': False}"/>
+
                     <button name="open_whatsapp"
                             type="object"
                             icon="fa-whatsapp"
