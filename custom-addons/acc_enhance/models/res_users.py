@@ -21,6 +21,7 @@ class ResUsers(models.Model):
             'acc_enhance.group_allow_transfers',
             'acc_enhance.group_allow_credit_notes',
             'acc_enhance.group_bypass_cn_deadline',
+            'acc_enhance.group_partner_readonly_after_create',
         ]
         group_ids = []
         for xml_id in xml_ids:

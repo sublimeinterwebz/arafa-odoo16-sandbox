@@ -98,7 +98,8 @@
 
                 <div class="o_row">
                     <field name="partner_id"
-                        attrs="{'readonly':[('state','!=','draft')]}"/>
+                        attrs="{'readonly':[('state','!=','draft')]}"
+                        options="{'no_quick_create': True, 'no_create_edit': False}"/>
 
                     <button name="open_whatsapp"
                             type="object"

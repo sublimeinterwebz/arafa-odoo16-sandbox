@@ -1,7 +1,8 @@
-from odoo import models, api, fields
+from odoo import models, api, fields, _
 from odoo.exceptions import ValidationError
 import re
 from odoo.tools import html_escape
+from odoo.exceptions import UserError
 
 PHONE_RE = re.compile(r'^[+\d][\d\s\-()]{4,}$')
 
@@ -56,7 +57,7 @@ class ResPartner(models.Model):
 
         return res
 
-    mobile = fields.Char('Mobile')
+    mobile = fields.Char(string='Mobile', required=True)
 
     _sql_constraints = [
         ('mobile_unique', 'unique(mobile)', 'The mobile number must be unique!'),
@@ -146,4 +147,33 @@ class ResPartner(models.Model):
             args = [('is_vendor', '=', False)] + list(args)
             
         return super(ResPartner, self)._search(args, offset=offset, limit=limit, order=order, count=count, access_rights_uid=access_rights_uid)
-   
+    
+    
+    def write(self, vals):
+        restricted_group = 'acc_enhance.group_partner_readonly_after_create'
+        
+        # 1. Check if the current user belongs to the restricted group
+        if self.env.user.has_group(restricted_group):
+            for record in self:
+                if record.create_date:
+                    # 2. Calculate how much time has passed since creation
+                    time_since_creation = fields.Datetime.now() - record.create_date
+                    
+                    # 3. If more than 5 minutes (300 seconds) have passed, block the edit
+                    if time_since_creation.total_seconds() > 100:
+                        raise UserError(_(
+                            "Security Policy: Modifying existing records is restricted. "
+                        ))
+        
+        return super(ResPartner, self).write(vals)
+
+    def unlink(self):
+        # 'base.group_system' is the Odoo technical ID for the Settings group
+        if not self.env.user.has_group('base.group_system'):
+            raise UserError(_(
+                "Security Policy: You do not have permission to delete customer records. "
+                "Only administrators with 'Settings' access can perform deletions."
+            ))
+        
+        # If they DO have the group, proceed with the normal deletion
+        return super(ResPartner, self).unlink()
