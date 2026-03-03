@@ -18,7 +18,7 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.actions.report,print_report_name:acc_enhance.action_report_productlabel_mall
 msgid "'Carpet Label %s' % (object.name)"
-msgstr "لابل سجاد"
+msgstr "'لابل سجاد %s' % (object.name)"
 
 #. module: acc_enhance
 #: model:ir.actions.report,print_report_name:acc_enhance.action_report_receipt_fresh_ar
@@ -497,7 +497,7 @@ msgstr ""
 
 #. module: acc_enhance
 #: model:ir.actions.report,name:acc_enhance.action_report_productlabel_mall
-msgid "Carpet Label "
+msgid "Carpet Label"
 msgstr "لابل سجاد"
 
 #. module: acc_enhance

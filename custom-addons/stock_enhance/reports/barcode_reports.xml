@@ -151,7 +151,6 @@
                                         <h5 t-esc="lot.product_qty"/>
                                     </td>
                                 </t>
-
                                 <td class="text-center align-middle" style="height: 20mm; border: none !important; width: 85%;">
                                     <t t-if="lot.name">
                                         <div t-field="lot.name"
@@ -276,17 +275,23 @@
                                 <h5 t-esc="lot.product_qty"/>
                             </td>
                         </t>
-
+                        
                         <td class="text-center align-middle" t-att-style="'height: 20mm; border: none !important; width: ' + ('85%' if lot.product_qty > 1 else '100%') + ';'">
                             <t t-if="lot.name">
+                                <!--
                                 <div t-field="lot.name"
                                     t-options="{'widget': 'barcode', 'width': 600, 'height': 100, 'img_style': 'width: 100%; height: 15mm;'}"/>
+                                -->
+                                <div t-field="lot.name"
+                                    t-options="{'widget': 'barcode', 'width': 2000, 'height': 300, 'img_style': 'max-width: 100%; height: 15mm; object-fit: contain; image-rendering: pixelated;'}"/>
                                 <span class="lot-details" t-field="lot.name"/>
                             </t>
                             <t t-else="">
                                 <span class="text-muted">No Lot Name</span>
                             </t>
                         </td>
+                    
+
                     </tr>
 
                     <tr>

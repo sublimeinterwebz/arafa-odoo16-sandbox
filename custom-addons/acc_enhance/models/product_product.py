@@ -102,3 +102,5 @@ class ProductProduct(models.Model):
            
             product_price_unit = product_currency._convert(product_price_unit, currency, company, document_date, round=False)
         return product_price_unit
+
+
