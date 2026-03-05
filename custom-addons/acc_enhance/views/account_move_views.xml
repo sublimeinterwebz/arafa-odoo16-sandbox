@@ -77,6 +77,10 @@
                 <attribute name="invisible">1</attribute>
             </xpath>
 
+            <xpath expr="//field[@name='payment_reference']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state', '=', 'posted')]}</attribute>
+            </xpath>
+
             <xpath expr="//field[@name='partner_id']" position="attributes">
                 <attribute name="invisible">1</attribute>
             </xpath>
@@ -279,7 +283,9 @@
 
             <xpath expr="//field[@name='invoice_line_ids']" position="attributes">
                 <attribute name="groups">!acc_enhance.group_lock_invoicelines</attribute>
-                <attribute name="attrs">{'readonly': [('cn_of_existing_invoice', '=', True)]}</attribute>
+                <attribute name="attrs">
+                    {'readonly': ['|', ('cn_of_existing_invoice', '=', True), ('state', '=', 'posted')]}
+                </attribute>
                 <attribute name="force_save">1</attribute>
             </xpath>
 
