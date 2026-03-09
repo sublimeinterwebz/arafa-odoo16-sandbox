@@ -46,12 +46,11 @@ class StockPicking(models.Model):
 
 
     def copy(self, default=None):
-        _logger.info("Checking duplication rights for user: %s", self.env.user.name)
-        
-        # We check for the specific 'Administrator' group
+        # Check if user is Admin OR if this is an authorized return process
         is_admin = self.env.user.has_group('stock.group_stock_manager')
-        
-        if not is_admin:
+        is_authorized_return = self.env.context.get('allow_return_copy')
+
+        if not is_admin and not is_authorized_return:
             _logger.warning("Access Denied: User %s tried to duplicate a transfer", self.env.user.name)
             raise UserError(_(
                 "Duplicating Transfers is strictly prohibited for your user level. "

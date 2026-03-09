@@ -394,6 +394,42 @@ class StockPicking(models.Model):
 class StockReturnPicking(models.TransientModel):
     _inherit = 'stock.return.picking'
 
+    is_credit_note_lock = fields.Boolean(string='Locked', store=False)
+
+    def create_returns(self):
+        # 1. VALIDATION (Your existing custom logic)
+        if self.env.context.get('return_from_credit_note') and self.is_credit_note_lock:
+            for line in self.product_return_moves:
+                if line.quantity <= 0:
+                    raise UserError(_("Product '%s' must have a quantity > 0.") % line.product_id.name)
+                if line.quantity > line.move_id.quantity_done:
+                    raise UserError(_("You cannot return more than delivered (%s) for product '%s'.") 
+                                    % (line.move_id.quantity_done, line.product_id.name))
+
+        # 2. INJECT CONTEXT FLAG & CALL SUPER
+        # We add 'allow_return_copy' to bypass the check in stock.picking
+        result = super(StockReturnPicking, self.with_context(allow_return_copy=True)).create_returns()
+        
+        # 3. POST-PROCESSING (Your existing custom logic)
+        picking_id = result.get('res_id')
+        ctx = self.env.context
+
+        if ctx.get('return_from_credit_note') and picking_id:
+            picking = self.env['stock.picking'].browse(picking_id)
+            vals = {'origin_cn': True}
+            
+            source_inv_id = ctx.get('source_invoice_id')
+            if source_inv_id:
+                inv = self.env['account.move'].browse(source_inv_id)
+                if inv.exists():
+                    vals['invoice_id'] = inv.id
+            
+            picking.write(vals)
+
+        return result
+    
+
+"""
     def create_returns(self): # Removed *args, **kwargs as Odoo's standard create_returns doesn't usually use them
         # 1. VALIDATION FIRST (Before creating anything in the DB)
         if self.env.context.get('return_from_credit_note') and self.is_credit_note_lock:
@@ -431,9 +467,9 @@ class StockReturnPicking(models.TransientModel):
             picking.write(vals)
 
         return result
-
+"""
     
-    is_credit_note_lock = fields.Boolean(string='Locked', store=False)
+    
 
     
 
