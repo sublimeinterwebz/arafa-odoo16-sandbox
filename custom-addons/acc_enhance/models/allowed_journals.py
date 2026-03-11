@@ -1,4 +1,4 @@
-from odoo import api, models, Command, fields
+from odoo import api, models, Command, fields, _
 from odoo.tools.safe_eval import safe_eval
 
 class AccountAccount(models.Model):
@@ -42,7 +42,7 @@ class AccountAccount(models.Model):
         # Build the action dictionary from scratch
         action = {
             'type': 'ir.actions.act_window',
-            'name': 'Cash on Hand Accounts',
+            'name': _('Cash on Hand Accounts'),  # <--- Wrap with _()
             'res_model': 'account.account',
             'view_mode': 'tree,form',
             'views': [(self.env.ref('acc_enhance.view_account_cash_on_hand_tree').id, 'tree'),

@@ -297,11 +297,25 @@ class AccountPayment(models.Model):
             'target': 'current',
         }
     
-    def action_post(self):
+    def action_post1(self):
+        ''' draft -> posted '''
+        self.move_id._post(soft=False)
+
+
+    def action_post0(self):
         """Extend the standard post behavior to handle linked return payments."""
-        res = super().action_post()
+             
+        res = self.action_post1()
 
         for payment in self:
+
+            if not payment.is_internal_transfer and not payment.partner_id:
+                raise ValidationError(_(
+                    "Missing Customer/Vendor! \n\n"
+                    "The Partner field is required for payments that are not internal transfers. "
+                    "Please select a partner before posting."
+                ))
+
             payment.posted_at = fields.Datetime.now()
             # ✅ If this payment is a return (linked to another payment)
 
@@ -599,7 +613,19 @@ class AccountPayment(models.Model):
                     'target': 'new',
                 }
 
-    
+    def _synchronize_from_moves(self, changed_fields):
+        # If the user explicitly chose 'internal', we don't want 
+        # the move synchronization to 'correct' it to 'outbound'.
+        
+        # Store the intended type
+        intended_types = {pay.id: pay.payment_type for pay in self}
+        
+        super(AccountPayment, self)._synchronize_from_moves(changed_fields)
+        
+        for pay in self:
+            if intended_types.get(pay.id) == 'internal':
+                pay.payment_type = 'internal'
+        
 class AccountPaymentMoveLine(models.Model):
     _inherit = "account.move.line"
     

@@ -324,6 +324,14 @@
             <xpath expr="//tree/field[@name='credit']" position="after">
                 <field name="amount_residual" optional="hide"/>
             </xpath>
+
+            <xpath expr="//field[@name='invoice_line_ids']/form" position="replace">
+                <form edit="0">
+                    <sheet>
+                        <span>Editing is disabled on mobile for security reasons.</span>
+                    </sheet>
+                </form>
+            </xpath>
             
         </field>
     </record>

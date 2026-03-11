@@ -47,7 +47,7 @@
         <field name="name">account.account.cash.on.hand.tree</field>
         <field name="model">account.account</field>
         <field name="arch" type="xml">
-            <tree string="Cash on Hand Accounts">
+            <tree>
                 <field name="journal_name" string="Journal"/>
                 <field name="code" string="Account Code"/>
                 <field name="name" string="Account Name"/>

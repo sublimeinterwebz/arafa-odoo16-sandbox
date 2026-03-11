@@ -12,6 +12,18 @@
                 <attribute name="groups">account.group_account_manager</attribute>
             </xpath>
 
+            <xpath expr="//button[@name='action_post']" position="replace">
+                <button name="action_post0"
+                        type="object"
+                        string="Confirm Payment"
+                        class="btn-primary"
+                        attrs="{
+                            'invisible': [
+                                ('state', '!=', 'draft')
+                            ]
+                        }"/>
+            </xpath>
+
             <xpath expr="//button[@name='action_draft']" position="after">
                 <button name="action_return_payment"
                         type="object"
@@ -31,7 +43,7 @@
 
             <!-- Hide the is_internal_transfer field -->
             <xpath expr="//field[@name='is_internal_transfer']" position="attributes">
-                <attribute name="invisible">1</attribute>
+                <attribute name="invisible">0</attribute>
             </xpath>
 
             <xpath expr="//field[@name='partner_id'][1]" position="attributes">
@@ -43,7 +55,7 @@
             </xpath>
             
             <!---->
-            <xpath expr="//field[@name='payment_type']" position="after">
+            <xpath expr="//field[@name='journal_id']" position="after">
                 
                 <label for="partner_id_2" string="Customer"
                     attrs="{'invisible': ['|',('partner_type','!=','customer'), ('payment_type','=','internal')]}"/>
@@ -72,15 +84,25 @@
             </xpath>
 
             <xpath expr="//field[@name='date']" position="before">
-                <field name="unreconciled_amount_2" attrs="{'invisible': ['|', '|', ('payment_type', '!=', 'inbound'), ('partner_type', '!=', 'customer'), ('state', '!=', 'posted')]}"/>
+                <label for="unreconciled_amount_2" 
+                    attrs="{'invisible': ['|', '|', ('payment_type', '!=', 'inbound'), ('partner_type', '!=', 'customer'), ('state', '!=', 'posted')]}"/>
+
+                <div name="unrecon_div" class="o_row" 
+                    attrs="{'invisible': ['|', '|', ('payment_type', '!=', 'inbound'), ('partner_type', '!=', 'customer'), ('state', '!=', 'posted')]}">
+                    
+                    <field name="unreconciled_amount_2"/>
+                    
+                    <field name="currency_id"
+                        options="{'no_create': True, 'no_open': True}"
+                        required="1"
+                        attrs="{'readonly': [('state', '!=', 'draft')]}"
+                        groups="base.group_multi_currency"/>
+                </div>
                 <field name="returned_amount" invisible="1"/>
                 <field name="is_reconciled" invisible="1"/>
             </xpath>
-            <!--
-            <xpath expr="//field[@name='destination_account_id']" position="attributes">
-                <attribute name="attrs">{'readonly': [('state', '!=', 'draft')]}</attribute>
-            </xpath>
-            -->
+
+
             <xpath expr="//field[@name='partner_id']" position="attributes">
                 <attribute name="attrs">{'readonly': ['|', ('return_id', '!=', False), ('state', '!=', 'draft')]}</attribute>
             </xpath>

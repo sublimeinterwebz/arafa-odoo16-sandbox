@@ -1,4 +1,4 @@
-from odoo import models, fields, api, _, exceptions
+from odoo import models, fields, api, _ , exceptions
 from datetime import date
 from dateutil.relativedelta import relativedelta
 from datetime import datetime
@@ -675,7 +675,7 @@ class AccountMove(models.Model):
 
         action = {
             'type': 'ir.actions.act_window',
-            'name': 'Invoices (My Teams)',
+            'name': _('My Team Invoices'),
             'res_model': 'account.move',
             'view_mode': 'tree,kanban,form',
             'views': [

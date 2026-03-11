@@ -331,7 +331,7 @@ msgstr "حساب"
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_cash_on_hand_tree
 msgid "Account Code"
-msgstr ""
+msgstr "كود"
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_line_grouped__move_id
@@ -346,12 +346,12 @@ msgstr ""
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_cash_on_hand_tree
 msgid "Account Name"
-msgstr ""
+msgstr "اسم الحساب"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
 msgid "Add Credit Note!!"
-msgstr ""
+msgstr "اضافة مرتجع"
 
 #. module: acc_enhance
 #: model:res.groups,name:acc_enhance.group_allow_payments
@@ -434,7 +434,7 @@ msgstr ""
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_line_filter_wizard
 msgid "Apply"
-msgstr ""
+msgstr "اتمام"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
@@ -468,7 +468,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_line_filter_wizard
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_2
 msgid "Cancel"
-msgstr ""
+msgstr "الغاء"
 
 #. module: acc_enhance
 #: model:ir.model.fields.selection,name:acc_enhance.selection__account_move__state__cancel
@@ -512,22 +512,22 @@ msgstr ""
 #: model:ir.ui.menu,name:acc_enhance.menu_bankcash_accounts
 #: model:ir.ui.menu,name:acc_enhance.menu_bankcash_accounts_finance
 msgid "Cash On Hand"
-msgstr ""
+msgstr "رصيد النقدية"
 
 #. module: acc_enhance
 #: model:ir.actions.server,name:acc_enhance.action_cash_on_hand
 msgid "Cash On Hand (Dynamic)"
-msgstr ""
+msgstr "رصيد النقدية"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_bankcash_account_list
 msgid "Cash on Hand"
-msgstr ""
+msgstr "رصيد النقدية"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_cash_on_hand_tree
 msgid "Cash on Hand Accounts"
-msgstr ""
+msgstr "الحسابات النقدية"
 
 #. module: acc_enhance
 #: model:ir.actions.act_window,name:acc_enhance.action_account_payment_expenses
@@ -548,6 +548,20 @@ msgstr "الشركة "
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_2
 msgid "Company Bank Account"
 msgstr ""
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/allowed_journals.py:0
+#, python-format
+msgid "Cash on Hand Accounts"
+msgstr "رصيد النقدية"
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/account_move.py:0
+#, python-format
+msgid "My Team Invoices"
+msgstr "فواتير العملاء"
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_product_category__complete_name
@@ -595,7 +609,7 @@ msgstr "عدد"
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_picking_form_inherit
 msgid "Create Credit Note"
-msgstr ""
+msgstr "انشاء فاتورة مرتجع"
 
 #. module: acc_enhance
 #: model_terms:ir.actions.act_window,help:acc_enhance.action_product_variant_custom
@@ -657,7 +671,7 @@ msgstr ""
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_cash_on_hand_tree
 msgid "Current Balance"
-msgstr ""
+msgstr "الرصيد"
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_account_payment_register__cust_invoice
@@ -694,7 +708,7 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.actions.server,name:acc_enhance.action_customer_payments_dynamic_server
 msgid "Customer Payments (Dynamic)"
-msgstr ""
+msgstr "مدفوعات العملاء"
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_product_product__taxes_id
@@ -750,7 +764,7 @@ msgstr "يومية الوجهة "
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_cash_on_hand_tree
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_bankcash_account_list
 msgid "Details"
-msgstr ""
+msgstr "التفاصيل"
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_account_payment_register__writeoff_account_id
@@ -860,7 +874,7 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_account_move_line_filter_wizard__end_date
 msgid "End Date"
-msgstr ""
+msgstr "نهاية"
 
 #. module: acc_enhance
 #: model:ir.model.fields,help:acc_enhance.field_receipt_lines_grouped__product_tracking
@@ -1024,7 +1038,7 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.model.fields.selection,name:acc_enhance.selection__account_payment__payment_type__internal
 msgid "Internal Transfer"
-msgstr ""
+msgstr "تحويل داخلي"
 
 #. module: acc_enhance
 #: model:ir.actions.server,name:acc_enhance.action_inventory_dynamic
@@ -1732,7 +1746,7 @@ msgstr ""
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_inherit_groups
 msgid "Return Payment"
-msgstr ""
+msgstr "استرداد"
 
 #. module: acc_enhance
 #: model:ir.model,name:acc_enhance.model_stock_return_picking
@@ -1830,7 +1844,7 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_account_move_line_filter_wizard__start_date
 msgid "Start Date"
-msgstr ""
+msgstr "بداية"
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_account_bank_statement_line__state
@@ -1960,12 +1974,12 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.actions.report,name:acc_enhance.action_report_receipt_fresh_ar
 msgid "Thermal Receipt Ar"
-msgstr ""
+msgstr "بيان فاتورة "
 
 #. module: acc_enhance
 #: model:ir.actions.report,name:acc_enhance.action_report_receipt_fresh_ar_cn
 msgid "Thermal Receipt CN Ar"
-msgstr ""
+msgstr "بيان بعد المرتجع"
 
 #. module: acc_enhance
 #: model:ir.actions.report,name:acc_enhance.action_report_receipt_fresh_en
@@ -2037,7 +2051,7 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_account_payment__unreconciled_amount_2
 msgid "UnReconciled Amount"
-msgstr ""
+msgstr "المبلغ الحر"
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_product_product__unit_price_bd
@@ -2058,7 +2072,7 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_account_payment__unreconciled_amount
 msgid "Unreconciled Amount"
-msgstr ""
+msgstr "المبلغ الحر"
 
 #. module: acc_enhance
 #: model:res.groups,name:acc_enhance.group_allow_all_journals

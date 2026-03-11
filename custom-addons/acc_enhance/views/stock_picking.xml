@@ -37,6 +37,9 @@
                 </attribute>
                 <attribute name="force_save">1</attribute>
             </xpath>
+            <xpath expr="//button[@name='%(stock.act_stock_return_picking)d']" position="attributes">
+                <attribute name="groups">stock.group_stock_manager</attribute>
+            </xpath>
         </field>
     </record>
 </odoo>
