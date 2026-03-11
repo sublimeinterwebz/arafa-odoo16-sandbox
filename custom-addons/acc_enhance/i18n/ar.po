@@ -564,6 +564,13 @@ msgid "My Team Invoices"
 msgstr "فواتير العملاء"
 
 #. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/account_move.py:0
+#, python-format
+msgid "Credit Notes (My Teams)"
+msgstr "مرتجعات العملاء"
+
+#. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_product_category__complete_name
 msgid "Complete Name"
 msgstr "الاسم الكامل"
@@ -661,7 +668,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:acc_enhance.field_account_move__credit_note_count
 #: model:ir.model.fields,field_description:acc_enhance.field_account_payment__credit_note_count
 msgid "Credit Notes"
-msgstr ""
+msgstr "مرتجعات"
 
 #. module: acc_enhance
 #: model:ir.actions.server,name:acc_enhance.action_team_credit_notes_server
@@ -1736,12 +1743,12 @@ msgstr ""
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_2
 msgid "Reset To Draft"
-msgstr ""
+msgstr "اعادة لمسودة"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
 msgid "Reset to Draft"
-msgstr ""
+msgstr "اعادة لمسودة"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_inherit_groups

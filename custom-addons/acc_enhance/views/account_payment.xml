@@ -9,7 +9,7 @@
         <field name="arch" type="xml">
             <!-- Target the button by its name -->
             <xpath expr="//button[@name='action_draft']" position="attributes">
-                <attribute name="groups">account.group_account_manager</attribute>
+                <attribute name="groups">base.group_system</attribute>
             </xpath>
 
             <xpath expr="//button[@name='action_post']" position="replace">
@@ -43,7 +43,7 @@
 
             <!-- Hide the is_internal_transfer field -->
             <xpath expr="//field[@name='is_internal_transfer']" position="attributes">
-                <attribute name="invisible">0</attribute>
+                <attribute name="invisible">1</attribute>
             </xpath>
 
             <xpath expr="//field[@name='partner_id'][1]" position="attributes">

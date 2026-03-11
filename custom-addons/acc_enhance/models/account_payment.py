@@ -625,6 +625,13 @@ class AccountPayment(models.Model):
         for pay in self:
             if intended_types.get(pay.id) == 'internal':
                 pay.payment_type = 'internal'
+
+    def unlink(self):
+        for payment in self:
+            if payment.state != 'draft':
+                raise UserError(_("You cannot delete a payment that is not in draft state. "
+                                  "Please reset it to draft first if you have the permissions."))
+        return super(AccountPayment, self).unlink()
         
 class AccountPaymentMoveLine(models.Model):
     _inherit = "account.move.line"
