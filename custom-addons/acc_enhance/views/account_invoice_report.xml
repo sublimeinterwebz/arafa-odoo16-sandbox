@@ -1,12 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
     <record id="view_account_invoice_report_pivot_inherit" model="ir.ui.view">
-        <field name="name">account.invoice.report.pivot.inherit.unit_price</field>
+        <field name="name">account.invoice.report.pivot.inherit</field>
         <field name="model">account.invoice.report</field>
         <field name="inherit_id" ref="account.view_account_invoice_report_pivot"/>
         <field name="arch" type="xml">
             <xpath expr="//pivot" position="inside">
                 <field name="product_unit_price" type="measure"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_account_invoice_report_search_inherit" model="ir.ui.view">
+        <field name="name">account.invoice.report.search.inherit</field>
+        <field name="model">account.invoice.report</field>
+        <field name="inherit_id" ref="account.view_account_invoice_report_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group" position="inside">
+                <filter string="Employee" name="group_by_employee" context="{'group_by':'employee_id'}"/>
+                <filter string="Product" name="group_by_product" context="{'group_by':'product_id'}"/>
+                <filter string="Parent Category" name="group_by_parent_categ" context="{'group_by':'parent_categ_id'}"/>
             </xpath>
         </field>
     </record>

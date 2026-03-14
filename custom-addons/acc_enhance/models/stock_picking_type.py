@@ -1,4 +1,4 @@
-from odoo import models, api
+from odoo import models, api, _
 
 class StockPickingType(models.Model):
     _inherit = "stock.picking.type"
@@ -28,7 +28,7 @@ class StockPickingType(models.Model):
 
         action = {
             'type': 'ir.actions.act_window',
-            'name': 'Inventory Overview',
+            'name': _('Inventory Overview'),
             'res_model': 'stock.picking.type',
             'view_mode': 'kanban,form',
             'domain': domain,

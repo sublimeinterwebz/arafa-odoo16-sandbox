@@ -1,4 +1,4 @@
-from odoo import models, fields, api
+from odoo import models, fields, api,_
 from odoo.exceptions import UserError
 from ast import literal_eval
 from odoo.tools.float_utils import float_round, float_compare, float_is_zero
@@ -318,9 +318,8 @@ class SupplierInvoiceLine(models.Model):
                     uom_rounding = line.product_id.uom_id.rounding
                     # Raise error if total quantity exceeds available quantity
                     if float_compare(total_quantity, available_qty, precision_rounding=uom_rounding) > 0:
-                        raise UserError(
-                            f"It's not possible to invoice a product quantity that is not in stock.\n"
-                            f"Total Quantity Invoiced: {total_quantity}\n"
-                            f"Available Quantity in Stock: {available_qty}"
-                        )
-
+                        raise UserError(_(
+                            "It's not possible to invoice a product quantity that is not in stock.\n"
+                            "Total Quantity Invoiced: %s\n"
+                            "Available Quantity in Stock: %s"
+                        ) % (total_quantity, available_qty))

@@ -762,7 +762,7 @@ class AccountMove(models.Model):
 
         action = {
             'type': 'ir.actions.act_window',
-            'name': 'Vendor Bills (My Teams)',
+            'name': _("Vendor Bills (My Teams)"),
             'res_model': 'account.move',
             'view_mode': 'tree,kanban,form',
             'views': [
@@ -806,7 +806,7 @@ class AccountMove(models.Model):
 
         action = {
             'type': 'ir.actions.act_window',
-            'name': 'Vendor Credit Notes (My Teams)',
+            'name': _("Vendor Credit Notes (My Teams)"),
             'res_model': 'account.move',
             'view_mode': 'tree,kanban,form',
             'views': [

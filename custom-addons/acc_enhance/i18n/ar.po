@@ -565,6 +565,41 @@ msgstr "فواتير العملاء"
 
 #. module: acc_enhance
 #. odoo-python
+#: code:addons/acc_enhance/models/model_stock_picking_type.py:0
+#, python-format
+msgid "Inventory Overview"
+msgstr "عمليات المخزون"
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/account_move.py:0
+#, python-format
+msgid "Vendor Bills (My Teams)"
+msgstr "فواتير الموردين"
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/account_move.py:0
+#, python-format
+msgid "Vendor Credit Notes (My Teams)"
+msgstr "مرتجعات الموردين"
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/account_payment.py:0
+#, python-format
+msgid "Customer Payments (Dynamic)"
+msgstr "مدفوعات العملاء"
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/account_payment.py:0
+#, python-format
+msgid "Vendor Payments (Dynamic)"
+msgstr "مدفوعات الموردين"
+
+#. module: acc_enhance
+#. odoo-python
 #: code:addons/acc_enhance/models/account_move.py:0
 #, python-format
 msgid "Credit Notes (My Teams)"
@@ -591,6 +626,11 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
 msgid "Confirm Order"
 msgstr ""
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_inherit_groups
+msgid "Confirm Payment"
+msgstr "تأكيد"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
@@ -902,7 +942,7 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.ui.menu,name:acc_enhance.menu_account_payment_expenses
 msgid "Expenses"
-msgstr ""
+msgstr "تسجيل المصروفات"
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_product_attribute_value__generic_extra_price

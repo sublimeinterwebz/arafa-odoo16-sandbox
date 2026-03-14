@@ -9,5 +9,12 @@
             <field name="perm_create" eval="1"/>
             <field name="perm_unlink" eval="0"/>
         </record>
+
+        <record id="stock.menu_action_inventory_tree" model="ir.ui.menu">
+            <field name="groups_id" eval="[(6, 0, [
+                ref('base.group_system')
+            ])]"/>
+        </record>
+
     </data>
 </odoo>

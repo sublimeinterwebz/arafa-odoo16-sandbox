@@ -71,6 +71,7 @@ class StockPicking(models.Model):
             'move_type': 'out_refund',
             'partner_id': partner.id,
             'invoice_origin': related_invoice.name or self.origin,
+            'employee_id': related_invoice.employee_id,
             'invoice_picking_id': self.id,
             'picking_type_id': self.picking_type_id.id,
             'invoice_user_id': self.env.uid,

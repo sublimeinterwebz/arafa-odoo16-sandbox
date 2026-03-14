@@ -137,7 +137,7 @@ class AccountPayment(models.Model):
 
         action = {
             "type": "ir.actions.act_window",
-            "name": "Customer Payments (Dynamic)",
+            "name": _("Customer Payments (Dynamic)"),
             "res_model": "account.payment",
             "view_mode": "tree,kanban,form,graph",
             "target": "current",
@@ -190,7 +190,7 @@ class AccountPayment(models.Model):
         # Define action
         action = {
             "type": "ir.actions.act_window",
-            "name": "Vendor Payments (Dynamic)",
+            "name": _("Vendor Payments (Dynamic)"),
             "res_model": "account.payment",
             "view_mode": "tree,kanban,form,graph",
             "target": "current",

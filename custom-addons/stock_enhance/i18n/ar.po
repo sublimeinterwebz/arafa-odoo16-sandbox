@@ -22,6 +22,29 @@ msgstr ""
 msgid " Please select a picking type"
 msgstr ""
 
+#. module: stock
+#. odoo-python
+#: code:addons/stock/models/stock_warehouse.py:0
+#: model:stock.picking.type,name:stock.chi_picking_type_in
+#: model:stock.picking.type,name:stock.picking_type_in
+#, python-format
+msgid "Receipts"
+msgstr "الاستلامات"
+
+#. module: stock_enhance
+#. odoo-python
+#: code:custom-addons/stock_enhance/models/account_move_line.py:0
+#, python-format
+msgid ""
+"It's not possible to invoice a product quantity that is not in stock.\n"
+"Total Quantity Invoiced: %s\n"
+"Available Quantity in Stock: %s"
+msgstr ""
+"لا يمكن إدراج كمية أكبر من المتاح في المخزن.\n"
+"إجمالي الكمية المفوترة: %s\n"
+"الكمية المتاحة في المخزن: %s"
+
+
 #. module: stock_enhance
 #: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_inherit
 #: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_lot
@@ -69,12 +92,12 @@ msgstr ""
 #: model:ir.model.fields,field_description:stock_enhance.field_account_move_line__barcode_lookup
 #: model:ir.model.fields,field_description:stock_enhance.field_stock_move_line__lot_id
 msgid "Barcode"
-msgstr "رقم الدفعة/الرقم التسلسلي "
+msgstr "باركود"
 
 #. module: stock_enhance
 #: model:ir.model.fields,field_description:stock_enhance.field_stock_move__barcode_lookup
 msgid "Barcode Lookup"
-msgstr ""
+msgstr "باركود"
 
 #. module: stock_enhance
 #: model_terms:ir.ui.view,arch_db:stock_enhance.view_import_lots_quantities_wizard
@@ -312,7 +335,7 @@ msgstr ""
 #. module: stock_enhance
 #: model:ir.ui.menu,name:stock_enhance.menu_custom_inventory_adjustments
 msgid "Physical Inventory"
-msgstr ""
+msgstr "تعديلات المخزون"
 
 #. module: stock_enhance
 #. odoo-python
