@@ -44,6 +44,15 @@ msgstr ""
 "إجمالي الكمية المفوترة: %s\n"
 "الكمية المتاحة في المخزن: %s"
 
+#. module: stock_enhance
+#: code:custom-addons/stock_enhance/models/stock_lot.py:0
+#, python-format
+msgid ""
+"The lot/serial number '%(lot_name)s' is already in use with a stock balance of %(qty)s (Product: %(product)s).\n"
+"Duplicate names are not allowed while stock exists."
+msgstr ""
+"رقم التشغيلة/المسلسل '%(lot_name)s' مستخدم بالفعل ولديه رصيد %(qty)s (المنتج: %(product)s).\n"
+"لا يسمح بتكرار الأسماء طالما يوجد رصيد في المخزن."
 
 #. module: stock_enhance
 #: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_inherit
