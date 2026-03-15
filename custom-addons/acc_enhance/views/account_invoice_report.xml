@@ -16,10 +16,19 @@
         <field name="model">account.invoice.report</field>
         <field name="inherit_id" ref="account.view_account_invoice_report_search"/>
         <field name="arch" type="xml">
+            <xpath expr="//filter[@name='filter_invoice_date']" position="before">
+                <filter string="Today" name="today" 
+                        domain="[('invoice_date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter string="Commissionable" name="commissionable" 
+                        domain="[('no_commission', '=', False)]"/>
+                <separator/>
+            </xpath>
             <xpath expr="//group" position="inside">
                 <filter string="Employee" name="group_by_employee" context="{'group_by':'employee_id'}"/>
                 <filter string="Product" name="group_by_product" context="{'group_by':'product_id'}"/>
                 <filter string="Parent Category" name="group_by_parent_categ" context="{'group_by':'parent_categ_id'}"/>
+                <filter string="Commission Status" name="group_by_no_comm" context="{'group_by':'no_commission'}"/>
             </xpath>
         </field>
     </record>

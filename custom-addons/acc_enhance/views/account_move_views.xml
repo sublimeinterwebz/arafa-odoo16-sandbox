@@ -194,6 +194,20 @@
                     groups="!acc_enhance.group_lock_invoice_price"/>
             </xpath>
 
+            <xpath expr="//tree/field[@name='price_subtotal']" position="after">
+                <field name="no_commission"
+                    groups="account.group_account_manager"
+                    optional="hide"/>
+
+                <button name="action_toggle_commission" 
+                    type="object" 
+                    icon="fa-refresh" 
+                    string="Comm."
+                    groups="account.group_account_manager"
+                    optional="hide"
+                    attrs="{'invisible': [('parent.state', '!=', 'posted')]}"/>
+            </xpath>
+
             <xpath expr="//tree/field[@name='discount']" position="after">
                 <field name="discount_locked"
                     groups="acc_enhance.group_lock_invoice_price"/>

@@ -62,6 +62,16 @@ class Ledger_RS(models.Model):
         store=True
     )
 
+    no_commission = fields.Boolean(
+        string="No Commission",
+        default=False,
+    )
+
+    def action_toggle_commission(self):
+        for line in self:
+            # This logic bypasses the UI 'readonly'
+            line.no_commission = not line.no_commission
+
     @api.depends('price_unit', 'discount')
     def _compute_price_after_discount(self):
         for line in self:
