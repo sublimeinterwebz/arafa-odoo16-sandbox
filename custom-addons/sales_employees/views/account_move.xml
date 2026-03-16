@@ -31,6 +31,14 @@
                 <field name="team_employee_ids" invisible="1"/>
             </xpath>
 
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="cn_of_existing_invoice" invisible="1"/>
+            </xpath>
+            
+            <xpath expr="//field[@name='employee_id']" position="attributes">
+                <attribute name="attrs">{'readonly': [('cn_of_existing_invoice', '=', True)]}</attribute>
+            </xpath>
+
         </field>
     </record>
 

@@ -388,7 +388,9 @@ class AccountMove(models.Model):
             # and the origin mentions the original delivery name.
             existing_return = self.env['stock.picking'].search([
                 ('picking_type_id.code', '=', 'incoming'),
-                ('state', '=', 'assigned'),  # Must be "Ready"
+                ('cn_id', '=', False),  # Check if Credit Note field is empty
+                ('origin_cn', '=', True),  # Check if Credit Note field is empty
+                ('state', 'not in', ['cancel']), # Usually you want an active picking
                 ('origin', 'ilike', delivery.name) # Origin usually contains original picking name
             ], limit=1)
 

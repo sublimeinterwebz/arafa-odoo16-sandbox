@@ -346,6 +346,26 @@
                     </sheet>
                 </form>
             </xpath>
+
+            <xpath expr="//field[@name='partner_id']" position="attributes">
+                <attribute name="attrs">{'readonly': [('cn_of_existing_invoice', '=', True)]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='team_id']" position="attributes">
+                <attribute name="attrs">{'readonly': [('cn_of_existing_invoice', '=', True)]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='invoice_date']" position="attributes">
+                <attribute name="attrs">{'readonly': [('cn_of_existing_invoice', '=', True)]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='warehouse_id']" position="attributes">
+                <attribute name="attrs">{'readonly': [('cn_of_existing_invoice', '=', True)]}</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='selling_mode']" position="attributes">
+                <attribute name="attrs">{'readonly': [('cn_of_existing_invoice', '=', True)]}</attribute>
+            </xpath>
             
         </field>
     </record>
