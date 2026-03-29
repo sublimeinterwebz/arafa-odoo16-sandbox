@@ -456,7 +456,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:acc_enhance.field_account_move_line__run_sum_cash
 #: model:ir.model.fields,field_description:acc_enhance.field_stock_move_line__running_qty
 msgid "Balance"
-msgstr ""
+msgstr "رصيد"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_payment_receipt_document2
@@ -1072,7 +1072,7 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.actions.act_window,name:acc_enhance.action_account_moves_ledger_partner_inherited
 msgid "Inherited Partner Ledger"
-msgstr ""
+msgstr "كشف حساب"
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_account_move_line__initial_balance
@@ -1080,7 +1080,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:acc_enhance.field_account_move_line__pre_balance
 #: model:ir.model.fields,field_description:acc_enhance.field_account_move_line__pre_balance_cash
 msgid "Initial Balance"
-msgstr ""
+msgstr "حساب قبل"
 
 #. module: acc_enhance
 #: model:ir.model.fields.selection,name:acc_enhance.selection__account_payment__payment_type__internal
@@ -1442,7 +1442,7 @@ msgstr ""
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_partner_form_inherit_partner_ledger_button
 msgid "Partner Ledger"
-msgstr ""
+msgstr "كشف حساب"
 
 #. module: acc_enhance
 #. odoo-python
@@ -1568,7 +1568,7 @@ msgstr "قائمه الأسعار"
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
 msgid "Pricing"
-msgstr ""
+msgstr "تسعير"
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_account_bank_statement_line__custom_line_ids
@@ -1706,7 +1706,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:acc_enhance.field_account_move_line__profit_percentage
 #: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_line_grouped__profit_percentage
 msgid "Profit %"
-msgstr ""
+msgstr "ربحية"
 
 #. module: acc_enhance
 #: model:ir.model,name:acc_enhance.model_purchase_order
@@ -1724,7 +1724,7 @@ msgstr "بند أمر الشراء"
 #: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_line_grouped__bprice
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
 msgid "Purchase Price"
-msgstr ""
+msgstr "سعر الاستلام"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_en
@@ -1735,7 +1735,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
 msgid "Quantity"
-msgstr ""
+msgstr "كمية"
 
 #. module: acc_enhance
 #: model:ir.model,name:acc_enhance.model_stock_quant
@@ -1866,7 +1866,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_line_grouped__sale_price
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
 msgid "Selling Price"
-msgstr ""
+msgstr "سعر البيع"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
@@ -1909,7 +1909,7 @@ msgstr ""
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
 msgid "Submit to Pricing"
-msgstr ""
+msgstr "تسيجل التسعير"
 
 #. module: acc_enhance
 #: model:ir.model.fields,help:acc_enhance.field_account_move_line__initial_balance

@@ -259,11 +259,60 @@ class SupplierInvoiceLine(models.Model):
             done += moves.create(template)
 
         return done
+
+    @api.onchange('quantity')
+    def _onchange_quantity_check_stock(self):
+        if self.move_id.move_type != 'out_invoice':
+            return
+
+        for line in self:
+            if not line.product_id or line.quantity <= 0 or line.product_id.detailed_type != 'product':
+                continue
+
+            # 1. Bypass the messy cache by ONLY looking at lines already saved to the database
+            # We ensure we don't count the 'saved' version of the current line by checking _origin.id
+            saved_other_lines = line.move_id.invoice_line_ids.filtered(
+                lambda l: l._origin and l._origin.id != line._origin.id and l.barcode_lookup == line.barcode_lookup and l.product_id
+            )
+            
+            # 2. Total = Quantity of other saved lines + the live quantity you just typed in the UI
+            total_quantity = sum(saved_other_lines.mapped('quantity')) + line.quantity
+
+            picking_location = line.move_id.picking_type_id.default_location_src_id
+            if not picking_location:
+                continue
+
+            available_qty = 0
+            lot = self.env['stock.lot'].search([('name', '=', line.barcode_lookup)], limit=1)
+
+            if lot:
+                available_qty = self.env['stock.quant']._get_available_quantity(
+                    line.product_id, 
+                    location_id=picking_location, 
+                    lot_id=lot if line.product_id.tracking != 'none' else None
+                )
+            else:
+                quants = self.env['stock.quant'].search([
+                    ('product_id', '=', line.product_id.id),
+                    ('location_id', '=', picking_location.id),
+                    ('lot_id', '=', False)
+                ])
+                available_qty = sum(quants.mapped('quantity'))
+
+            uom_rounding = line.product_id.uom_id.rounding
+            if float_compare(total_quantity, available_qty, precision_rounding=uom_rounding) > 0:
+                raise UserError(_(
+                    "It's not possible to invoice a product quantity that is not in stock.\n"
+                    "Total Quantity Invoiced: %s\n"
+                    "Available Quantity in Stock: %s"
+                ) % (total_quantity, available_qty))
+            
+        """        
     
     @api.onchange('quantity')
     def _onchange_quantity_check_stock(self):
         if self.move_id.move_type == 'out_invoice':
-            """Validate stock availability upon quantity update."""
+            #Validate stock availability upon quantity update.
             for line in self:
                 # Proceed only if the line has a valid product and a positive quantity
                 if line.product_id and line.quantity > 0:
@@ -323,3 +372,5 @@ class SupplierInvoiceLine(models.Model):
                             "Total Quantity Invoiced: %s\n"
                             "Available Quantity in Stock: %s"
                         ) % (total_quantity, available_qty))
+
+"""

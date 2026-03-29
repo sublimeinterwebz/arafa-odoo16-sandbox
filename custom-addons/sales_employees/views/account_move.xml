@@ -36,7 +36,7 @@
             </xpath>
             
             <xpath expr="//field[@name='employee_id']" position="attributes">
-                <attribute name="attrs">{'readonly': [('cn_of_existing_invoice', '=', True)]}</attribute>
+                <attribute name="attrs">{'readonly': ['|', ('cn_of_existing_invoice', '=', True), ('state', '=', 'posted')]}</attribute>
             </xpath>
 
         </field>
