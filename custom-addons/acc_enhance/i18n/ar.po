@@ -2024,6 +2024,11 @@ msgid "Thermal Receipt Ar"
 msgstr "بيان فاتورة "
 
 #. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_payment_receipt_receipt_style
+msgid "Payment Thermal Receipt Ar"
+msgstr "إيصال دفع "
+
+#. module: acc_enhance
 #: model:ir.actions.report,name:acc_enhance.action_report_receipt_fresh_ar_cn
 msgid "Thermal Receipt CN Ar"
 msgstr "بيان بعد المرتجع"
