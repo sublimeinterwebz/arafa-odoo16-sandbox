@@ -1630,7 +1630,7 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.actions.act_window,name:acc_enhance.action_product_template_custom
 msgid "Product Catalog"
-msgstr ""
+msgstr "بحث المنتجات"
 
 #. module: acc_enhance
 #: model:ir.model,name:acc_enhance.model_product_category

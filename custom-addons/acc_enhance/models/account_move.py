@@ -280,7 +280,7 @@ class AccountMove(models.Model):
                 'state': 'draft',
             })
 
-    def action_post(self):
+    def action_post_old(self):
         """
         When a bill is posted, check if the partner is marked as a vendor.
         If not, update them to True.
@@ -298,6 +298,34 @@ class AccountMove(models.Model):
                 # doesn't have 'write' access to the Contact's private details.
                 if not partner.is_vendor:
                     partner.sudo().write({'is_vendor': True})
+                    
+        return res
+
+    def action_post(self):
+        """
+        1. Check available quantities.
+        2. If it's a first-time post for Customer Invoices/Refunds, update date to today.
+        3. Update partner to 'vendor' if it's a vendor bill.
+        """
+        # 1. Logic for quantity checks
+        self._check_available_quantities()
+        
+        # 2. Update date for first-time Customer Invoices/Refunds
+        # We do this BEFORE the super() call so the journal entries use the correct date
+        today = fields.Date.context_today(self)
+        for move in self:
+            is_customer_move = move.move_type in ('out_invoice', 'out_refund')
+            if is_customer_move and not move.posted_before:
+                move.write({'invoice_date': today})
+
+        # 3. Call super to perform the actual posting
+        res = super(AccountMove, self).action_post()
+        
+        # 4. Existing logic for Vendor updates
+        for move in self:
+            if move.move_type in ('in_invoice', 'in_refund') and move.partner_id:
+                if not move.partner_id.is_vendor:
+                    move.partner_id.sudo().write({'is_vendor': True})
                     
         return res
 

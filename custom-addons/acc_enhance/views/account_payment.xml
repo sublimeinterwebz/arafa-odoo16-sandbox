@@ -102,6 +102,13 @@
                 <field name="is_reconciled" invisible="1"/>
             </xpath>
 
+            <xpath expr="//field[@name='date']" position="attributes">
+                <attribute name="groups">account.group_account_manager</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='date']" position="after">
+                <field name="date" readonly="1" force_save="1" groups="!account.group_account_manager"/>
+            </xpath>
 
             <xpath expr="//field[@name='partner_id']" position="attributes">
                 <attribute name="attrs">{'readonly': ['|', ('return_id', '!=', False), ('state', '!=', 'draft')]}</attribute>
