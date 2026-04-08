@@ -140,69 +140,55 @@ class AccountMove(models.Model):
                 record.hide_post_button = True
             else:
                 record.hide_post_button = False
+                
 
     def action_group_lines(self):
         """Groups invoice lines by product template for the current account move."""
         for move in self:
-            # Use a dictionary to group strictly by product_template_id
+            # Use a dictionary to group by product_template_id
             grouped_data = {}
             for line in move.invoice_line_ids:
-                if not line.product_id:
-                    continue  # Skip sections/notes
-
-                product_tmpl_id = line.product_id.product_tmpl_id.id
-                
-                # Group by Template ID instead of Product ID
-                if product_tmpl_id not in grouped_data:
-                    grouped_data[product_tmpl_id] = {
+                product_template_id = line.product_id.product_tmpl_id.id
+                product_id = line.product_id.id
+                if product_id not in grouped_data:
+                    grouped_data[product_id] = {
                         'total_quantity': 0.0,
                         'total_price': 0.0,
                         'count': 0.0,
                         'product_discount': 0.0,
-                        # We save the first variant's ID just in case your custom model makes 'product_id' a required field
-                        'first_product_id': line.product_id.id, 
                     }
-                    
-                grouped_data[product_tmpl_id]['total_quantity'] += line.tq  # Assuming `tq` exists
-                grouped_data[product_tmpl_id]['count'] += line.quantity
-                grouped_data[product_tmpl_id]['total_price'] += line.price_unit * line.tq
-                grouped_data[product_tmpl_id]['product_discount'] += line.discount * line.tq
+                grouped_data[product_id]['total_quantity'] += line.tq  # Assuming `tq` exists
+                grouped_data[product_id]['count'] += line.quantity
+                grouped_data[product_id]['total_price'] += line.price_unit * line.tq
+                grouped_data[product_id]['product_discount'] += line.discount * line.tq
 
-            # Map existing lines using product_template_id instead of product_id
-            existing_lines = {
-                line.product_template_id.id: line 
-                for line in move.grouped_line_ids 
-                if line.product_template_id
-            }
+            # Find existing grouped lines
+            existing_lines = {line.product_id.id: line for line in move.grouped_line_ids}
 
-            for tmpl_id, data in grouped_data.items():
-                # Calculate averages once to keep code clean
-                tq = data['total_quantity']
-                avg_bprice = data['total_price'] / tq if tq else 0.0
-                avg_discount = data['product_discount'] / tq if tq else 0.0
-
-                if tmpl_id in existing_lines:
+            for product_id, data in grouped_data.items():
+                if product_id in existing_lines:
                     # Update existing record
-                    existing_lines[tmpl_id].write({
-                        'bprice': avg_bprice,
-                        'product_discount': avg_discount,
-                        'total_quantity': tq,
+                    existing_lines[product_id].write({
+                        'bprice': data['total_price'] / data['total_quantity'] if data['total_quantity'] else 0.0,
+                        'product_discount': data['product_discount'] / data['total_quantity'] if data['total_quantity'] else 0.0,
+                        'total_quantity': data['total_quantity'],
                     })
                 else:
                     # Create new record if not found
                     self.env['purchase.order.line.grouped'].create({
                         'move_id': move.id,
-                        'product_template_id': tmpl_id,
-                        'product_id': data['first_product_id'], # Pass the first variant found
-                        'bprice': avg_bprice,
-                        'product_discount': avg_discount,
-                        'total_quantity': tq,
+                        'product_template_id': product_template_id,
+                        'product_id': product_id,
+                        'bprice': data['total_price'] / data['total_quantity'] if data['total_quantity'] else 0.0,
+                        'product_discount': data['product_discount'] / data['total_quantity'] if data['total_quantity'] else 0.0,
+                        'total_quantity': data['total_quantity'],
                     })
 
-            # Delete records that are no longer needed (filtered by template ID)
+            # Delete records that are no longer needed
             to_delete = set(existing_lines.keys()) - set(grouped_data.keys())
-            if to_delete:
-                move.grouped_line_ids.filtered(lambda l: l.product_template_id.id in to_delete).unlink()
+            move.grouped_line_ids.filtered(lambda l: l.product_id.id in to_delete).unlink()
+
+    
             
     def action_group_lines2(self):
         """Groups invoice lines by product template for the current account move."""
@@ -332,6 +318,12 @@ class AccountMove(models.Model):
     def action_post_2(self):
         # First, check available quantities for all moves
         self._check_available_quantities()
+
+        today = fields.Date.context_today(self)
+        for move in self:
+            is_customer_move = move.move_type in ('out_invoice', 'out_refund')
+            if is_customer_move and not move.posted_before:
+                move.write({'invoice_date': today})
 
         moves_with_payments = self.filtered('payment_id')
         other_moves = self - moves_with_payments

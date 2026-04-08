@@ -19,7 +19,7 @@
         'views/sales_menu_item.xml','views/account_journal.xml','reports/account_payment_reports.xml',
         'views/stock_picking_type.xml','views/stock_quant.xml', 'views/product_template_attribute_value.xml',
         'reports/receipt_report.xml','views/settings_view.xml','views/stock_return_picking.xml',
-        'views/account_move_reversal.xml',
+        'views/account_move_reversal.xml','views/purchase_order.xml',
     ],
     #'post_init_hook': 'disable_account_move_rule',
     'installable': True,

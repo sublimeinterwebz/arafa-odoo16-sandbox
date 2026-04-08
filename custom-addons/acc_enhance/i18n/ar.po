@@ -1582,7 +1582,7 @@ msgstr ""
 #: model:ir.model.fields.selection,name:acc_enhance.selection__account_move__state__review
 #: model:ir.model.fields.selection,name:acc_enhance.selection__purchase_order__state__review
 msgid "Pricing Review"
-msgstr ""
+msgstr "قيد التسعير"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar
@@ -1909,7 +1909,7 @@ msgstr ""
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
 msgid "Submit to Pricing"
-msgstr "تسيجل التسعير"
+msgstr "بدأ التسعير"
 
 #. module: acc_enhance
 #: model:ir.model.fields,help:acc_enhance.field_account_move_line__initial_balance
@@ -1924,7 +1924,7 @@ msgstr ""
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
 msgid "Sumbit to Pricing"
-msgstr ""
+msgstr "بدأ التسعير"
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_account_move_line__supplier_price
