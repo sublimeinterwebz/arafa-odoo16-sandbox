@@ -75,22 +75,26 @@ class ProductTemplate(models.Model):
     )
 
 
-"""
-    @api.onchange('product_discount', 'list_price')
-    def _onchange_discount_apply(self):
-        #Adjust price_after_discount based on discount percentage.
-        for template in self:
-            if template.product_discount:
-                discount_amount = (template.list_price * template.product_discount) / 100
-                template.price_after_discount = template.list_price - discount_amount
-            else:
-                template.price_after_discount = template.list_price
+    def write(self, vals):
+        # 1. Standard save
+        result = super(ProductTemplate, self).write(vals)
 
-    @api.onchange('price_after_discount')
-    def _onchange_price_after_discount_recalculate_discount(self):
-        #Recalculate discount percentage if list_price changes manually.
-        for template in self:
-            if template.price_after_discount and template.list_price:
-                discount_percentage = ((template.list_price - template.price_after_discount) / template.list_price) * 100
-                template.product_discount = max(discount_percentage, 0.0)
-"""
+        for record in self:
+            # Bypass logic if name isn't set to avoid errors
+            en_name = record.with_context(lang='en_US').sudo().name or ""
+            ar_name = record.with_context(lang='ar_001').sudo().name or ""
+
+            # Scenario A: English is a copy -> Mirror the Arabic name
+            if '(copy)' in en_name.lower() or '(نسخة)' in en_name:
+                if ar_name and '(copy)' not in ar_name.lower() and '(نسخة)' not in ar_name:
+                    # Overwrite English base with the clean Arabic name
+                    record.with_context(lang='en_US').sudo().write({'name': ar_name})
+
+            # Scenario B: Arabic is a copy -> Mirror the English name
+            elif '(copy)' in ar_name.lower() or '(نسخة)' in ar_name:
+                if en_name and '(copy)' not in en_name.lower() and '(نسخة)' not in en_name:
+                    # Overwrite Arabic translation with the clean English name
+                    record.with_context(lang='ar_001').sudo().write({'name': en_name})
+                    
+        return result
+                
