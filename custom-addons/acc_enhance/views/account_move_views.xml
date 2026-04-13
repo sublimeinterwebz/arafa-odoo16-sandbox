@@ -226,6 +226,11 @@
                     readonly="1" 
                     force_save="1"/>
             </xpath>
+
+            <xpath expr="//tree/field[@name='product_uom_id']" position="attributes">
+                <attribute name="groups">account.group_account_manager</attribute>
+            </xpath>
+
             
             <xpath expr="//tree/field[@name='analytic_distribution']" position="attributes">
                 <attribute name="optional">hide</attribute>
@@ -238,7 +243,7 @@
             </xpath>
 
             <xpath expr="//notebook" position="inside">
-                <page string="Pricing"
+                <page string="Pricing PV"
                     attrs="{'invisible': [
                         '|', '|',
                         ('move_type', 'not in', ['out_invoice', 'out_refund']),
@@ -249,7 +254,7 @@
                     <field name="grouped_line_ids" widget="one2many_list" mode="tree,kanban" groups="acc_enhance.group_hide_buttons, account.group_account_manager" on_change="1" modifiers="{&quot;readonly&quot;: [[&quot;state&quot;, &quot;in&quot;, [&quot;done&quot;, &quot;cancel&quot;]]]}">
                         <tree editable="false" create="false" delete="false">
                             <field name="move_type" invisible="1"/>
-                            <field name="product_template_id" string="Product" widget="many2one"  options="{'no_create': True}"/> 
+                            <field name="product_id" string="Product" widget="many2one"  options="{'no_create': True}"/> 
                             <field name="count" string="Count" />
                             <field name="total_quantity" string="Quantity" />
                             <field name="bprice" string='Price' widget="monetary" options="{'currency_field': 'currency_id'}"/>  
@@ -433,6 +438,8 @@
     <record id="account.action_move_switch_invoice_to_credit_note" model="ir.actions.server">
         <field name="groups_id" eval="[(6, 0, [ref('account.group_account_manager')])]"/>
     </record>
+
+    
 
         
 </odoo>
