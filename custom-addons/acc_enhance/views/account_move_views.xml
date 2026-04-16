@@ -251,14 +251,24 @@
                         ('is_lock_group_user', '=', True)
                     ]}"
                     groups="acc_enhance.group_hide_buttons,account.group_account_manager">
+                    
+                    <div class="oe_edit_only mb-2" attrs="{'invisible': [('state', '!=', 'review')]}">
+                        <button name="update_acc_move_lines" 
+                                type="object" 
+                                string="Update Prices" 
+                                class="btn-primary" 
+                                icon="fa-refresh"
+                                confirm="This will update all invoice lines with the prices shown below. Proceed?"/>
+                    </div>
+
                     <field name="grouped_line_ids" widget="one2many_list" mode="tree,kanban" groups="acc_enhance.group_hide_buttons, account.group_account_manager" on_change="1" modifiers="{&quot;readonly&quot;: [[&quot;state&quot;, &quot;in&quot;, [&quot;done&quot;, &quot;cancel&quot;]]]}">
                         <tree editable="false" create="false" delete="false">
                             <field name="move_type" invisible="1"/>
                             <field name="product_id" string="Product" widget="many2one"  options="{'no_create': True}"/> 
                             <field name="count" string="Count" />
                             <field name="total_quantity" string="Quantity" />
-                            <field name="bprice" string='Price' widget="monetary" options="{'currency_field': 'currency_id'}"/>  
-                            <field name="product_discount" string='Discount'>
+                            <field name="bprice" string='Price' widget="monetary" options="{'currency_field': 'currency_id'}" attrs="{'readonly': [('parent.state', 'in', ['posted', 'cancel'])]}"/>  
+                            <field name="product_discount" string='Discount' attrs="{'readonly': [('parent.state', 'in', ['posted', 'cancel'])]}">
                                 <attribute name="class">text-center</attribute>
                             </field>
                             <button name="delete_related_move_lines" type="object"
@@ -279,6 +289,55 @@
                     </div>
                 </page>
             </xpath>
+
+            <xpath expr="//notebook" position="inside">
+                <page string="Pricing PT"
+                    attrs="{'invisible': [
+                        '|', '|',
+                        ('move_type', 'not in', ['out_invoice', 'out_refund']),
+                        ('selling_mode', '!=', 'wholesale'),
+                        ('is_lock_group_user', '=', True)
+                    ]}"
+                    groups="acc_enhance.group_hide_buttons,account.group_account_manager">
+
+                    <div class="oe_edit_only mb-2" attrs="{'invisible': [('state', '!=', 'review')]}">
+                        <button name="update_acc_move_lines_pt" 
+                                type="object" 
+                                string="Update Prices" 
+                                class="btn-primary" 
+                                icon="fa-refresh"
+                                confirm="This will update all invoice lines with the prices shown below. Proceed?"/>
+                    </div>
+
+                    <field name="grouped_line_ids_pt" widget="one2many_list" mode="tree,kanban" groups="acc_enhance.group_hide_buttons, account.group_account_manager" on_change="1" modifiers="{&quot;readonly&quot;: [[&quot;state&quot;, &quot;in&quot;, [&quot;done&quot;, &quot;cancel&quot;]]]}">
+                        <tree editable="false" create="false" delete="false">
+                            <field name="move_type" invisible="1"/>
+                            <field name="product_template_id" string="Product" widget="many2one"  options="{'no_create': True}"/> 
+                            <field name="count" string="Count" />
+                            <field name="total_quantity" string="Quantity" />
+                            <field name="bprice" string='Price' widget="monetary" options="{'currency_field': 'currency_id'}" attrs="{'readonly': [('parent.state', 'in', ['posted', 'cancel'])]}/>  
+                            <field name="product_discount" string='Discount' attrs="{'readonly': [('parent.state', 'in', ['posted', 'cancel'])]}">
+                                <attribute name="class">text-center</attribute>
+                            </field>
+                            <button name="delete_related_move_lines_pt" type="object"
+                                class="btn btn-danger fa fa-trash"
+                                title="Delete Related Move Lines"
+                                confirm="Are you sure you want to delete all related records?"/>
+                            <!--<field name="sale_price" string="SPrice" attrs="{'invisible': [('move_type', '!=', 'in_invoice')]}"/>-->
+                        </tree>
+                    </field>
+                    <div style="position: relative; min-height: 50px;">
+                        <div style="position: absolute; bottom: 10px; right: 10px; font-weight: bold;">
+                            <label for="amount_total" style="margin-right: 5px;">Total:</label>
+                            <field name="amount_total" 
+                                widget="monetary" 
+                                options="{'currency_field': 'currency_id'}"
+                                style="display: inline;"/>
+                        </div>
+                    </div>
+                </page>
+            </xpath>
+
             <xpath expr="//notebook" position="inside">
                 <page string="Pricing Lines" attrs="{'invisible': [('move_type', 'not in', ['in_invoice', 'in_refund'])]}">
                      <field name="custom_line_ids" widget="one2many_list" mode="tree" options="{'no_create': True, 'no_open': True}" readonly="1">

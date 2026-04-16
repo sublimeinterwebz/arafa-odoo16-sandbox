@@ -42,5 +42,25 @@
             <field name="perm_unlink" eval="1"/>
         </record>
 
+        <record id="access_purchase_order_line_grouped_pt_admin" model="ir.model.access">
+            <field name="name">purchase.order.line.grouped.pt.admin</field>
+            <field name="model_id" ref="model_purchase_order_line_grouped_pt"/>
+            <field name="group_id" ref="base.group_system"/>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="1"/>
+        </record>
+
+        <record id="access_purchase_order_line_grouped_pt_billing" model="ir.model.access">
+            <field name="name">purchase.order.line.grouped.pt.billing</field>
+            <field name="model_id" ref="model_purchase_order_line_grouped_pt"/>
+            <field name="group_id" ref="account.group_account_invoice"/>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="1"/>
+        </record>
+
     </data>
 </odoo>

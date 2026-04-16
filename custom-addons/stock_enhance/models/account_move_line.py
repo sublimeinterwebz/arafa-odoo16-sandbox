@@ -44,8 +44,9 @@ class SupplierInvoiceLine(models.Model):
                             quantity_on_hand = sum(quants.mapped('quantity'))
 
                         else:
+                            
                             quantity_on_hand = self.env['stock.quant']._get_available_quantity(
-                                product, location_id=picking_location, lot_id=lot
+                                product, location_id=picking_location, lot_id=lot, strict=True
                             )
 
                 else:

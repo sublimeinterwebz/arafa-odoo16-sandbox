@@ -27,6 +27,13 @@ class AccountMove(models.Model):
         string='Grouped Lines',
         readonly=False
     )
+    
+    grouped_line_ids_pt = fields.One2many(
+        'purchase.order.line.grouped.pt',
+        'move_id',
+        string='Grouped Lines PT',
+        readonly=False
+    )
 
     state = fields.Selection(
         selection=[
@@ -211,123 +218,80 @@ class AccountMove(models.Model):
                         'product_discount': 0
                     })
 
-    
-    def action_group_lines1(self):
-        """Groups invoice lines by product template for the current account move."""
+    def action_group_lines_by_template(self):
+        """Groups invoice lines by product template and handles persistence safely."""
         for move in self:
-            # Use a dictionary to group strictly by product_template_id
             grouped_data = {}
+            
+            # 1. Collect and aggregate data by Product Template
             for line in move.invoice_line_ids:
-                if not line.product_id:
-                    continue  # Skip sections/notes
-
-                product_tmpl_id = line.product_id.product_tmpl_id.id
-                
-                # Group by Template ID instead of Product ID
-                if product_tmpl_id not in grouped_data:
-                    grouped_data[product_tmpl_id] = {
-                        'total_quantity': 0.0,
-                        'total_price': 0.0,
-                        'count': 0.0,
-                        'product_discount': 0.0,
-                        # We save the first variant's ID just in case your custom model makes 'product_id' a required field
-                        'first_product_id': line.product_id.id, 
-                    }
+                # Skip lines without a product or template to avoid mandatory field errors
+                if not line.product_id or not line.product_id.product_tmpl_id:
+                    continue
                     
-                grouped_data[product_tmpl_id]['total_quantity'] += line.tq  # Assuming `tq` exists
-                grouped_data[product_tmpl_id]['count'] += line.quantity
-                grouped_data[product_tmpl_id]['total_price'] += line.price_unit * line.tq
-                grouped_data[product_tmpl_id]['product_discount'] += line.discount * line.tq
-
-            # Map existing lines using product_template_id instead of product_id
-            existing_lines = {
-                line.product_template_id.id: line 
-                for line in move.grouped_line_ids 
-                if line.product_template_id
-            }
-
-            for tmpl_id, data in grouped_data.items():
-                # Calculate averages once to keep code clean
-                tq = data['total_quantity']
-                avg_bprice = data['total_price'] / tq if tq else 0.0
-                avg_discount = data['product_discount'] / tq if tq else 0.0
-
-                if tmpl_id in existing_lines:
-                    # Update existing record
-                    existing_lines[tmpl_id].write({
-                        'bprice': avg_bprice,
-                        'product_discount': avg_discount,
-                        'total_quantity': tq,
-                    })
-                else:
-                    # Create new record if not found
-                    self.env['purchase.order.line.grouped'].create({
-                        'move_id': move.id,
-                        'product_template_id': tmpl_id,
-                        'product_id': data['first_product_id'], # Pass the first variant found
-                        'bprice': avg_bprice,
-                        'product_discount': avg_discount,
-                        'total_quantity': tq,
-                    })
-
-            # Delete records that are no longer needed (filtered by template ID)
-            to_delete = set(existing_lines.keys()) - set(grouped_data.keys())
-            if to_delete:
-                move.grouped_line_ids.filtered(lambda l: l.product_template_id.id in to_delete).unlink()
-
-    
-    def action_group_lines2(self):
-        """Groups invoice lines by product template for the current account move."""
-        for move in self:
-            # Use a dictionary to group by product_template_id
-            grouped_data = {}
-            for line in move.invoice_line_ids:
-                product_template_id = line.product_id.product_tmpl_id.id
-                product_id = line.product_id.id
-                if product_id not in grouped_data:
-                    grouped_data[product_id] = {
+                template_id = line.product_id.product_tmpl_id.id
+                if template_id not in grouped_data:
+                    grouped_data[template_id] = {
                         'total_quantity': 0.0,
                         'total_price': 0.0,
                         'count': 0.0,
                         'product_discount': 0.0,
                     }
-                grouped_data[product_id]['total_quantity'] += line.tq  # Assuming `tq` exists
-                grouped_data[product_id]['count'] += line.quantity
-                grouped_data[product_id]['total_price'] += line.price_unit * line.tq
-                grouped_data[product_id]['product_discount'] += line.discount * line.tq
+                
+                tq_val = line.tq or 0.0
+                grouped_data[template_id]['total_quantity'] += tq_val
+                grouped_data[template_id]['count'] += line.quantity
+                grouped_data[template_id]['total_price'] += line.price_unit * tq_val
+                grouped_data[template_id]['product_discount'] += line.discount * tq_val
 
-            # Find existing grouped lines
-            existing_lines = {line.product_id.id: line for line in move.grouped_line_ids}
+            # 2. Update or Create
+            # NOTE: Replace 'grouped_line_pt_ids' with your actual One2many field name in account.move
+            existing_lines = {line.product_template_id.id: line for line in move.grouped_line_ids_pt}
+            processed_ids = []
 
-            for product_id, data in grouped_data.items():
-                if product_id in existing_lines:
-                    # Update existing record
-                    existing_lines[product_id].write({
-                        'bprice': data['total_price'] / data['total_quantity'] if data['total_quantity'] else 0.0,
-                        'product_discount': data['product_discount'] / data['total_quantity'] if data['total_quantity'] else 0.0,
-                        'total_quantity': data['total_quantity'],
-                    })
+            for template_id, data in grouped_data.items():
+                qty = data['total_quantity']
+                vals = {
+                    'total_quantity': qty,
+                    'count': data['count'],
+                    'bprice': data['total_price'] / qty if qty else 0.0,
+                    'product_discount': data['product_discount'] / qty if qty else 0.0,
+                }
+
+                if template_id in existing_lines:
+                    line_to_update = existing_lines[template_id]
+                    line_to_update.write(vals)
+                    processed_ids.append(line_to_update.id)
                 else:
-                    # Create new record if not found
-                    self.env['purchase.order.line.grouped'].create({
+                    vals.update({
                         'move_id': move.id,
-                        'product_template_id': product_template_id,
-                        'product_id': product_id,
-                        'bprice': data['total_price'] / data['total_quantity'] if data['total_quantity'] else 0.0,
-                        'product_discount': data['product_discount'] / data['total_quantity'] if data['total_quantity'] else 0.0,
-                        'total_quantity': data['total_quantity'],
+                        'product_template_id': template_id,
                     })
+                    new_line = self.env['purchase.order.line.grouped.pt'].create(vals)
+                    processed_ids.append(new_line.id)
 
-            # Delete records that are no longer needed
-            to_delete = set(existing_lines.keys()) - set(grouped_data.keys())
-            move.grouped_line_ids.filtered(lambda l: l.product_id.id in to_delete).unlink()
-
+            # 3. Handle Deletion safely
+            lines_to_remove = move.grouped_line_ids_pt.filtered(lambda l: l.id not in processed_ids)
+            for line in lines_to_remove:
+                try:
+                    line.unlink()
+                except Exception:
+                    # If deletion is restricted by ondelete rules or active dependencies, 
+                    # zero it out so it doesn't skew totals or visual data.
+                    line.write({
+                        'total_quantity': 0,
+                        'count': 0,
+                        'bprice': 0,
+                        'product_discount': 0
+                    })
+    
     @api.model
     def create(self, vals):
         move = super(AccountMove, self).create(vals)
         # Run action_group_lines() only for customer invoices and credit notes in draft state
         if move.state == 'draft' and move.move_type in ['out_invoice', 'out_refund']:
             move.action_group_lines()
+            move.action_group_lines_by_template()
         return move
 
     def write(self, vals):
@@ -336,6 +300,7 @@ class AccountMove(models.Model):
         for move in self:
             if move.state == 'draft' and move.move_type in ['out_invoice', 'out_refund']:
                 move.action_group_lines()
+                move.action_group_lines_by_template()
         return result
 
 
@@ -423,7 +388,8 @@ class AccountMove(models.Model):
             other_moves._post(soft=False)
         
         # Call the update_acc_move_lines method
-        self.update_acc_move_lines()
+        #self.update_acc_move_lines()
+        #self.update_acc_move_lines_pt()
         
         return False
     
@@ -453,6 +419,43 @@ class AccountMove(models.Model):
                     line.price_unit = grouped_line.bprice
                     line.discount = grouped_line.product_discount
 
+
+    def update_acc_move_lines_pt(self):
+        """
+        Push manual price/discount changes from the Template-grouped view 
+        back to the actual account.move.line records.
+        """
+        for move in self:
+            # Optional: Strict check for draft state
+        #    if move.state != 'draft':
+        #         raise UserError(_("You can only update lines for draft invoices."))
+
+            if not move.grouped_line_ids_pt:
+                continue
+
+            for grouped_line in move.grouped_line_ids_pt:
+                if not grouped_line.product_template_id:
+                    continue
+
+                # Search for all move lines that belong to this product template
+                # Note the dot notation in the search domain
+                related_lines = self.env['account.move.line'].search([
+                    ('move_id', '=', move.id),
+                    ('product_id.product_tmpl_id', '=', grouped_line.product_template_id.id),
+                ])
+
+                if not related_lines:
+                    # Log a warning or skip if no matching lines are found
+                    continue
+
+                # Update all related lines at once for better performance
+                related_lines.write({
+                    'price_unit': grouped_line.bprice,
+                    'discount': grouped_line.product_discount,
+                })
+        
+        return True
+
     def button_draft_and_update(self):  
         """  
         Runs button_draft() and then calls update_acc_move_lines()  
@@ -463,6 +466,7 @@ class AccountMove(models.Model):
         # Check if the move_type is 'out_invoice' (Customer Invoice)
         if self.move_type == 'out_invoice':
             self.update_acc_move_lines_price()
+        
 
     def update_acc_move_lines_price(self):
         """
