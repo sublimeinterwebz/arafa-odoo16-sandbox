@@ -289,23 +289,62 @@ class AccountMove(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        for vals in vals_list:
+            for field in ['invoice_line_ids', 'line_ids']:
+                if field in vals and vals[field]:
+                    vals[field] = self._clean_empty_product_lines(vals[field])
+        
         moves = super(AccountMove, self).create(vals_list)
+        
         for move in moves:
             if move.state == 'draft' and move.move_type in ['out_invoice', 'out_refund']:
                 move.action_group_lines()
                 move.action_group_lines_by_template()
+            
         return moves
 
     def write(self, vals):
+        # 1. Standard line cleaning
+        for field in ['invoice_line_ids', 'line_ids']:
+            if field in vals and vals[field]:
+                vals[field] = self._clean_empty_product_lines(vals[field])
+        
+        # 2. Save the data
         res = super(AccountMove, self).write(vals)
-        # Prevent recursion: only clean if we aren't already cleaning
-        if not self._context.get('skip_cleanup'):
-            for move in self:
+        
+        # 3. Run grouping logic in a protected context
+        if not self._context.get('skip_grouping'):
+            # Force sync between memory and DB to prevent quantity reversion
+            self.env.flush_all() 
+            self.invalidate_recordset(['invoice_line_ids', 'line_ids'])
+            
+            for move in self.with_context(skip_grouping=True):
                 if move.state == 'draft' and move.move_type in ['out_invoice', 'out_refund']:
                     move.action_group_lines()
                     move.action_group_lines_by_template()
+            
         return res
 
+    def _clean_empty_product_lines(self, commands):
+        new_commands = []
+        for command in commands:
+            # command structure: (0, 0, {values}) or (1, id, {values})
+            if isinstance(command, (list, tuple)) and len(command) == 3 and isinstance(command[2], dict):
+                v = command[2]
+                display_type = v.get('display_type', 'product') 
+                product_id = v.get('product_id')
+
+                # Identify and drop lines where product_id is null/missing
+                if display_type not in ['line_section', 'line_note'] and not product_id:
+                    if command[0] == 1:
+                        existing_line = self.env['account.move.line'].browse(command[1])
+                        if not existing_line.product_id:
+                            continue
+                    else:
+                        continue 
+            
+            new_commands.append(command)
+        return new_commands
 
     def action_set_to_review(self):
         for record in self:
