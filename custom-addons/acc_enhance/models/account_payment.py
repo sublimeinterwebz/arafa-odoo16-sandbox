@@ -403,6 +403,83 @@ class AccountPayment(models.Model):
         return super(AccountPayment, self).write(vals)
     
     def action_force_post_any_account(self):
+        move_ctx = {
+            'skip_account_move_synchronization': True,
+            'force_skip_move_sync': True,
+            'check_move_validity': False,
+            'tracking_disable': True,
+            'skip_payment_reconciliation': True,
+            'skip_move_synchronization': True,
+        }
+
+        for payment in self:
+            if payment.state != 'draft':
+                raise UserError(_("Only a draft payment can be posted."))
+
+            if not payment.destination_account_id:
+                raise UserError(_("Please set a destination account before posting."))
+
+            journal = payment.journal_id
+            if not journal or not journal.default_account_id:
+                raise UserError(_("The journal '%s' must have a default debit/credit account set.") % journal.name)
+
+            amount = payment.amount
+            if not amount or amount == 0:
+                raise UserError(_("Cannot post a payment with zero amount."))
+
+            cash_account = journal.default_account_id
+            dest_account = payment.destination_account_id
+
+            # Prepare the custom lines
+            if payment.payment_type == 'outbound':
+                line_ids = [
+                    (0, 0, {'name': payment.name or 'Payment', 'account_id': dest_account.id, 'debit': amount, 'credit': 0.0}),
+                    (0, 0, {'name': payment.name or 'Payment', 'account_id': cash_account.id, 'debit': 0.0, 'credit': amount}),
+                ]
+            else:
+                line_ids = [
+                    (0, 0, {'name': payment.name or 'Payment', 'account_id': cash_account.id, 'debit': amount, 'credit': 0.0}),
+                    (0, 0, {'name': payment.name or 'Payment', 'account_id': dest_account.id, 'debit': 0.0, 'credit': amount}),
+                ]
+
+            # --- THE FIX: USE THE EXISTING MOVE IF IT EXISTS ---
+            move = payment.move_id
+            
+            if move:
+                # 1. Clean out the existing draft lines
+                move.with_context(**move_ctx).line_ids.unlink()
+                # 2. Update the existing move with our new lines and info
+                move.with_context(**move_ctx).write({
+                    'date': payment.date,
+                    'ref': payment.ref or payment.name,
+                    'line_ids': line_ids,
+                })
+            else:
+                # Fallback: create only if for some reason Odoo didn't make one
+                move_vals = {
+                    'move_type': 'entry',
+                    'journal_id': journal.id,
+                    'date': payment.date,
+                    'ref': payment.ref or payment.name,
+                    'line_ids': line_ids,
+                }
+                move = self.env['account.move'].with_context(**move_ctx).create(move_vals)
+
+            # Post the move
+            move.with_context(**move_ctx).action_post()
+
+            # Link and set state
+            partner_type = 'customer' if payment.payment_type == 'inbound' else 'supplier'
+            payment.sudo().with_context(**move_ctx).write({
+                'move_id': move.id,
+                'state': 'posted',
+                'destination_account_id': dest_account.id,
+                'partner_type': partner_type,
+            })
+
+        return True
+    
+    def action_force_post_any_account2(self):
         """Force-post payment to any destination account, bypassing receivable/payable restriction.
 
         Creates and posts an account.move (with skip-context flags), then writes the move_id

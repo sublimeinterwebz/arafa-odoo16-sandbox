@@ -7,13 +7,17 @@
         <field name="arch" type="xml">
             
             <xpath expr="//field[@name='partner_id']" position="after">
+
+                <field name="move_type" invisible="1"/>
                 <field name="team_id"
                     attrs="{
                         'readonly': [('state', '=', 'posted')],
+                        'invisible': [('move_type', '=', 'entry')]
                     }"/>
                 <field name="employee_id"
                     attrs="{
                         'readonly': [('state', '=', 'posted')],
+                        'invisible': [('move_type', '=', 'entry')]
                     }"/>
             </xpath>
 
@@ -36,7 +40,12 @@
             </xpath>
             
             <xpath expr="//field[@name='employee_id']" position="attributes">
-                <attribute name="attrs">{'readonly': ['|', ('cn_of_existing_invoice', '=', True), ('state', '=', 'posted')]}</attribute>
+                <attribute name="attrs">
+                    {
+                        'readonly': ['|', ('cn_of_existing_invoice', '=', True), ('state', '=', 'posted')],
+                        'invisible': [('move_type', '=', 'entry')]
+                    }
+                </attribute>
             </xpath>
 
         </field>

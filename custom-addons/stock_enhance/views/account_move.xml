@@ -8,10 +8,10 @@
             <xpath expr="//field[@name='partner_id']" position="after">
                 <field name="selling_mode" widget="radio" 
                     attrs="{
-                        'invisible': [('move_type', 'not in', ['out_invoice', 'out_refund','in_invoice','in_refund'])],
+                        'invisible': ['|', ('move_type', '=', 'entry'), ('move_type', '=', False)],
                         'readonly': [('state', '=', 'posted')],
-                    }" 
-                    required="1"/>
+                        'required': [('move_type', '!=', 'entry')]
+                    }"/>
             </xpath>
             <xpath expr="//field[@name='invoice_line_ids']/tree/field[@name='product_id']" position="before">
                 <field name="barcode_lookup"/>

@@ -286,13 +286,16 @@ class AccountMove(models.Model):
                         'product_discount': 0
                     })
     
-
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            for field in ['invoice_line_ids', 'line_ids']:
-                if field in vals and vals[field]:
-                    vals[field] = self._clean_empty_product_lines(vals[field])
+            # ONLY clean lines for Invoices and Credit Notes
+            move_type = vals.get('move_type', self.default_get(['move_type']).get('move_type'))
+            if move_type in ['out_invoice', 'out_refund']:
+                # ONLY clean 'invoice_line_ids' (the product lines)
+                # NEVER clean 'line_ids' (the accounting entries)
+                if 'invoice_line_ids' in vals and vals['invoice_line_ids']:
+                    vals['invoice_line_ids'] = self._clean_empty_product_lines(vals['invoice_line_ids'])
         
         moves = super(AccountMove, self).create(vals_list)
         
@@ -304,26 +307,30 @@ class AccountMove(models.Model):
         return moves
 
     def write(self, vals):
-        # 1. Standard line cleaning
-        for field in ['invoice_line_ids', 'line_ids']:
-            if field in vals and vals[field]:
-                vals[field] = self._clean_empty_product_lines(vals[field])
+        # Apply cleaning ONLY if this move is a customer invoice/refund
+        for move in self:
+            if move.move_type in ['out_invoice', 'out_refund']:
+                if 'invoice_line_ids' in vals and vals['invoice_line_ids']:
+                    # We create a local copy of vals to avoid modifying it for other moves in the loop
+                    move_vals = dict(vals)
+                    move_vals['invoice_line_ids'] = self._clean_empty_product_lines(vals['invoice_line_ids'])
+                    super(AccountMove, move).write(move_vals)
+                else:
+                    super(AccountMove, move).write(vals)
+            else:
+                # If it's a payment or journal entry, save normally without cleaning
+                super(AccountMove, move).write(vals)
         
-        # 2. Save the data
-        res = super(AccountMove, self).write(vals)
-        
-        # 3. Run grouping logic in a protected context
+        # 3. Run grouping logic
         if not self._context.get('skip_grouping'):
-            # Force sync between memory and DB to prevent quantity reversion
             self.env.flush_all() 
             self.invalidate_recordset(['invoice_line_ids', 'line_ids'])
-            
             for move in self.with_context(skip_grouping=True):
                 if move.state == 'draft' and move.move_type in ['out_invoice', 'out_refund']:
                     move.action_group_lines()
                     move.action_group_lines_by_template()
-            
-        return res
+        return True # Since we handled the writes inside the loop
+    
 
     def _clean_empty_product_lines(self, commands):
         new_commands = []
