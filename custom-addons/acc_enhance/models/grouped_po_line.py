@@ -59,6 +59,19 @@ class PurchaseOrderLineGrouped(models.Model):
             else:
                 record.profit_percentage = "N/A"  # If sale_price is 0 or missing, show 'N/A'
     
+    price_subtotal = fields.Float(
+        string='Subtotal', 
+        compute='_compute_price_subtotal', 
+        store=True
+    )
+
+    @api.depends('bprice', 'total_quantity', 'product_discount')
+    def _compute_price_subtotal(self):
+        for line in self:
+            # Formula: (Price * Qty) * (1 - Discount/100)
+            discount_factor = 1 - (line.product_discount / 100.0)
+            line.price_subtotal = (line.bprice * line.total_quantity) * discount_factor
+
     def delete_related_move_lines(self):
         """Deletes related account.move.line and purchase.order.line.grouped records 
         only if the associated move is in the 'draft' state."""
@@ -242,6 +255,19 @@ class PurchaseOrderLineGroupedPT(models.Model):
                 record.profit_percentage = f"{profit:.2%}"
             else:
                 record.profit_percentage = "N/A"
+
+    price_subtotal = fields.Float(
+        string='Subtotal', 
+        compute='_compute_price_subtotal', 
+        store=True
+    )
+
+    @api.depends('bprice', 'total_quantity', 'product_discount')
+    def _compute_price_subtotal(self):
+        for line in self:
+            # Formula: (Price * Qty) * (1 - Discount/100)
+            discount_factor = 1 - (line.product_discount / 100.0)
+            line.price_subtotal = (line.bprice * line.total_quantity) * discount_factor
     
     def delete_related_move_lines_pt(self):
         for record in self:

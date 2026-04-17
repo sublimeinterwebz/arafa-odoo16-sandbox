@@ -1,4 +1,4 @@
-from odoo import models, fields, api, _ , exceptions
+from odoo import models, fields, api, _ , exceptions, Command
 from datetime import date
 from dateutil.relativedelta import relativedelta
 from datetime import datetime
@@ -8,6 +8,7 @@ from odoo.tools.misc import formatLang
 from odoo.tools.float_utils import float_round
 import logging
 from lxml import etree
+from odoo.tools import float_is_zero
 
 _logger = logging.getLogger(__name__)
 
@@ -171,7 +172,7 @@ class AccountMove(models.Model):
                 
                 tq_val = line.tq or 0.0
                 grouped_data[p_id]['total_quantity'] += tq_val
-                grouped_data[p_id]['count'] += line.quantity
+                grouped_data[p_id]['count'] += 1
                 grouped_data[p_id]['total_price'] += line.price_unit * tq_val
                 grouped_data[p_id]['product_discount'] += line.discount * tq_val
 
@@ -240,7 +241,7 @@ class AccountMove(models.Model):
                 
                 tq_val = line.tq or 0.0
                 grouped_data[template_id]['total_quantity'] += tq_val
-                grouped_data[template_id]['count'] += line.quantity
+                grouped_data[template_id]['count'] += 1
                 grouped_data[template_id]['total_price'] += line.price_unit * tq_val
                 grouped_data[template_id]['product_discount'] += line.discount * tq_val
 
@@ -285,23 +286,25 @@ class AccountMove(models.Model):
                         'product_discount': 0
                     })
     
-    @api.model
-    def create(self, vals):
-        move = super(AccountMove, self).create(vals)
-        # Run action_group_lines() only for customer invoices and credit notes in draft state
-        if move.state == 'draft' and move.move_type in ['out_invoice', 'out_refund']:
-            move.action_group_lines()
-            move.action_group_lines_by_template()
-        return move
 
-    def write(self, vals):
-        result = super(AccountMove, self).write(vals)
-        # Iterate over the recordset, so that if some moves are customer invoices/credit notes in draft state, run the method.
-        for move in self:
+    @api.model_create_multi
+    def create(self, vals_list):
+        moves = super(AccountMove, self).create(vals_list)
+        for move in moves:
             if move.state == 'draft' and move.move_type in ['out_invoice', 'out_refund']:
                 move.action_group_lines()
                 move.action_group_lines_by_template()
-        return result
+        return moves
+
+    def write(self, vals):
+        res = super(AccountMove, self).write(vals)
+        # Prevent recursion: only clean if we aren't already cleaning
+        if not self._context.get('skip_cleanup'):
+            for move in self:
+                if move.state == 'draft' and move.move_type in ['out_invoice', 'out_refund']:
+                    move.action_group_lines()
+                    move.action_group_lines_by_template()
+        return res
 
 
     def action_set_to_review(self):

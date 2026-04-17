@@ -271,6 +271,7 @@
                             <field name="product_discount" string='Discount' attrs="{'readonly': [('parent.state', 'in', ['posted', 'cancel'])]}">
                                 <attribute name="class">text-center</attribute>
                             </field>
+                            <field name="price_subtotal"  widget="monetary" options="{'currency_field': 'currency_id'}" /> 
                             <button name="delete_related_move_lines" type="object"
                                 class="btn btn-danger fa fa-trash"
                                 title="Delete Related Move Lines"
@@ -312,13 +313,15 @@
                     <field name="grouped_line_ids_pt" widget="one2many_list" mode="tree,kanban" groups="acc_enhance.group_hide_buttons, account.group_account_manager" on_change="1" modifiers="{&quot;readonly&quot;: [[&quot;state&quot;, &quot;in&quot;, [&quot;done&quot;, &quot;cancel&quot;]]]}">
                         <tree editable="false" create="false" delete="false">
                             <field name="move_type" invisible="1"/>
+                            
                             <field name="product_template_id" string="Product" widget="many2one"  options="{'no_create': True}"/> 
                             <field name="count" string="Count" />
                             <field name="total_quantity" string="Quantity" />
-                            <field name="bprice" string='Price' widget="monetary" options="{'currency_field': 'currency_id'}" attrs="{'readonly': [('parent.state', 'in', ['posted', 'cancel'])]}/>  
+                            <field name="bprice" string='Price' widget="monetary" options="{'currency_field': 'currency_id'}" attrs="{'readonly': [('parent.state', 'in', ['posted', 'cancel'])]}"/>  
                             <field name="product_discount" string='Discount' attrs="{'readonly': [('parent.state', 'in', ['posted', 'cancel'])]}">
                                 <attribute name="class">text-center</attribute>
                             </field>
+                            <field name="price_subtotal"  widget="monetary" options="{'currency_field': 'currency_id'}" /> 
                             <button name="delete_related_move_lines_pt" type="object"
                                 class="btn btn-danger fa fa-trash"
                                 title="Delete Related Move Lines"
