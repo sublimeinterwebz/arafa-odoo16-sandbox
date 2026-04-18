@@ -315,6 +315,13 @@
         <field name="groups_id" eval="[(4, ref('account.group_account_manager'))]"/>
     </record>
 
+    <record id="acc_enhance.account_invoices_inherit" model="ir.actions.report">
+        <field name="groups_id" eval="[(6, 0, [
+            ref('acc_enhance.group_allow_payments'), 
+            ref('account.group_account_manager')
+        ])]"/>
+    </record>
+
     <record id="acc_enhance.action_report_receipt_fresh_ar" model="ir.actions.report">
         <field name="groups_id" eval="[(6, 0, [
             ref('acc_enhance.group_allow_payments'), 
@@ -335,40 +342,5 @@
             ref('account.group_account_manager')
         ])]"/>
     </record>
-
-    <record id="acc_enhance.account_invoices_inherit" model="ir.actions.report">
-        <field name="groups_id" eval="[(6, 0, [
-            ref('acc_enhance.group_allow_payments'), 
-            ref('account.group_account_manager')
-        ])]"/>
-    </record>
     
-<!--
-    <record id="action_view_account_move_reversal_restricted" model="ir.actions.act_window">
-        <field name="name">Reverse</field>
-        <field name="res_model">account.move.reversal</field>
-        <field name="view_mode">form</field>
-        <field name="target">new</field>
-        <field name="binding_model_id" ref="account.model_account_move"/>
-        <field name="binding_view_types">list</field>
-        <field name="groups_id" eval="[(4, ref('account.group_account_manager'))]"/>
-    </record>
-
-
-    <data noupdate="1">
-        <record id="rule_restrict_vendors_for_users" model="ir.rule">
-            <field name="name">Restrict Vendors for Staff</field>
-            <field name="model_id" ref="base.model_res_partner"/>
-            <field name="domain_force">[('is_vendor', '=', False)]</field>
-            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
-        </record>
-
-        <record id="rule_vendors_full_access_advisors" model="ir.rule">
-            <field name="name">Exempt Advisors from Vendor Restriction</field>
-            <field name="model_id" ref="base.model_res_partner"/>
-            <field name="domain_force">[(1, '=', 1)]</field>
-            <field name="groups" eval="[(4, ref('account.group_account_manager'))]"/>
-        </record>
-    </data>
--->        
 </odoo>

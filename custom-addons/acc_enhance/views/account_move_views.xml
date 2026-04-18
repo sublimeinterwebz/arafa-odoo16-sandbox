@@ -20,6 +20,7 @@
             <xpath expr="//field[@name='picking_type_id']" position="attributes">
                 <attribute name="attrs">{'readonly': [('state', '=', 'posted')]}</attribute>
             </xpath>
+
             <xpath expr="//header/button[1]" position="before">
                 <button name="action_set_to_review"
                     type="object"
