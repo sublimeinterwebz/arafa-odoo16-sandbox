@@ -402,7 +402,7 @@ class AccountPayment(models.Model):
 
         return super(AccountPayment, self).write(vals)
     
-    def action_force_post_any_account(self):
+    def action_force_post_any_account2(self):
         move_ctx = {
             'skip_account_move_synchronization': True,
             'force_skip_move_sync': True,
@@ -479,20 +479,12 @@ class AccountPayment(models.Model):
 
         return True
     
-    def action_force_post_any_account2(self):
-        """Force-post payment to any destination account, bypassing receivable/payable restriction.
-
-        Creates and posts an account.move (with skip-context flags), then writes the move_id
-        and restores destination_account_id on the payment using sudo() and the same skip-context
-        so core synchronization does not overwrite the value.
-        """
-        # context flags used to minimize/skip core sync/validation
+    def action_force_post_any_account(self):
         move_ctx = {
             'skip_account_move_synchronization': True,
             'force_skip_move_sync': True,
             'check_move_validity': False,
             'tracking_disable': True,
-            # some addons check these alternate keys
             'skip_payment_reconciliation': True,
             'skip_move_synchronization': True,
         }
@@ -506,7 +498,7 @@ class AccountPayment(models.Model):
 
             journal = payment.journal_id
             if not journal or not journal.default_account_id:
-                raise UserError(_("The journal '%s' must have a default debit/credit account set.") % (journal and journal.name or _('(no journal)')))
+                raise UserError(_("The journal '%s' must have a default debit/credit account set.") % journal.name)
 
             amount = payment.amount
             if not amount or amount == 0:
@@ -515,60 +507,55 @@ class AccountPayment(models.Model):
             cash_account = journal.default_account_id
             dest_account = payment.destination_account_id
 
-            # Build move lines according to payment type
+            # --- LABEL LOGIC ---
+            # We combine the Memo (ref) and the Destination Account Name
+            memo = payment.ref or payment.name or 'Payment'
+            custom_label = f"{dest_account.display_name} - {memo}"
+
+            # Prepare the custom lines
             if payment.payment_type == 'outbound':
-                # Sending money -> Debit destination, Credit cash/bank
                 line_ids = [
-                    (0, 0, {
-                        'name': payment.name or _('Payment'),
-                        'account_id': dest_account.id,
-                        'debit': amount,
-                        'credit': 0.0,
-                    }),
-                    (0, 0, {
-                        'name': payment.name or _('Payment'),
-                        'account_id': cash_account.id,
-                        'debit': 0.0,
-                        'credit': amount,
-                    }),
-                ]
-            elif payment.payment_type == 'inbound':
-                # Receiving money -> Debit cash/bank, Credit destination
-                line_ids = [
-                    (0, 0, {
-                        'name': payment.name or _('Payment'),
-                        'account_id': cash_account.id,
-                        'debit': amount,
-                        'credit': 0.0,
-                    }),
-                    (0, 0, {
-                        'name': payment.name or _('Payment'),
-                        'account_id': dest_account.id,
-                        'debit': 0.0,
-                        'credit': amount,
-                    }),
+                    # Destination line
+                    (0, 0, {'name': custom_label, 'account_id': dest_account.id, 'debit': amount, 'credit': 0.0}),
+                    # Cash/Bank line
+                    (0, 0, {'name': custom_label, 'account_id': cash_account.id, 'debit': 0.0, 'credit': amount}),
                 ]
             else:
-                raise UserError(_("Unsupported payment type for this operation."))
+                line_ids = [
+                    # Cash/Bank line
+                    (0, 0, {'name': custom_label, 'account_id': cash_account.id, 'debit': amount, 'credit': 0.0}),
+                    # Destination line
+                    (0, 0, {'name': custom_label, 'account_id': dest_account.id, 'debit': 0.0, 'credit': amount}),
+                ]
 
-            move_vals = {
-                'ref': payment.ref or payment.name or _('Payment'),
-                'journal_id': journal.id,
-                'date': payment.date,
-                'line_ids': line_ids,
-            }
+            # --- THE FIX: USE THE EXISTING MOVE IF IT EXISTS ---
+            move = payment.move_id
+            
+            if move:
+                # 1. Clean out the existing draft lines
+                move.with_context(**move_ctx).line_ids.unlink()
+                # 2. Update the existing move with our new lines and info
+                move.with_context(**move_ctx).write({
+                    'date': payment.date,
+                    'ref': payment.ref or payment.name,
+                    'line_ids': line_ids,
+                })
+            else:
+                # Fallback: create only if for some reason Odoo didn't make one
+                move_vals = {
+                    'move_type': 'entry',
+                    'journal_id': journal.id,
+                    'date': payment.date,
+                    'ref': payment.ref or payment.name,
+                    'line_ids': line_ids,
+                }
+                move = self.env['account.move'].with_context(**move_ctx).create(move_vals)
 
-            # create and post the move using skip-context
-            move = self.env['account.move'].with_context(**move_ctx).create(move_vals)
-            try:
-                move.with_context(**move_ctx).action_post()
-            except Exception:
-                # fallback if action_post not available or raises
-                move.with_context(**move_ctx)._post(soft=False)
+            # Post the move
+            move.with_context(**move_ctx).action_post()
 
-            # Determine a safe fallback partner_type based on payment_type
+            # Link and set state
             partner_type = 'customer' if payment.payment_type == 'inbound' else 'supplier'
-
             payment.sudo().with_context(**move_ctx).write({
                 'move_id': move.id,
                 'state': 'posted',

@@ -29,8 +29,10 @@
         <field name="name">account.move.line.tree.cash</field>
         <field name="model">account.move.line</field>
         <field name="arch" type="xml">
-            <tree string="Journal Items">
+            <tree string="Cash Statement">
                 <field name="date"/>
+                <button name="action_open_payment_form" type="object" 
+                    string="View" icon="fa-external-link"/>
                 <field name="move_name"/>
                 <field name="partner_id" optional="hide"/>
                 <field name="name"/>

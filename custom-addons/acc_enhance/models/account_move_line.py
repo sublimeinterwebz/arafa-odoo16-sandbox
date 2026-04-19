@@ -571,3 +571,32 @@ class AccountMoveLine(models.Model):
                     svl_vals_list.append(svl_vals)
                     
         return svl_vals_list, aml_vals_list
+    
+    def action_open_payment_form(self):
+        self.ensure_one()
+        # Find the payment linked to the move this line belongs to
+        payment = self.payment_id or self.move_id.payment_id
+        
+        if payment:
+            # Get the ID of your specific custom view
+            view_id = self.env.ref('acc_enhance.view_account_payment_form_2').id
+            
+            return {
+                'name': 'Account Payment',
+                'type': 'ir.actions.act_window',
+                'res_model': 'account.payment',
+                'res_id': payment.id,
+                'view_mode': 'form',
+                'views': [[view_id, 'form']],
+                'target': 'current',
+            }
+        else:
+            # Fallback: If no payment exists, just open the Journal Entry (Move)
+            return {
+                'name': 'Journal Entry',
+                'type': 'ir.actions.act_window',
+                'res_model': 'account.move',
+                'res_id': self.move_id.id,
+                'view_mode': 'form',
+                'target': 'current',
+            }
