@@ -7,7 +7,8 @@
         <field name="arch" type="xml">
             <xpath expr="//pivot" position="inside">
                 <field name="product_unit_price" type="measure"/>
-
+                <field name="standard_price" type="measure"/>
+                <field name="profitability" type="measure"/>
             </xpath>
         </field>
     </record>
@@ -25,6 +26,8 @@
                 <separator/>
                 <filter string="Commissionable" name="commissionable" 
                         domain="[('no_commission', '=', False)]"/>
+                <filter string="Profit (>10%)" name="min_profit" 
+                    domain="[('profitability', '>', 30)]"/>
                 <separator/>
             </xpath>
             <xpath expr="//group" position="inside">
