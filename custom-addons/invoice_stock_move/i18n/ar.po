@@ -109,7 +109,7 @@ msgstr "الحالة"
 #. module: invoice_stock_move
 #: model_terms:ir.ui.view,arch_db:invoice_stock_move.customer_invoice_stock_move_view
 msgid "Transfer"
-msgstr ""
+msgstr "تحويل المخزن"
 
 #. module: invoice_stock_move
 #: model:ir.model.fields,field_description:invoice_stock_move.field_account_bank_statement_line__warehouse_id

@@ -730,13 +730,20 @@ class AccountMove(models.Model):
                 if seen_lines[key] > quantity_on_hand:
                     lot_msg = f" (Lot/Serial: {lot.name})" if lot else ""
                     warehouse = move.picking_type_id.warehouse_id
+                    # Use the static string with named placeholders
                     raise UserError(_(
-                        f"Not enough stock for product {product.display_name}{lot_msg}.\n"
-                        f"Warehouse: {warehouse.display_name if warehouse else 'N/A'}\n"
-                        f"Location: {source_location.display_name}\n"
-                        f"Available: {quantity_on_hand:.2f}, Requested: {seen_lines[key]:.2f}"
+                        "Not enough stock for product %(product)s%(lot)s.\n"
+                        "Warehouse: %(warehouse)s\n"
+                        "Location: %(location)s\n"
+                        "Available: %(available).2f, Requested: %(requested).2f",
+                        product=product.display_name,
+                        lot=lot_msg,
+                        warehouse=warehouse.display_name if warehouse else 'N/A',
+                        location=source_location.display_name,
+                        available=quantity_on_hand,
+                        requested=seen_lines[key]
                     ))
-    
+
     def button_draft_2(self):
         for move in self:
             picking = move.invoice_picking_id

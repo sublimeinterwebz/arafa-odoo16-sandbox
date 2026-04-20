@@ -2347,3 +2347,53 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_receipt_fresh_ar_cn
 msgid "كمية"
 msgstr ""
+
+#. module: acc_enhance
+#. odoo-python
+#: code:custom-addons/acc_enhance/models/account_move.py:734
+#, python-format
+msgid ""
+"Not enough stock for product %(product)s%(lot)s.\n"
+"Warehouse: %(warehouse)s\n"
+"Location: %(location)s\n"
+"Available: %(available).2f, Requested: %(requested).2f"
+msgstr ""
+"لا يوجد مخزون كافٍ للمنتج %(product)s%(lot)s.\n"
+"المخزن: %(warehouse)s\n"
+"الموقع: %(location)s\n"
+"المتاح: %(available).2f، المطلوب: %(requested).2f"
+
+#. module: acc_enhance
+#: code:addons/acc_enhance/models/account_move.py:120
+msgid "N/A"
+msgstr "غير متوفر"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_invoice_report_search_inherit
+msgid "Today"
+msgstr "اليوم"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_invoice_report_search_inherit
+msgid "Commissionable"
+msgstr "قابل للعمولة"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_invoice_report_search_inherit
+msgid "Employee"
+msgstr "الموظف"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_invoice_report_search_inherit
+msgid "Product"
+msgstr "المنتج"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_invoice_report_search_inherit
+msgid "Parent Category"
+msgstr "فئة المنتج الأم"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_invoice_report_search_inherit
+msgid "Commission Status"
+msgstr "حالة العمولة"

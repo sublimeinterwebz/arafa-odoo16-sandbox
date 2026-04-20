@@ -101,12 +101,12 @@ class SupplierInvoiceLine(models.Model):
                     else:
                         # If quantity is less than or equal to zero (using float_compare)
                         self.barcode_lookup = False
-                        raise UserError("Product is not available in stock. Please make a sales order instead.")
+                        raise UserError(_("Product is not available in stock. Please make a sales order instead."))
                 
                 else:
                     # Show a warning if no product or lot/serial is found
                     self.barcode_lookup = False
-                    raise UserError("No product found with this barcode or serial number.")
+                    raise UserError(_("No product found with this barcode or serial number."))
                 
         elif self.move_id.move_type == 'in_invoice':
             if self.barcode_lookup:
@@ -120,8 +120,8 @@ class SupplierInvoiceLine(models.Model):
                     self.barcode_lookup = False
                     return {
                         'warning': {
-                            'title': "Product Not Found",
-                            'message': "No product found with this barcode or serial number.",
+                            'title': _("Product Not Found"),
+                            'message': _("No product found with this barcode or serial number."),
                         }
                     }
                 

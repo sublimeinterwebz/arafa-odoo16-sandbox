@@ -525,3 +525,24 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:stock_enhance.view_stock_move_nosuggest_operations_form_inherit
 msgid "Write your SN/LN one by one or scan Barcodes"
 msgstr ""
+
+#. module: stock_enhance
+#. odoo-python
+#: code:custom-addons/stock_enhance/models/account_move_line.py:0
+#, python-format
+msgid "Product Not Found"
+msgstr "المنتج غير موجود"
+
+#. module: stock_enhance
+#. odoo-python
+#: code:custom-addons/stock_enhance/models/account_move_line.py:0
+#, python-format
+msgid "No product found with this barcode or serial number."
+msgstr "لم يتم العثور على أي منتج بهذا الباركود أو الرقم التسلسلي."
+
+#. module: stock_enhance
+#. odoo-python
+#: code:custom-addons/stock_enhance/models/account_move_line.py:0
+#, python-format
+msgid "Product is not available in stock. Please make a sales order instead."
+msgstr "المنتج غير متوفر في المخزون. يرجى إنشاء أمر بيع."
