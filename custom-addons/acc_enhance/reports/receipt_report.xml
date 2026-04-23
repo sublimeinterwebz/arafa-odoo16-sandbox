@@ -209,7 +209,7 @@
                             </thead>
                             <tbody>
                                 <t t-foreach="doc.grouped_line_ids" t-as="line">
-                                    <tr style="border-bottom: 0.5px solid #eee;">
+                                    <tr style="border-bottom: 0.5px solid #000000;">
                                         <td style="padding: 4px 0; text-align: right; vertical-align: top;">
                                             <span style="font-weight: bold;"><t t-esc="line.product_id.name"/></span>
                                             <t t-if="line.product_id.product_template_attribute_value_ids">
@@ -329,53 +329,71 @@
 
                             <tbody>
                                 <t t-foreach="doc.invoice_line_ids" t-as="line">
-                                    <t t-set="refund_lines" t-value="credit_notes.mapped('invoice_line_ids').filtered(lambda r: r.product_id == line.product_id)"/>
-                                    <t t-set="refunded_qty" t-value="sum(refund_lines.mapped('quantity'))"/>
-                                    
-                                    <t t-set="net_qty" t-value="line.quantity - refunded_qty"/>
+                                    <tr style="border-bottom: 0.5px solid #000000;">
+                                        <td style="padding: 4px 0; text-align: right; vertical-align: top;">
+                                            <span style="font-weight: bold;"><t t-esc="line.product_id.name"/></span>
+                                            <t t-if="line.product_id.product_template_attribute_value_ids">
+                                                <div style="font-size: 9px; color: #0c0c0c;">
+                                                    <t t-esc="', '.join(line.product_id.product_template_attribute_value_ids.mapped('name'))"/>
+                                                </div>
+                                            </t>
+                                        </td>
+                                        <td style="text-align: center; vertical-align: top; padding-top: 4px;">
+                                            <t t-if="line.discount > 0">
+                                                <t t-esc="str(int(round(line.discount))) + '%'"/>
+                                            </t>
+                                        </td>
+                                        <td style="text-align: center; vertical-align: top; padding-top: 4px;">
+                                            <t t-esc="'%g' % line.quantity"/>
+                                        </td>
+                                        <td style="text-align: center; vertical-align: top; padding-top: 4px;">
+                                            <t t-esc="'{:,.2f}'.format(line.price_subtotal)"/>
+                                        </td>
+                                    </tr>
+                                </t>
 
-                                    <t t-if="net_qty &gt; 0">
-                                        <tr style="border-bottom: 0.5px solid #eee;">
-                                            <td style="padding: 4px 0; text-align: right; vertical-align: top;">
-                                                <span style="font-weight: bold;"><t t-esc="line.product_id.name"/></span>
-                                                <t t-if="line.product_id.product_template_attribute_value_ids">
-                                                    <div style="font-size: 9px; color: #0c0c0c;">
-                                                        <t t-esc="', '.join(line.product_id.product_template_attribute_value_ids.mapped('name'))"/>
-                                                    </div>
-                                                </t>
-                                            </td>
-                                            <td style="text-align: center; vertical-align: top; padding-top: 4px;">
-                                                <t t-if="line.discount > 0">
-                                                    <t t-esc="str(int(round(line.discount))) + '%'"/>
-                                                </t>
-                                            </td>
-                                            <td style="text-align: center; vertical-align: top; padding-top: 4px;">
-                                                <t t-esc="'%g' % net_qty"/>
-                                            </td>
-                                            <td style="text-align: center; vertical-align: top; padding-top: 4px;">
-                                                <t t-set="net_subtotal" t-value="(line.price_unit * net_qty) * (1 - line.discount/100)"/>
-                                                <t t-esc="'{:,.2f}'.format(net_subtotal)"/>
-                                            </td>
-                                        </tr>
-                                    </t>
+                                <t t-foreach="credit_notes.mapped('invoice_line_ids')" t-as="refund_line">
+                                    <tr style="border-bottom: 0.5px solid #000000; color: #000000;"> <td style="padding: 4px 0; text-align: right; vertical-align: top;">
+                                            <span style="font-weight: bold;">مرتجع: <t t-esc="refund_line.product_id.name"/></span>
+                                            <t t-if="refund_line.product_id.product_template_attribute_value_ids">
+                                                <div style="font-size: 9px; color: #0c0c0c;">
+                                                    <t t-esc="', '.join(refund_line.product_id.product_template_attribute_value_ids.mapped('name'))"/>
+                                                </div>
+                                            </t>
+                                        </td>
+                                        <td style="text-align: center; vertical-align: top; padding-top: 4px;">
+                                            <t t-if="refund_line.discount > 0">
+                                                <t t-esc="str(int(round(refund_line.discount))) + '%'"/>
+                                            </t>
+                                        </td>
+                                        <td style="text-align: center; vertical-align: top; padding-top: 4px;">
+                                            <span style="direction: ltr; display: inline-block;">
+                                                <t t-esc="'-%g' % refund_line.quantity"/>
+                                            </span>
+                                        </td>
+                                        <td style="text-align: center; vertical-align: top; padding-top: 4px;">
+                                            <span style="direction: ltr; display: inline-block;">
+                                                <t t-esc="'-{:,.2f}'.format(refund_line.price_subtotal)"/>
+                                            </span>
+                                        </td>
+                                    </tr>
                                 </t>
                             </tbody>
                         </table>
 
                         <t t-set="net_gross" t-value="0.0"/>
-                        <t t-set="net_discount" t-value="0.0"/>
                         <t t-set="net_total_final" t-value="0.0"/>
 
                         <t t-foreach="doc.invoice_line_ids" t-as="l">
-                            <t t-set="r_qty" t-value="sum(credit_notes.mapped('invoice_line_ids').filtered(lambda r: r.product_id == l.product_id).mapped('quantity'))"/>
-                            <t t-set="remaining_qty" t-value="l.quantity - r_qty"/>
-                            
-                            <t t-if="remaining_qty &gt; 0">
-                                <t t-set="net_gross" t-value="net_gross + (l.price_unit * remaining_qty)"/>
-                                <t t-set="line_net_total" t-value="(l.price_unit * remaining_qty) * (1 - l.discount/100)"/>
-                                <t t-set="net_total_final" t-value="net_total_final + line_net_total"/>
-                            </t>
+                            <t t-set="net_gross" t-value="net_gross + (l.price_unit * l.tq)"/>
+                            <t t-set="net_total_final" t-value="net_total_final + l.price_subtotal"/>
                         </t>
+
+                        <t t-foreach="credit_notes.mapped('invoice_line_ids')" t-as="r">
+                            <t t-set="net_gross" t-value="net_gross - (r.price_unit * r.tq)"/>
+                            <t t-set="net_total_final" t-value="net_total_final - r.price_subtotal"/>
+                        </t>
+
                         <t t-set="net_discount" t-value="net_gross - net_total_final"/>
 
                         <div style="margin-top: 10px; border-top: 1px solid black; padding-top: 5px;">

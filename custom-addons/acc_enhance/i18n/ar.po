@@ -2375,6 +2375,11 @@ msgstr "اليوم"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_invoice_report_search_inherit
+msgid "Yesterday"
+msgstr "أمس"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_invoice_report_search_inherit
 msgid "Commissionable"
 msgstr "قابل للعمولة"
 
