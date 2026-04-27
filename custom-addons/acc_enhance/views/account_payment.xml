@@ -74,6 +74,24 @@
                             class="oe_stat_button btn-primary"
                             attrs="{'invisible': ['|', ('partner_id','=',False), ('payment_type','=','internal')]}"/>
                 </div>
+
+                <label for="partner_ledger_balance" string="Balance Before / After"
+                    attrs="{'invisible':  ['|',('partner_type','=','customer'),('partner_id', '=', False)]}"/>
+                
+                <div class="o_row" attrs="{'invisible': ['|',('partner_type','=','customer'),('partner_id', '=', False)]}">
+                    <field name="partner_ledger_balance" 
+                       widget="monetary" 
+                       options="{'currency_field': 'currency_id'}"
+                       attrs="{'invisible': [('partner_id', '=', False)]}"
+                       force_save="1"/>
+
+                    <field name="balance_after_payment" 
+                       widget="monetary" 
+                       options="{'currency_field': 'currency_id'}"
+                       attrs="{'invisible': [('partner_id', '=', False)]}"/>
+                       
+                </div>
+
             </xpath>
 
             <xpath expr="//field[@name='ref']" position="after">
@@ -417,5 +435,26 @@
         action="action_account_payment_expenses"
         sequence="25"
         groups="account.group_account_manager"/>
+
+    <record id="view_account_payment_tree_inherit_custom" model="ir.ui.view"> <field name="name">account.payment.tree.inherit.custom</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account.view_account_payment_tree"/>
+        <field name="arch" type="xml">
+            
+            <xpath expr="//field[@name='amount_company_currency_signed']" position="after">
+                <field name="unreconciled_amount_3" sum="Total Unreconciled" widget="monetary"/>
+                <field name="ref"/>
+            </xpath>
+
+            <xpath expr="//field[@name='ref']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='payment_method_line_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+
+        </field>
+    </record>
 
 </odoo>

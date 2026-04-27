@@ -155,6 +155,35 @@ class ResPartner(models.Model):
         # 1. Check if the current user belongs to the restricted group
         if self.env.user.has_group(restricted_group):
             for record in self:
+                # EXEMPTION: Skip checks if the user is modifying their own partner record
+                if record.id == self.env.user.partner_id.id:
+                    continue
+                    
+                if record.create_date:
+                    # 2. Calculate how much time has passed since creation
+                    time_since_creation = fields.Datetime.now() - record.create_date
+                    
+                    # 3. If more than 100 seconds have passed, block the edit
+                    if time_since_creation.total_seconds() > 100:
+                        raise UserError(_(
+                            "Security Policy: Modifying existing records is restricted."
+                        ))
+                    
+                # Exclude Managers from the mobile requirement
+                if not self.env.user.has_group('account.group_account_manager'):        
+                    if not record.mobile:
+                        raise UserError(_(
+                            "Security Policy: You must set a mobile number before saving this record."
+                        ))
+        
+        return super(ResPartner, self).write(vals)
+    
+    def writen(self, vals):
+        restricted_group = 'acc_enhance.group_partner_readonly_after_create'
+        
+        # 1. Check if the current user belongs to the restricted group
+        if self.env.user.has_group(restricted_group):
+            for record in self:
                 if record.create_date:
                     # 2. Calculate how much time has passed since creation
                     time_since_creation = fields.Datetime.now() - record.create_date

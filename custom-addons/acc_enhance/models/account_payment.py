@@ -34,6 +34,58 @@ class AccountPayment(models.Model):
         tracking=True,
     )
 
+    partner_ledger_balance = fields.Monetary(
+        string='Partner Balance',
+        compute='_compute_partner_ledger_balance',
+        store=True, 
+        help='Calculates the current posted ledger balance.'
+    )
+
+    balance_after_payment = fields.Monetary(
+        string='Balance After Payment',
+        compute='_compute_balance_after_payment',
+        store=False,
+        help='Calculated using the stored partner_ledger_balance field.'
+    )
+
+    @api.depends('partner_ledger_balance', 'amount', 'payment_type')
+    def _compute_balance_after_payment(self):
+        for payment in self:
+            # We simply use the value already calculated in the previous field
+            current_bal = payment.partner_ledger_balance
+            
+            if payment.payment_type == 'outbound':
+                # Outbound (Debit) increases the balance
+                payment.balance_after_payment = current_bal + payment.amount
+            else:
+                # Inbound (Credit) decreases the balance
+                payment.balance_after_payment = current_bal - payment.amount
+
+    @api.depends('partner_id', 'company_id')
+    def _compute_partner_ledger_balance(self):
+        for payment in self:
+            # Extract the real database ID to prevent silent failures in the UI onchange environment (NewId)
+            partner_id = payment.partner_id._origin.id or payment.partner_id.id
+            company_id = payment.company_id._origin.id or payment.company_id.id or self.env.company.id
+
+            if partner_id:
+                domain = [
+                    ('partner_id', '=', partner_id),
+                    ('account_id.account_type', 'in', ['asset_receivable', 'liability_payable']),
+                    ('parent_state', '=', 'posted'),
+                    ('company_id', '=', company_id)
+                ]
+                
+                result = self.env['account.move.line'].read_group(
+                    domain,
+                    ['balance:sum'],
+                    []
+                )
+                
+                payment.partner_ledger_balance = result[0]['balance'] if result else 0.0
+            else:
+                payment.partner_ledger_balance = 0.0
+
     @api.depends('partner_id')
     def _compute_partner_id_duplicate(self):
         for rec in self:
@@ -225,6 +277,18 @@ class AccountPayment(models.Model):
     )
     
     returned_amount = fields.Monetary(string="Returned Amount")
+
+    unreconciled_amount_3 = fields.Monetary(
+        string="Stored UnReconciled Amount",
+        compute="_compute_unreconciled_amount_3",
+        store=True,
+        currency_field="currency_id",
+    )
+
+    @api.depends('unreconciled_amount_2')
+    def _compute_unreconciled_amount_3(self):
+        for pay in self:
+            pay.unreconciled_amount_3 = pay.unreconciled_amount_2
 
     @api.depends('reconciled_invoice_ids', 'is_reconciled')
     def _compute_partial_reconcile_amount(self):

@@ -27,7 +27,7 @@
                 <filter string="Commissionable" name="commissionable" 
                         domain="[('no_commission', '=', False)]"/>
                 <filter string="Profit (>10%)" name="min_profit" 
-                    domain="[('profitability', '>', 30)]"/>
+                    domain="[('profitability', '>', 10)]"/>
                 <separator/>
             </xpath>
             <xpath expr="//group" position="inside">

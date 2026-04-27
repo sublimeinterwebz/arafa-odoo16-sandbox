@@ -307,6 +307,69 @@ class AccountMove(models.Model):
         return moves
 
     def write(self, vals):
+        # 1. Intercept and clean BOTH invoice_line_ids and line_ids before writing
+        if 'invoice_line_ids' in vals and vals['invoice_line_ids']:
+            dropped_refs = set()
+            new_invoice_lines = []
+            
+            for command in vals['invoice_line_ids']:
+                drop = False
+                # command structure: (0, virtual_id, {values}) or (1, id, {values})
+                if isinstance(command, (list, tuple)) and len(command) == 3 and isinstance(command[2], dict):
+                    v = command[2]
+                    cmd_type, cmd_id = command[0], command[1]
+                    
+                    # Correctly handle display_type and product_id based on whether it's an update or creation
+                    if cmd_type == 1: # Update
+                        existing_line = self.env['account.move.line'].browse(cmd_id)
+                        display_type = v.get('display_type', existing_line.display_type or 'product')
+                        product_id = v.get('product_id', existing_line.product_id.id)
+                    else: # Create (0)
+                        display_type = v.get('display_type', 'product')
+                        product_id = v.get('product_id')
+
+                    # Identify and drop lines where product_id is null/missing
+                    if display_type not in ['line_section', 'line_note'] and not product_id:
+                        drop = True
+                        # Track the exact command type and ID/virtual_id so we can drop it from line_ids too
+                        dropped_refs.add((cmd_type, cmd_id))
+
+                if not drop:
+                    new_invoice_lines.append(command)
+            
+            # Apply cleaned invoice lines
+            vals['invoice_line_ids'] = new_invoice_lines
+            
+            # 2. Sync the drops to line_ids to prevent the SQL constraint error
+            if 'line_ids' in vals and vals['line_ids'] and dropped_refs:
+                new_line_ids = []
+                for command in vals['line_ids']:
+                    if isinstance(command, (list, tuple)) and len(command) >= 2:
+                        # If this command matches a line we just dropped, skip it
+                        if (command[0], command[1]) in dropped_refs:
+                            continue 
+                    new_line_ids.append(command)
+                
+                vals['line_ids'] = new_line_ids
+
+        # 3. Write once for the whole recordset (Odoo best practice)
+        res = super(AccountMove, self).write(vals)
+
+        # 4. Run grouping logic for outgoing invoices/refunds
+        if not self._context.get('skip_grouping'):
+            # Only apply grouping to relevant moves in the current batch
+            relevant_moves = self.filtered(lambda m: m.state == 'draft' and m.move_type in ['out_invoice', 'out_refund'])
+            if relevant_moves:
+                self.env.flush_all() 
+                self.invalidate_recordset(['invoice_line_ids', 'line_ids'])
+                
+                for move in relevant_moves.with_context(skip_grouping=True):
+                    move.action_group_lines()
+                    move.action_group_lines_by_template()
+                    
+        return res
+    
+    def write2(self, vals):
         # Apply cleaning ONLY if this move is a customer invoice/refund
         for move in self:
             if move.move_type in ['out_invoice', 'out_refund']:

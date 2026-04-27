@@ -342,5 +342,51 @@
             ref('account.group_account_manager')
         ])]"/>
     </record>
+
     
+    <data>
+        <record id="access_account_move_stock_user" model="ir.model.access">
+            <field name="name">account.move.stock.user</field>
+            <field name="model_id" ref="account.model_account_move"/>
+            <field name="group_id" ref="stock.group_stock_user"/>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="0"/>
+        </record>
+
+        <record id="access_account_move_line_stock_user" model="ir.model.access">
+            <field name="name">account.move.line.stock.user</field>
+            <field name="model_id" ref="account.model_account_move_line"/>
+            <field name="group_id" ref="stock.group_stock_user"/>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="0"/>
+        </record>
+
+        <record id="inventory_user_account_move_rule_read" model="ir.rule">
+            <field name="name">Inventory User: Read All Moves (UI Stability)</field>
+            <field name="model_id" ref="account.model_account_move"/>
+            <field name="groups" eval="[(4, ref('stock.group_stock_user'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="0"/>
+        </record>
+
+        <record id="inventory_user_account_move_line_rule_read" model="ir.rule">
+            <field name="name">Inventory User: Read All Items</field>
+            <field name="model_id" ref="account.model_account_move_line"/>
+            <field name="groups" eval="[(4, ref('stock.group_stock_user'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="1"/>
+            <field name="perm_create" eval="1"/>
+            <field name="perm_unlink" eval="0"/>
+        </record>
+
+    </data>
+
 </odoo>
