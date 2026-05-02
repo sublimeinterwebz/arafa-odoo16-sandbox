@@ -27,6 +27,11 @@
             <field name="name">Hide Buttons</field>
             <field name="category_id" ref="base.module_category_hidden"/>
         </record>
+
+        <record id="group_reset_invoices_draft" model="res.groups">
+            <field name="name">Reset Invoices to Draft</field>
+            <field name="category_id" ref="base.module_category_hidden"/>
+        </record>
         
         <record id="group_product_cost" model="res.groups">
             <field name="name">Hide Product Cost</field>

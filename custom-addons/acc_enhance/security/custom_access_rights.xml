@@ -312,7 +312,7 @@
             if records:
                 records.button_draft()
         </field>
-        <field name="groups_id" eval="[(4, ref('account.group_account_manager'))]"/>
+        <field name="groups_id" eval="[(4, ref('base.group_system'))]"/>
     </record>
 
     <record id="acc_enhance.account_invoices_inherit" model="ir.actions.report">

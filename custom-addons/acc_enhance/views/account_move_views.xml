@@ -71,7 +71,12 @@
             
             <xpath expr="//button[@name='button_draft']" position="attributes">
                 <attribute name="name">button_draft_2</attribute>
-                <attribute name="groups">account.group_account_manager,!acc_enhance.group_hide_buttons</attribute>
+                <attribute name="groups">base.group_system,!acc_enhance.group_hide_buttons</attribute>
+            </xpath>
+
+            <xpath expr="//button[@name='button_draft']" position="attributes">
+                <attribute name="name">button_draft_2</attribute>
+                <attribute name="groups">acc_enhance.group_reset_invoices_draft</attribute>
             </xpath>
             
             <xpath expr="//field[@name='tax_totals']" position="attributes">
@@ -176,9 +181,10 @@
                                             ('invoice_origin', '!=', False),
                                             ('credit_note_count', '>', 0)
                                         ]}"/>
-
-                <button name="button_draft_2" string="Reset to Draft" type="object" class="oe_highlight" groups="account.group_account_invoice,!account.group_account_manager,!acc_enhance.group_hide_buttons"
+                <!--
+                <button name="button_draft_2" string="Reset to Draft" type="object" class="oe_highlight" groups="account.group_account_invoice,account.group_account_manager,!acc_enhance.group_hide_buttons"
                     attrs="{'invisible': ['|', '|', ('payment_state', '!=', 'not_paid'), ('state', '!=', 'posted'), ('move_type', '=', 'out_refund')]}" />
+                -->
 
             </xpath>
 
