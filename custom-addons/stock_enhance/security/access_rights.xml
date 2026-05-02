@@ -15,6 +15,10 @@
                 ref('base.group_system')
             ])]"/>
         </record>
-
+        
+        <record id="stock.access_stock_picking_type_user" model="ir.model.access">
+            <field name="perm_write" eval="1"/>
+        </record>
+    
     </data>
 </odoo>
