@@ -97,14 +97,18 @@ class AccountPayment(models.Model):
 
     @api.onchange('payment_type')
     def _onchange_payment_type(self):
-        if self.payment_type == 'outbound' and not self.env.user.has_group('account.group_account_manager'):
-            self.payment_type = False
-            return {
-                'warning': {
-                    'title': "Not Allowed",
-                    'message': "You are not allowed to select Send.",
+        if self.payment_type == 'outbound':
+            is_manager = self.env.user.has_group('account.group_account_manager')
+            can_pay_vendors = self.env.user.has_group('acc_enhance.group_allow_vendor_payments')
+            
+            if not (is_manager or can_pay_vendors):
+                self.payment_type = False
+                return {
+                    'warning': {
+                        'title': _("Not Allowed"),
+                        'message': _("You are not allowed to select Send (Outbound) payments."),
+                    }
                 }
-            }
 
     # Computed field
     is_internal_transfer = fields.Boolean(

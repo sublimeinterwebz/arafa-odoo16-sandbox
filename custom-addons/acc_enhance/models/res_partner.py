@@ -134,7 +134,7 @@ class ResPartner(models.Model):
             }
         
     @api.model
-    def _search(self, args, offset=0, limit=None, order=None, count=False, access_rights_uid=None):
+    def _search123(self, args, offset=0, limit=None, order=None, count=False, access_rights_uid=None):
         """
         Intercepts all searches for partners.
         If the user is not an Accounting Advisor, we inject a filter
@@ -148,6 +148,26 @@ class ResPartner(models.Model):
             
         return super(ResPartner, self)._search(args, offset=offset, limit=limit, order=order, count=count, access_rights_uid=access_rights_uid)
     
+    @api.model
+    def _search(self, args, offset=0, limit=None, order=None, count=False, access_rights_uid=None):
+        """
+        Intercepts all searches for partners.
+        If the user is not an Accounting Advisor AND doesn't have the vendor payments group,
+        we inject a filter to hide vendors from the results.
+        """
+        # 1. Define who IS allowed to see vendors
+        is_manager = self.env.user.has_group('account.group_account_manager')
+        has_vendor_access = self.env.user.has_group('acc_enhance.group_allow_vendor_payments')
+        
+        # 2. If the user doesn't have either privilege AND isn't superuser, hide vendors
+        if not (is_manager or has_vendor_access) and not self.env.su:
+            # Append the domain to hide vendors
+            args = [('is_vendor', '=', False)] + list(args)
+            
+        return super(ResPartner, self)._search(
+            args, offset=offset, limit=limit, order=order, 
+            count=count, access_rights_uid=access_rights_uid
+        )
     
     def write(self, vals):
         restricted_group = 'acc_enhance.group_partner_readonly_after_create'

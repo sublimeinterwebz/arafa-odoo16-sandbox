@@ -104,3 +104,30 @@ class ProductProduct(models.Model):
         return product_price_unit
 
 
+    # We create a new field that is stored in the database
+    full_product_name = fields.Char(
+        string="Full Product Name", 
+        compute="_compute_full_product_name", 
+        store=True
+    )
+
+    @api.depends(
+        'name', 
+        'default_code', 
+        'product_template_attribute_value_ids', 
+        'product_template_attribute_value_ids.name',
+        'product_template_attribute_value_ids.product_attribute_value_id.name'
+    )
+    def _compute_full_product_name(self):
+        for product in self:
+            # 1. Get the variant string (e.g., "Creamer")
+            variant = product.product_template_attribute_value_ids._get_combination_name()
+            
+            # 2. Basic format: Name (Variant)
+            name = variant and "%s (%s)" % (product.name, variant) or product.name
+            
+            # 3. Optional: Add the Internal Reference [CODE] if you want it exactly like the UI
+            if product.default_code:
+                name = "[%s] %s" % (product.default_code, name)
+            
+            product.full_product_name = name

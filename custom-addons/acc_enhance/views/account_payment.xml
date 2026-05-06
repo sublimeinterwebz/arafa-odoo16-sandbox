@@ -436,6 +436,14 @@
         sequence="25"
         groups="account.group_account_manager"/>
 
+    <menuitem 
+        id="menu_restricted_vendor_payments"
+        name="Vendor Payments"
+        action="account.action_account_payments_payable"
+        parent="account.menu_finance"
+        groups="acc_enhance.group_allow_vendor_payments"
+        sequence="25"/>
+
     <record id="view_account_payment_tree_inherit_custom" model="ir.ui.view"> <field name="name">account.payment.tree.inherit.custom</field>
         <field name="model">account.payment</field>
         <field name="inherit_id" ref="account.view_account_payment_tree"/>

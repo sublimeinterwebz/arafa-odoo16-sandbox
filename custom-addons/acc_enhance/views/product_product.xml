@@ -71,6 +71,38 @@
             <field name="purchase_ok" position="attributes">
                 <attribute name="optional">hide</attribute>
             </field>
+
+            <xpath expr="//field[@name='default_code']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='name']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='product_template_variant_value_ids']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='barcode']" position="attributes">
+                <attribute name="optional">show</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='barcode']" position="after">
+                <field name="full_product_name" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_product_search_inherit_full_name" model="ir.ui.view">
+        <field name="name">product.product.search.inherit.full.name</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_search_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="replace">
+                <field name="full_product_name" string="Product" 
+                    filter_domain="['|', '|', '|', ('default_code', 'ilike', self), ('name', 'ilike', self), ('barcode', 'ilike', self), ('full_product_name', 'ilike', self)]"/>
+            </xpath>
         </field>
     </record>
 

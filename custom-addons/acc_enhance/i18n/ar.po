@@ -578,6 +578,29 @@ msgid "Vendor Bills (My Teams)"
 msgstr "فواتير الموردين"
 
 #. module: acc_enhance
+#: model:ir.ui.menu,name:acc_enhance.menu_restricted_vendor_payments
+msgid "Vendor Payments"
+msgstr "مدفوعات الموردين"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_res_partner__is_vendor
+#: model:ir.model.fields,field_description:acc_enhance.field_res_users__is_vendor
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_inherit_groups
+msgid "Vendor"
+msgstr "المورد"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_inherit_groups
+msgid "Balance Before / After"
+msgstr "الرصيد قبل / بعد"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_account_payment__unreconciled_amount_3
+msgid "Stored UnReconciled Amount"
+msgstr "المبلغ الحر"
+
+#. module: acc_enhance
 #. odoo-python
 #: code:addons/acc_enhance/models/account_move.py:0
 #, python-format
@@ -2186,7 +2209,9 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_inherit_groups
 msgid "Vendor"
-msgstr ""
+msgstr "مورد"
+
+
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_2
