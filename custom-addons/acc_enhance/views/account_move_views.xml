@@ -164,7 +164,7 @@
             </xpath>
             <xpath expr="//button[@name='action_stock_move']" position="attributes">
                 <attribute name="groups">account.group_account_manager</attribute>
-                <attribute name="attrs">{'invisible': ['|','|',('invoice_origin', '!=', False),('picking_count', '=', 1),('credit_note_count', '>', 0)]}</attribute>
+                <attribute name="attrs">{'invisible': ['|','|','|',('state', '!=', 'posted'),('invoice_origin', '!=', False),('picking_count', '=', 1),('credit_note_count', '>', 0)]}</attribute>
             </xpath>
 
             <xpath expr="//header" position="inside">

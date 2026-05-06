@@ -2427,3 +2427,8 @@ msgstr "فئة المنتج الأم"
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_invoice_report_search_inherit
 msgid "Commission Status"
 msgstr "حالة العمولة"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_product_product__full_product_name
+msgid "Full Product Name"
+msgstr "اسم المنتج"
