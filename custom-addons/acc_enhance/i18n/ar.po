@@ -643,12 +643,30 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_register_form_inherited
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_tree2
 msgid "Confirm"
-msgstr ""
+msgstr "تاكيد"
+
+#. module: acc_enhance
+#. python-format
+#: code:addons/acc_ehance/models/account_payment_register.py:0
+msgid "Total discount (including past discounts) exceeds your limit. Max allowed total: %s"
+msgstr "إجمالي الخصم (شامل الخصومات السابقة) يتجاوز الحد المسموح لك. الحد الأقصى المسموح به: %s"
+
+#. module: acc_enhance
+#. python-format
+#: code:addons/acc_ehance/models/account_payment_register.py:0
+msgid "A discount of %s was applied to the invoice."
+msgstr "تم تطبيق خصم بقيمة %s على الفاتورة."
+
+#. module: acc_enhance
+#. python-format
+#: code:addons/acc_ehance/models/account_payment_register.py:0
+msgid "Discount Applied"
+msgstr "تم تطبيق الخصم"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
 msgid "Confirm Order"
-msgstr ""
+msgstr "تأكيد الطلب"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_inherit_groups
@@ -658,7 +676,7 @@ msgstr "تأكيد"
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
 msgid "Confirm!"
-msgstr ""
+msgstr "تأكيد !"
 
 #. module: acc_enhance
 #: model:ir.model,name:acc_enhance.model_res_partner
@@ -1015,7 +1033,7 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.model.fields.selection,name:acc_enhance.selection__account_payment_register__payment_difference_handling_2__discount
 msgid "Fully Paid"
-msgstr ""
+msgstr "كامل الثمن"
 
 #. module: acc_enhance
 #: model:ir.model,name:acc_enhance.model_receipt_lines_grouped
@@ -1213,7 +1231,7 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.model.fields.selection,name:acc_enhance.selection__account_payment_register__payment_difference_handling_2__open
 msgid "Keep open"
-msgstr ""
+msgstr "دفعة"
 
 #. module: acc_enhance
 #: model:ir.model.fields,help:acc_enhance.field_product_product__property_account_expense_id

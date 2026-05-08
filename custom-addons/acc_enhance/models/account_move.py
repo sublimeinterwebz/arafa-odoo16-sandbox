@@ -79,6 +79,8 @@ class AccountMove(models.Model):
         domain=lambda self: [("id", "in", self.env.user.allowed_pricelist_ids.mapped("pricelist_id").ids)],
     )
 
+    accumulated_discount = fields.Float(string='Accumulated Discount', store=True)
+
     warehouse_id = fields.Many2one(
         'stock.warehouse',
         string="Warehouse",
