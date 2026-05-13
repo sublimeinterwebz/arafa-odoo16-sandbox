@@ -22,6 +22,9 @@
             <xpath expr="//field[@name='standard_price']" position="attributes">
                 <attribute name="attrs">{'invisible': [('hide_product_cost', '=', True)]}</attribute>
             </xpath>
+            <xpath expr="//field[@name='taxes_id']" position="before">
+                <field name="last_purchase_price" attrs="{'invisible': [('hide_product_cost', '=', True)]}"/>
+            </xpath>
             <xpath expr="//page[@name='purchase']" position="attributes">
                 <attribute name="attrs">{'invisible': [('hide_product_cost', '=', True)]}</attribute>
             </xpath>

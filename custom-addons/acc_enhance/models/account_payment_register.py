@@ -191,13 +191,6 @@ class AccountPaymentRegister(models.TransientModel):
             # Since you are in a wizard, we update the amount to match the new total
             wizard.amount = move.amount_total
 
-    @api.constrains('amount')
-    def _check_payment_amount(self):
-        for wizard in self:
-            invoice_total = sum(wizard.line_ids.mapped('move_id.amount_total'))  # Get total invoice amount
-            if wizard.amount > invoice_total:
-                raise ValidationError("The payment amount cannot be greater than the total invoice amount.")
-
     @api.depends('payment_difference_handling', 'company_id', 'payment_date')
     def _compute_write_off_account_id(self):
         super()._compute_write_off_account_id()

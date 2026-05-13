@@ -32,6 +32,7 @@
                 <field name="hide_product_cost" invisible="1"/>
             </xpath>
             <xpath expr="//div[@name='standard_price_uom']" position="after">
+                <field name="last_purchase_price" attrs="{'invisible': [('hide_product_cost', '=', True)]}"/>
                 <field name="unit_price"  widget='monetary' options="{'currency_field': 'currency_id', 'field_digits': True}"/>
             </xpath>
             <xpath expr="//button[@name='action_view_stock_move_lines']" position="attributes">

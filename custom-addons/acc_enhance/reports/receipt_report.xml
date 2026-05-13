@@ -74,6 +74,21 @@
                                 <img t-att-src="image_data_uri(res_company.logo)" style="max-height: 180px; width: auto; margin-bottom: 5px;"/>
                             </t>
                             <div style="font-size: 20px; font-weight: bold; margin-bottom: 12px;"><t t-esc="res_company.name"/></div>
+                            <div style="font-size: 11px; font-weight: bold; margin-bottom: 8px;">
+                                <t t-if="res_company.phone or res_company.mobile">
+                                    <span>
+                                        <t t-if="res_company.phone">
+                                            <t t-esc="res_company.phone"/>
+                                        </t>
+                                        
+                                        <t t-if="res_company.phone and res_company.mobile"> - </t>
+                                        
+                                        <t t-if="res_company.mobile">
+                                            <t t-esc="res_company.mobile"/>
+                                        </t>
+                                    </span>
+                                </t>
+                            </div>
                             <div style="font-size: 13px; font-weight: bold; margin-bottom: 6px;"><t t-esc="doc.name"/></div>
                             
                             <div style="margin-bottom: 10px; margin-top: 5px; width: 100%; overflow: hidden;">
@@ -191,6 +206,21 @@
                                 <img t-att-src="image_data_uri(res_company.logo)" style="max-height: 180px; width: auto; margin-bottom: 5px;"/>
                             </t>
                             <div style="font-size: 20px; font-weight: bold; margin-bottom: 12px;"><t t-esc="res_company.name"/></div>
+                            <div style="font-size: 11px; font-weight: bold; margin-bottom: 8px;">
+                                <t t-if="res_company.phone or res_company.mobile">
+                                    <span>
+                                        <t t-if="res_company.phone">
+                                            <t t-esc="res_company.phone"/>
+                                        </t>
+                                        
+                                        <t t-if="res_company.phone and res_company.mobile"> - </t>
+                                        
+                                        <t t-if="res_company.mobile">
+                                            <t t-esc="res_company.mobile"/>
+                                        </t>
+                                    </span>
+                                </t>
+                            </div>
                             <div style="font-size: 13px; font-weight: bold; margin-bottom: 6px;"><t t-esc="doc.name"/></div>
                             
                             <div style="margin-bottom: 10px; margin-top: 5px; width: 100%; overflow: hidden;">
@@ -306,6 +336,21 @@
                                 <img t-att-src="image_data_uri(res_company.logo)" style="max-height: 180px; width: auto; margin-bottom: 5px;"/>
                             </t>
                             <div style="font-size: 20px; font-weight: bold; margin-bottom: 12px;"><t t-esc="res_company.name"/></div>
+                            <div style="font-size: 11px; font-weight: bold; margin-bottom: 8px;">
+                                <t t-if="res_company.phone or res_company.mobile">
+                                    <span>
+                                        <t t-if="res_company.phone">
+                                            <t t-esc="res_company.phone"/>
+                                        </t>
+                                        
+                                        <t t-if="res_company.phone and res_company.mobile"> - </t>
+                                        
+                                        <t t-if="res_company.mobile">
+                                            <t t-esc="res_company.mobile"/>
+                                        </t>
+                                    </span>
+                                </t>
+                            </div>
                             <div style="font-size: 13px; font-weight: bold; margin-bottom: 6px;"><t t-esc="doc.name"/></div>
                             
                             <div style="margin-bottom: 10px; margin-top: 5px; width: 100%; overflow: hidden;">
@@ -416,6 +461,21 @@
                                 <img t-att-src="image_data_uri(res_company.logo)" style="max-height: 180px; width: auto; margin-bottom: 5px;"/>
                             </t>
                             <div style="font-size: 20px; font-weight: bold; margin-bottom: 12px;"><t t-esc="res_company.name"/></div>
+                            <div style="font-size: 11px; font-weight: bold; margin-bottom: 8px;">
+                                <t t-if="res_company.phone or res_company.mobile">
+                                    <span>
+                                        <t t-if="res_company.phone">
+                                            <t t-esc="res_company.phone"/>
+                                        </t>
+                                        
+                                        <t t-if="res_company.phone and res_company.mobile"> - </t>
+                                        
+                                        <t t-if="res_company.mobile">
+                                            <t t-esc="res_company.mobile"/>
+                                        </t>
+                                    </span>
+                                </t>
+                            </div>
                             <div style="font-size: 13px; font-weight: bold; margin-bottom: 6px;"><t t-esc="doc.name"/></div>
                             
                             <div style="margin-bottom: 10px; margin-top: 5px;">
@@ -568,6 +628,21 @@
                                 <img t-att-src="image_data_uri(res_company.logo)" style="max-height: 180px; width: auto; margin-bottom: 5px;"/>
                             </t>
                             <div style="font-size: 20px; font-weight: bold; margin-bottom: 12px;"><t t-esc="res_company.name"/></div>
+                            <div style="font-size: 11px; font-weight: bold; margin-bottom: 8px;">
+                                <t t-if="res_company.phone or res_company.mobile">
+                                    <span>
+                                        <t t-if="res_company.phone">
+                                            <t t-esc="res_company.phone"/>
+                                        </t>
+                                        
+                                        <t t-if="res_company.phone and res_company.mobile"> - </t>
+                                        
+                                        <t t-if="res_company.mobile">
+                                            <t t-esc="res_company.mobile"/>
+                                        </t>
+                                    </span>
+                                </t>
+                            </div>
                             <div style="font-size: 13px; font-weight: bold; margin-bottom: 6px;"><t t-esc="doc.name"/></div>
                             
                             <div style="margin-bottom: 10px; margin-top: 5px;">

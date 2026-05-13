@@ -8,6 +8,7 @@
             <xpath expr="//pivot" position="inside">
                 <field name="product_unit_price" type="measure"/>
                 <field name="standard_price" type="measure"/>
+                <field name="last_purchase_price" type="measure"/>
                 <field name="profitability" type="measure"/>
             </xpath>
         </field>
@@ -33,6 +34,7 @@
             <xpath expr="//group" position="inside">
                 <filter string="Employee" name="group_by_employee" context="{'group_by':'employee_id'}"/>
                 <filter string="Product" name="group_by_product" context="{'group_by':'product_id'}"/>
+                <filter string="Product Template" name="group_by_product_template" context="{'group_by':'product_tmpl_id'}"/>
                 <filter string="Parent Category" name="group_by_parent_categ" context="{'group_by':'parent_categ_id'}"/>
                 <filter string="Commission Status" name="group_by_no_comm" context="{'group_by':'no_commission'}"/>
             </xpath>

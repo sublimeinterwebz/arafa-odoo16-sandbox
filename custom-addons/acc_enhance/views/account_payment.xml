@@ -76,9 +76,9 @@
                 </div>
 
                 <label for="partner_ledger_balance" string="Balance Before / After"
-                    attrs="{'invisible':  ['|',('partner_type','=','customer'),('partner_id', '=', False)]}"/>
+                    attrs="{'invisible':  [('partner_id', '=', False)]}"/>
                 
-                <div class="o_row" attrs="{'invisible': ['|',('partner_type','=','customer'),('partner_id', '=', False)]}">
+                <div class="o_row" attrs="{'invisible': [('partner_id', '=', False)]}">
                     <field name="partner_ledger_balance" 
                        widget="monetary" 
                        options="{'currency_field': 'currency_id'}"
@@ -334,42 +334,6 @@
                                     attrs="{'readonly': [('state', '!=', 'draft')]}"/>
                             <field name="ref" string="Memo" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
                         </group>
-
-                        <!--
-                        <group name="group2">
-                            <field name="journal_id"
-                                    domain="[('id', 'in', available_journal_ids)]"
-                                    attrs="{'readonly': [('state', '!=', 'draft')]}"/>
-                            <field name="payment_method_line_id" required="1" options="{'no_create': True, 'no_open': True}"
-                                    attrs="{'readonly': [('state', '!=', 'draft')]}"/>
-
-                            <field name="partner_bank_id" string="Customer Bank Account"
-                                    context="{'default_partner_id': partner_id, 'default_allow_out_payment': True}"
-                                    attrs="{
-                                        'invisible': ['|', '|', '|', ('show_partner_bank_account', '=', False), ('partner_type','!=','customer'), ('is_internal_transfer', '=', True), ('payment_type', '=', 'inbound')],
-                                        'required': [('require_partner_bank_account', '=', True), ('is_internal_transfer', '=', False)],
-                                    }"/>
-
-                            <field name="partner_bank_id" string="Vendor Bank Account"
-                                    context="{'default_partner_id': partner_id, 'default_allow_out_payment': True}"
-                                    attrs="{
-                                        'invisible': ['|', '|', '|', ('show_partner_bank_account', '=', False), ('partner_type','!=','supplier'), ('is_internal_transfer', '=', True), ('payment_type', '=', 'inbound')],
-                                        'required': [('require_partner_bank_account', '=', True), ('is_internal_transfer', '=', False)],
-                                    }"/>
-
-                            
-                            <field name="partner_bank_id" string="Company Bank Account"
-                                    context="{'default_partner_id': partner_id, 'default_allow_out_payment': True}"
-                                    attrs="{
-                                        'invisible': ['|', '|', ('show_partner_bank_account', '=', False), ('is_internal_transfer', '=', True), ('payment_type', '=', 'outbound')],
-                                        'required': [('require_partner_bank_account', '=', True), ('is_internal_transfer', '=', False)],
-                                    }"/>
-
-                            <field name="destination_journal_id" context="{'default_partner_id': partner_id}"
-                                    attrs="{'invisible': [('is_internal_transfer', '=', False)],
-                                    'readonly': [('state', '!=', 'draft')], 'required': [('is_internal_transfer', '=', True),('state', '=', 'draft')]}"/>
-                        </group>
-                        -->
 
                         <group>
                             <field name="qr_code" invisible="1"/>

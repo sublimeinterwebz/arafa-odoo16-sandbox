@@ -48,18 +48,29 @@ class AccountPayment(models.Model):
         help='Calculated using the stored partner_ledger_balance field.'
     )
 
-    @api.depends('partner_ledger_balance', 'amount', 'payment_type')
+    @api.depends('partner_ledger_balance', 'amount', 'payment_type', 'partner_type')
     def _compute_balance_after_payment(self):
         for payment in self:
-            # We simply use the value already calculated in the previous field
             current_bal = payment.partner_ledger_balance
             
-            if payment.payment_type == 'outbound':
-                # Outbound (Debit) increases the balance
-                payment.balance_after_payment = current_bal + payment.amount
+            if payment.partner_type == 'customer':
+                # For Customers (Receivable): 
+                # Inbound (Customer pays us) reduces what they owe.
+                # Outbound (Refund to customer) increases what they owe.
+                if payment.payment_type == 'inbound':
+                    payment.balance_after_payment = current_bal - payment.amount
+                else:
+                    payment.balance_after_payment = current_bal + payment.amount
+            
             else:
-                # Inbound (Credit) decreases the balance
-                payment.balance_after_payment = current_bal - payment.amount
+                # For Vendors (Payable):
+                # Outbound (We pay vendor) reduces what we owe.
+                # Inbound (Refund from vendor) increases what we owe.
+                if payment.payment_type == 'outbound':
+                    payment.balance_after_payment = current_bal - payment.amount
+                else:
+                    payment.balance_after_payment = current_bal + payment.amount
+
 
     @api.depends('partner_id', 'company_id')
     def _compute_partner_ledger_balance(self):

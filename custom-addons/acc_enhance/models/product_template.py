@@ -28,6 +28,12 @@ class ProductTemplate(models.Model):
         store=False  # not stored, recalculated every time
     )
 
+    last_purchase_price = fields.Monetary(
+        string="Last Purchase Price", 
+        currency_field='currency_id', 
+        help="Last net price from a posted vendor bill."
+    )
+
     @api.depends()
     def _compute_hide_product_cost(self):
         for move in self:

@@ -196,6 +196,9 @@
             <xpath expr="//tree/field[@name='discount']" position="attributes">
                 <attribute name="optional">show</attribute>
             </xpath>
+            <xpath expr="//tree/field[@name='tax_ids']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
             <xpath expr="//tree/field[@name='name']" position="attributes">
                 <attribute name="optional">hide</attribute>
             </xpath>

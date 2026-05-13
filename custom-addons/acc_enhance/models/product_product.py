@@ -9,6 +9,26 @@ class ProductProduct(models.Model):
         store=True,
         readonly=True  # Allows updates on variants if needed
     )
+
+    last_purchase_price = fields.Monetary(
+        string="Last Purchase Price",
+        compute='_compute_last_purchase_price',
+        inverse='_set_last_purchase_price',
+        search='_search_last_purchase_price',
+        currency_field='currency_id',
+    )
+
+    @api.depends('product_tmpl_id.last_purchase_price')
+    def _compute_last_purchase_price(self):
+        for product in self:
+            product.last_purchase_price = product.product_tmpl_id.last_purchase_price
+
+    def _set_last_purchase_price(self):
+        for product in self:
+            product.product_tmpl_id.last_purchase_price = product.last_purchase_price
+
+    def _search_last_purchase_price(self, operator, value):
+        return [('product_tmpl_id.last_purchase_price', operator, value)]
     
     product_discount = fields.Float(
         string="Discount (%)",

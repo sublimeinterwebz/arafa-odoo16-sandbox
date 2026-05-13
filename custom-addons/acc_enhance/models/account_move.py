@@ -389,8 +389,87 @@ class AccountMove(models.Model):
                     partner.sudo().write({'is_vendor': True})
                     
         return res
-
+    
     def action_post(self):
+        """
+        1. Check available quantities.
+        2. If it's a first-time post for Customer Invoices/Refunds, update date to today.
+        3. Update partner to 'vendor' if it's a vendor bill.
+        """
+        # 1. Logic for quantity checks
+        self._check_available_quantities()
+        
+        # 2. Update date for first-time Customer Invoices/Refunds
+        today = fields.Date.context_today(self)
+        for move in self:
+            is_customer_move = move.move_type in ('out_invoice', 'out_refund')
+            if is_customer_move and not move.posted_before:
+                move.write({'invoice_date': today})
+
+        # 3. Call super to perform the actual posting
+        res = super(AccountMove, self).action_post()
+        
+        # 4. Existing logic for Vendor updates + NEW Purchase Price Logic
+        for move in self:
+            if move.move_type in ('in_invoice', 'in_refund') and move.partner_id:
+                if not move.partner_id.is_vendor:
+                    move.partner_id.sudo().write({'is_vendor': True})
+                
+                if move.move_type == 'in_invoice':
+                    # --- START NEW PURCHASE PRICE UPDATE LOGIC ---
+                    template_prices = {}
+                    for line in move.invoice_line_ids.filtered(lambda l: l.product_id):
+                        tmpl = line.product_id.product_tmpl_id
+                        template_prices.setdefault(tmpl, []).append(line.price_unit)
+                    
+                    for tmpl, prices in template_prices.items():
+                        avg_price = sum(prices) / len(prices)
+                        tmpl.last_purchase_price = avg_price
+                    # --- END NEW PURCHASE PRICE UPDATE LOGIC ---
+                    
+        return res
+
+    def action_post_2(self):
+        # First, check available quantities for all moves
+        self._check_available_quantities()
+
+        today = fields.Date.context_today(self)
+        for move in self:
+            is_customer_move = move.move_type in ('out_invoice', 'out_refund')
+            if is_customer_move and not move.posted_before:
+                move.write({'invoice_date': today})
+
+        moves_with_payments = self.filtered('payment_id')
+        other_moves = self - moves_with_payments
+        
+        # Post moves with payments
+        if moves_with_payments:
+            moves_with_payments.payment_id.action_post()
+        
+        # Post other moves
+        if other_moves:
+            other_moves._post(soft=False)
+            
+        # --- START NEW PURCHASE PRICE UPDATE LOGIC ---
+        for move in self:
+            if move.move_type == 'in_invoice':
+                template_prices = {}
+                for line in move.invoice_line_ids.filtered(lambda l: l.product_id):
+                    tmpl = line.product_id.product_tmpl_id
+                    template_prices.setdefault(tmpl, []).append(line.price_unit)
+                
+                for tmpl, prices in template_prices.items():
+                    avg_price = sum(prices) / len(prices)
+                    tmpl.last_purchase_price = avg_price
+        # --- END NEW PURCHASE PRICE UPDATE LOGIC ---
+        
+        # Call the update_acc_move_lines method
+        #self.update_acc_move_lines()
+        #self.update_acc_move_lines_pt()
+        
+        return False
+
+    def action_post_old(self):
         """
         1. Check available quantities.
         2. If it's a first-time post for Customer Invoices/Refunds, update date to today.
@@ -418,7 +497,7 @@ class AccountMove(models.Model):
                     
         return res
 
-    def action_post_2(self):
+    def action_post_2_old(self):
         # First, check available quantities for all moves
         self._check_available_quantities()
 
