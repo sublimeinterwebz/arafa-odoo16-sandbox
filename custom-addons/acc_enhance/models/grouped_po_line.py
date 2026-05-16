@@ -32,7 +32,9 @@ class PurchaseOrderLineGrouped(models.Model):
         readonly=True
     )
     
-    bprice = fields.Float(string='Purchase Price', required=True, readonly=False)
+    bprice = fields.Float(string='Purchase Price', required=True, readonly=True)
+
+    bprice_mirror = fields.Float(string='New Price', readonly=False, default=False)
     
     total_quantity = fields.Float(string='Total Quantity', readonly=True)
 
@@ -40,7 +42,9 @@ class PurchaseOrderLineGrouped(models.Model):
     
     sale_price = fields.Float(string='Selling Price', related='product_template_id.price_after_discount', readonly=True)
     
-    product_discount = fields.Float(string='Discount', readonly=False)
+    product_discount = fields.Float(string='Discount', readonly=True)
+
+    product_discount_mirror = fields.Float(string='New Discount', readonly=False,default=False)
 
     profit_percentage = fields.Char(
         string="Profit %", 
@@ -48,6 +52,17 @@ class PurchaseOrderLineGrouped(models.Model):
         store=False, 
         readonly=True
     )
+
+    @api.onchange('bprice_mirror')
+    def _onchange_bprice_mirror(self):
+        """
+        When the user modifies the price, automatically pull the existing 
+        discount into the mirror field if it is currently zero.
+        """
+        for record in self:
+            # Check if the user is actively entering a price and the discount mirror is untouched (0.0)
+            if record.bprice_mirror and record.product_discount_mirror == 0.0:
+                record.product_discount_mirror = record.product_discount
 
     @api.depends('bprice', 'sale_price')
     def _compute_profit_percentage(self):
@@ -101,55 +116,57 @@ class PurchaseOrderLineGrouped(models.Model):
             if grouped_lines:
                 grouped_lines.unlink()  # Delete purchase.order.line.grouped records
 
-    @api.onchange('bprice', 'product_discount')
-    def _onchange_check_minimum_allowed_price(self):
-        """
-        Prevent setting a bprice/discount below the allowed minimum
-        when the related invoice type is Customer Invoice or Refund,
-        and only if move_id.increase_price is True.
-        """
-        for line in self:
-            move = line.move_id
 
-            # must have a move and it must have increase_price=True
+    @api.onchange('bprice_mirror', 'product_discount_mirror')
+    def _onchange_prices_and_validation(self):
+        for line in self:
+            # 1. RUN AUTO-POPULATION FALLBACKS FIRST
+            # If a discount is entered but the price mirror is untouched, copy the current price
+            if line.product_discount_mirror and line.bprice_mirror == 0.0:
+                line.bprice_mirror = line.bprice
+
+            # 2. GUARD CONDITION
+            # If both mirrors are 0.0, the user hasn't interacted with this row yet.
+            # We skip validation to prevent false-positive UserErrors on untouched rows.
+            if line.bprice_mirror == 0.0 and line.product_discount_mirror == 0.0:
+                continue
+
+            # 3. VALIDATION PREREQUISITES
+            move = line.move_id
             if not move or not getattr(move, 'increase_price', False):
                 continue
 
-            # Apply logic only for sales-related moves
             if line.move_type not in ('out_invoice', 'out_refund'):
                 continue
 
-            # Require a product
             if not line.product_id:
                 continue
 
-            # attempted values
-            attempted_price = float(line.bprice or 0.0)
-            attempted_discount = float(line.product_discount or 0.0)
+            # 4. MATH AND VALIDATION
+            # Because step 1 ran first, line.bprice_mirror safely holds the fallback price now
+            attempted_price = float(line.bprice_mirror or 0.0)
+            attempted_discount = float(line.product_discount_mirror or 0.0)
             attempted_effective = attempted_price * (1.0 - (attempted_discount / 100.0))
 
-            # reference list price & discount
+            # Fetch reference rules
             listprice, listdiscount = line._get_pricelist_reference_price(product=line.product_id)
             reference_effective = listprice * (1.0 - (listdiscount or 0.0) / 100.0)
 
-            # rounding
+            # Precision Rounding
             precision = line.env['decimal.precision'].precision_get('Product Price')
             attempted_effective = float_round(attempted_effective, precision_digits=precision)
             reference_effective = float_round(reference_effective, precision_digits=precision)
 
-            # raise error if below minimum
+            # Minimum Price Enforcer
             if attempted_effective < reference_effective:
                 prod_name = line.product_id.display_name
                 raise UserError(_(
                     "You are not authorized to set a price below the allowed minimum.\n\n"
                     "Product: %s\n"
-                    "Minimum allowed effective price: %.2f (List: %.2f, Discount: %.2f%%)\n"
-                    "Your attempted effective price: %.2f (Unit: %.2f, Discount: %.2f%%)"
-                ) % (
-                    prod_name,
-                    reference_effective, listprice, listdiscount,
-                    attempted_effective, attempted_price, attempted_discount
-                ))
+                    "Minimum allowed effective price: %.2f\n"
+                    "Your attempted effective price: %.2f"
+                ) % (prod_name, reference_effective, attempted_effective))
+
 
     def _get_pricelist_reference_price(self, product=None, qty=None, uom=None, date=None):
         """Compute reference (listprice, listdiscount) for given product/move.
@@ -232,13 +249,16 @@ class PurchaseOrderLineGroupedPT(models.Model):
         readonly=True
     )
     
-    bprice = fields.Float(string='Purchase Price', required=True, readonly=False)
+    bprice = fields.Float(string='Purchase Price', required=True, readonly=True)
+    bprice_mirror = fields.Float(string='New Price', readonly=False, default=False)
+
     total_quantity = fields.Float(string='Total Quantity', readonly=True)
     count = fields.Float(string='Count', readonly=True)
     
     # Corrected relation to use product_template_id
     sale_price = fields.Float(string='Selling Price', related='product_template_id.price_after_discount', readonly=True)
-    product_discount = fields.Float(string='Discount', readonly=False)
+    product_discount = fields.Float(string='Discount', readonly=True)
+    product_discount_mirror = fields.Float(string='New Discount', readonly=False,default=False)
 
     profit_percentage = fields.Char(
         string="Profit %", 
@@ -246,6 +266,18 @@ class PurchaseOrderLineGroupedPT(models.Model):
         store=False, 
         readonly=True
     )
+
+    @api.onchange('bprice_mirror')
+    def _onchange_bprice_mirror(self):
+        """
+        When the user modifies the price, automatically pull the existing 
+        discount into the mirror field if it is currently zero.
+        """
+        for record in self:
+            # Check if the user is actively entering a price and the discount mirror is untouched (0.0)
+            if record.bprice_mirror and record.product_discount_mirror == 0.0:
+                record.product_discount_mirror = record.product_discount
+
 
     @api.depends('bprice', 'sale_price')
     def _compute_profit_percentage(self):
@@ -293,9 +325,22 @@ class PurchaseOrderLineGroupedPT(models.Model):
             if grouped_lines:
                 grouped_lines.unlink()
 
-    @api.onchange('bprice', 'product_discount')
-    def _onchange_check_minimum_allowed_price(self):
+
+    @api.onchange('bprice_mirror', 'product_discount_mirror')
+    def _onchange_prices_and_validation(self):
         for line in self:
+            # 1. RUN AUTO-POPULATION FALLBACKS FIRST
+            # If a discount is entered but the price mirror is untouched, copy the current price
+            if line.product_discount_mirror and line.bprice_mirror == 0.0:
+                line.bprice_mirror = line.bprice
+
+            # 2. GUARD CONDITION
+            # If both mirrors are 0.0, the user hasn't interacted with this row yet.
+            # We skip validation to prevent false-positive UserErrors on untouched rows.
+            if line.bprice_mirror == 0.0 and line.product_discount_mirror == 0.0:
+                continue
+
+            # 3. VALIDATION PREREQUISITES
             move = line.move_id
             if not move or not getattr(move, 'increase_price', False):
                 continue
@@ -306,21 +351,23 @@ class PurchaseOrderLineGroupedPT(models.Model):
             if not line.product_template_id:
                 continue
 
-            # attempted values
-            attempted_price = float(line.bprice or 0.0)
-            attempted_discount = float(line.product_discount or 0.0)
+            # 4. MATH AND VALIDATION
+            # Because step 1 ran first, line.bprice_mirror safely holds the fallback price now
+            attempted_price = float(line.bprice_mirror or 0.0)
+            attempted_discount = float(line.product_discount_mirror or 0.0)
             attempted_effective = attempted_price * (1.0 - (attempted_discount / 100.0))
 
-            # FIX: Pass the template (or its first variant) to the reference checker
+            # Fetch reference rules
             listprice, listdiscount = line._get_pricelist_reference_price(product_tmpl=line.product_template_id)
             reference_effective = listprice * (1.0 - (listdiscount or 0.0) / 100.0)
 
+            # Precision Rounding
             precision = line.env['decimal.precision'].precision_get('Product Price')
             attempted_effective = float_round(attempted_effective, precision_digits=precision)
             reference_effective = float_round(reference_effective, precision_digits=precision)
 
+            # Minimum Price Enforcer
             if attempted_effective < reference_effective:
-                # FIX: Corrected field reference
                 prod_name = line.product_template_id.display_name
                 raise UserError(_(
                     "You are not authorized to set a price below the allowed minimum.\n\n"
@@ -328,6 +375,7 @@ class PurchaseOrderLineGroupedPT(models.Model):
                     "Minimum allowed effective price: %.2f\n"
                     "Your attempted effective price: %.2f"
                 ) % (prod_name, reference_effective, attempted_effective))
+
 
     def _get_pricelist_reference_price(self, product_tmpl=None, qty=None, uom=None, date=None):
         """Compute reference for Template."""

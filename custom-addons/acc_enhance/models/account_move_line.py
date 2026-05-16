@@ -321,7 +321,6 @@ class Ledger_RS(models.Model):
                 else:
                     line.discount = 0.0
                     line.price_unit = base_price
-
     
 
     def _get_pricelist_reference_price(self, product=None, qty=None, uom=None, date=None):
@@ -392,6 +391,9 @@ class Ledger_RS(models.Model):
             move = line.move_id
             # only run when the parent move explicitly requests the increase_price policy
             if not move or not getattr(move, 'increase_price', False):
+                continue
+
+            if move.move_type not in ['out_invoice', 'out_refund']:
                 continue
 
             # need a product to compute reference

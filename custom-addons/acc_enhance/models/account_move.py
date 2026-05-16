@@ -139,14 +139,10 @@ class AccountMove(models.Model):
             move.amount_before_discount = total
 
 
-    @api.depends('selling_mode', 'state')
+    @api.depends( 'state')
     def _compute_hide_post_button(self):
         for record in self:
-            if record.selling_mode == 'wholesale' and record.move_type != 'in_refund':
-                record.hide_post_button = True
-            elif record.selling_mode == 'retail' and record.state == 'posted':
-                record.hide_post_button = True
-            elif record.state =='posted':
+            if record.state != 'draft':
                 record.hide_post_button = True
             else:
                 record.hide_post_button = False
@@ -368,28 +364,7 @@ class AccountMove(models.Model):
             record.write({
                 'state': 'draft',
             })
-
-    def action_post_old(self):
-        """
-        When a bill is posted, check if the partner is marked as a vendor.
-        If not, update them to True.
-        """
-        self._check_available_quantities()
-        res = super(AccountMove, self).action_post()
-        
-        for move in self:
-            # Only trigger for Vendor Bills (in_invoice) or Refunds (in_refund)
-            if move.move_type in ('in_invoice', 'in_refund') and move.partner_id:
-                partner = move.partner_id
-                
-                # We check the field directly. If it's False, we flip it.
-                # Using sudo() ensures this works even if the billing user 
-                # doesn't have 'write' access to the Contact's private details.
-                if not partner.is_vendor:
-                    partner.sudo().write({'is_vendor': True})
-                    
-        return res
-    
+   
     def action_post(self):
         """
         1. Check available quantities.
@@ -469,86 +444,53 @@ class AccountMove(models.Model):
         
         return False
 
-    def action_post_old(self):
-        """
-        1. Check available quantities.
-        2. If it's a first-time post for Customer Invoices/Refunds, update date to today.
-        3. Update partner to 'vendor' if it's a vendor bill.
-        """
-        # 1. Logic for quantity checks
-        self._check_available_quantities()
-        
-        # 2. Update date for first-time Customer Invoices/Refunds
-        # We do this BEFORE the super() call so the journal entries use the correct date
-        today = fields.Date.context_today(self)
-        for move in self:
-            is_customer_move = move.move_type in ('out_invoice', 'out_refund')
-            if is_customer_move and not move.posted_before:
-                move.write({'invoice_date': today})
-
-        # 3. Call super to perform the actual posting
-        res = super(AccountMove, self).action_post()
-        
-        # 4. Existing logic for Vendor updates
-        for move in self:
-            if move.move_type in ('in_invoice', 'in_refund') and move.partner_id:
-                if not move.partner_id.is_vendor:
-                    move.partner_id.sudo().write({'is_vendor': True})
-                    
-        return res
-
-    def action_post_2_old(self):
-        # First, check available quantities for all moves
-        self._check_available_quantities()
-
-        today = fields.Date.context_today(self)
-        for move in self:
-            is_customer_move = move.move_type in ('out_invoice', 'out_refund')
-            if is_customer_move and not move.posted_before:
-                move.write({'invoice_date': today})
-
-        moves_with_payments = self.filtered('payment_id')
-        other_moves = self - moves_with_payments
-        
-        # Post moves with payments
-        if moves_with_payments:
-            moves_with_payments.payment_id.action_post()
-        
-        # Post other moves
-        if other_moves:
-            other_moves._post(soft=False)
-        
-        # Call the update_acc_move_lines method
-        #self.update_acc_move_lines()
-        #self.update_acc_move_lines_pt()
-        
-        return False
-    
     def update_acc_move_lines(self):
-        """Update the price_unit of related account.move.line records for each grouped line only if the invoice is draft."""
-        for invoice in self:
-            # Check if the invoice is in draft state
-        #    if invoice.state != 'draft':
-        #        raise UserError("You can only update lines for draft invoices.")
+        """
+        Push manual price/discount changes from the Product Variant-grouped view 
+        back to the actual account.move.line records.
+        """
+        for move in self:
+            # Optional: Strict check for draft state
+            # if move.state != 'draft':
+            #     raise UserError(_("You can only update lines for draft invoices."))
 
-            for grouped_line in invoice.grouped_line_ids:
-                product_id = grouped_line.product_id.id if grouped_line.product_id else False
-                
-                if not product_id:
-                    raise UserError(f"Product Template is missing for grouped line ID {grouped_line.id}.")
+            if not move.grouped_line_ids:
+                continue
 
-                # Search for related account.move.line records instead of purchase.order.line
+            for grouped_line in move.grouped_line_ids:
+                if not grouped_line.product_id:
+                    continue
+
+                # 1st Change: Filter out lines where both mirror fields are zero
+                if float_is_zero(grouped_line.bprice_mirror, precision_digits=2) and \
+                   float_is_zero(grouped_line.product_discount_mirror, precision_digits=2):
+                    continue
+
+                # Search for related account.move.line records matching this variant
                 related_lines = self.env['account.move.line'].search([
-                    ('move_id', '=', invoice.id),
-                    ('product_id', '=', product_id),
+                    ('move_id', '=', move.id),
+                    ('product_id', '=', grouped_line.product_id.id),
                 ])
 
                 if not related_lines:
-                    raise UserError(f"No lines found for product template {grouped_line.product_template_id.name}.")
+                    continue
 
-                for line in related_lines:
-                    line.price_unit = grouped_line.bprice
-                    line.discount = grouped_line.product_discount
+                # Update all related variant lines at once for better performance
+                related_lines.write({
+                    'price_unit': grouped_line.bprice_mirror,
+                    'discount': grouped_line.product_discount_mirror,
+                })
+
+                # 2nd Change: Reset the mirror field values to zero after applying
+                grouped_line.write({
+                    'bprice_mirror': 0.0,
+                    'product_discount_mirror': 0.0,
+                })
+            
+            # 3rd Change: Trigger variant re-grouping execution at the end of the move loop
+            move.action_group_lines()
+        
+        return True
 
 
     def update_acc_move_lines_pt(self):
@@ -558,8 +500,8 @@ class AccountMove(models.Model):
         """
         for move in self:
             # Optional: Strict check for draft state
-        #    if move.state != 'draft':
-        #         raise UserError(_("You can only update lines for draft invoices."))
+            # if move.state != 'draft':
+            #     raise UserError(_("You can only update lines for draft invoices."))
 
             if not move.grouped_line_ids_pt:
                 continue
@@ -568,22 +510,33 @@ class AccountMove(models.Model):
                 if not grouped_line.product_template_id:
                     continue
 
+                # 1st Change: Filter grouped lines only where one of the mirror fields is not zero
+                if float_is_zero(grouped_line.bprice_mirror, precision_digits=2) and \
+                float_is_zero(grouped_line.product_discount_mirror, precision_digits=2):
+                    continue
+
                 # Search for all move lines that belong to this product template
-                # Note the dot notation in the search domain
                 related_lines = self.env['account.move.line'].search([
                     ('move_id', '=', move.id),
                     ('product_id.product_tmpl_id', '=', grouped_line.product_template_id.id),
                 ])
 
                 if not related_lines:
-                    # Log a warning or skip if no matching lines are found
                     continue
 
-                # Update all related lines at once for better performance
+                # Update all related lines at once
                 related_lines.write({
-                    'price_unit': grouped_line.bprice,
-                    'discount': grouped_line.product_discount,
+                    'price_unit': grouped_line.bprice_mirror,
+                    'discount': grouped_line.product_discount_mirror,
                 })
+
+                # 2nd Change: Reset the mirror field values of the filtered lines to zero
+                grouped_line.write({
+                    'bprice_mirror': 0.0,
+                    'product_discount_mirror': 0.0,
+                })
+            
+            move.action_group_lines_by_template()
         
         return True
 

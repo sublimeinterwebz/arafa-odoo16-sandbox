@@ -21,6 +21,7 @@
                 <attribute name="attrs">{'readonly': [('state', '=', 'posted')]}</attribute>
             </xpath>
 
+            <!--
             <xpath expr="//header/button[1]" position="before">
                 <button name="action_set_to_review"
                     type="object"
@@ -36,21 +37,25 @@
                         ]
                     }"/>
             </xpath>
-            
+            -->
+
             <xpath expr="//header/button[1]" position="before">
+            <!--
                 <button name="action_post_2"
                     type="object"
                     string="Confirm!"
                     class="oe_highlight"
-                    modifiers='{"invisible": [[ "state", "not in", ["review"] ]]}'
+                    modifiers='{"invisible": [[ "state", "not in", ["draft"] ]]}'
                     groups="!acc_enhance.group_hide_buttons"/>
 
+                
                 <button name="update_acc_move_lines"
                     type="object"
                     string="Set Prices"
                     class="oe_highlight"
                     modifiers='{"invisible": [[ "state", "not in", ["review"] ]]}'
                     groups="acc_enhance.group_hide_buttons"/>
+                -->
 
                 <button name="action_set_to_unreview"
                     type="object"
@@ -280,7 +285,7 @@
                     ]}"
                     groups="acc_enhance.group_hide_buttons,account.group_account_manager">
                     
-                    <div class="oe_edit_only mb-2" attrs="{'invisible': [('state', '!=', 'review')]}">
+                    <div class="oe_edit_only mb-2" attrs="{'invisible': [('state', '!=', 'draft')]}">
                         <button name="update_acc_move_lines" 
                                 type="object" 
                                 string="Update Prices" 
@@ -295,8 +300,12 @@
                             <field name="product_id" string="Product" widget="many2one"  options="{'no_create': True}"/> 
                             <field name="count" string="Count" />
                             <field name="total_quantity" string="Quantity" />
-                            <field name="bprice" string='Price' widget="monetary" options="{'currency_field': 'currency_id'}" attrs="{'readonly': [('parent.state', 'in', ['posted', 'cancel'])]}"/>  
-                            <field name="product_discount" string='Discount' attrs="{'readonly': [('parent.state', 'in', ['posted', 'cancel'])]}">
+                            <field name="bprice" string='Price' widget="monetary" options="{'currency_field': 'currency_id'}" />  
+                            <field name="product_discount" string='Discount'>
+                                <attribute name="class">text-center</attribute>
+                            </field>
+                            <field name="bprice_mirror" string='New Price' widget="monetary" options="{'currency_field': 'currency_id'}" attrs="{'readonly': [('parent.state', 'in', ['posted', 'cancel'])]}" optional="show"/>  
+                            <field name="product_discount_mirror" string='New Discount' attrs="{'readonly': [('parent.state', 'in', ['posted', 'cancel'])]}" optional="show">
                                 <attribute name="class">text-center</attribute>
                             </field>
                             <field name="price_subtotal"  widget="monetary" options="{'currency_field': 'currency_id'}" /> 
@@ -329,7 +338,7 @@
                     ]}"
                     groups="acc_enhance.group_hide_buttons,account.group_account_manager">
 
-                    <div class="oe_edit_only mb-2" attrs="{'invisible': [('state', '!=', 'review')]}">
+                    <div class="oe_edit_only mb-2" attrs="{'invisible': [('state', '!=', 'draft')]}">
                         <button name="update_acc_move_lines_pt" 
                                 type="object" 
                                 string="Update Prices" 
@@ -345,8 +354,12 @@
                             <field name="product_template_id" string="Product" widget="many2one"  options="{'no_create': True}"/> 
                             <field name="count" string="Count" />
                             <field name="total_quantity" string="Quantity" />
-                            <field name="bprice" string='Price' widget="monetary" options="{'currency_field': 'currency_id'}" attrs="{'readonly': [('parent.state', 'in', ['posted', 'cancel'])]}"/>  
-                            <field name="product_discount" string='Discount' attrs="{'readonly': [('parent.state', 'in', ['posted', 'cancel'])]}">
+                            <field name="bprice" string='Current Price' widget="monetary" options="{'currency_field': 'currency_id'}" />  
+                            <field name="product_discount" string='Current Discount'>
+                                <attribute name="class">text-center</attribute>
+                            </field>
+                            <field name="bprice_mirror" string='New Price' widget="monetary" options="{'currency_field': 'currency_id'}" attrs="{'readonly': [('parent.state', 'in', ['posted', 'cancel'])]}" optional="show"/>  
+                            <field name="product_discount_mirror" string='New Discount' attrs="{'readonly': [('parent.state', 'in', ['posted', 'cancel'])]}" optional="show">
                                 <attribute name="class">text-center</attribute>
                             </field>
                             <field name="price_subtotal"  widget="monetary" options="{'currency_field': 'currency_id'}" /> 

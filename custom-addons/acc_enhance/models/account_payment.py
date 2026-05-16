@@ -52,24 +52,13 @@ class AccountPayment(models.Model):
     def _compute_balance_after_payment(self):
         for payment in self:
             current_bal = payment.partner_ledger_balance
-            
-            if payment.partner_type == 'customer':
-                # For Customers (Receivable): 
-                # Inbound (Customer pays us) reduces what they owe.
-                # Outbound (Refund to customer) increases what they owe.
-                if payment.payment_type == 'inbound':
-                    payment.balance_after_payment = current_bal - payment.amount
-                else:
-                    payment.balance_after_payment = current_bal + payment.amount
-            
+
+            if payment.payment_type == 'inbound':
+                payment.balance_after_payment = current_bal - payment.amount
+            elif payment.payment_type == 'outbound':
+                payment.balance_after_payment = current_bal + payment.amount
             else:
-                # For Vendors (Payable):
-                # Outbound (We pay vendor) reduces what we owe.
-                # Inbound (Refund from vendor) increases what we owe.
-                if payment.payment_type == 'outbound':
-                    payment.balance_after_payment = current_bal - payment.amount
-                else:
-                    payment.balance_after_payment = current_bal + payment.amount
+                payment.balance_after_payment = 0
 
 
     @api.depends('partner_id', 'company_id')
