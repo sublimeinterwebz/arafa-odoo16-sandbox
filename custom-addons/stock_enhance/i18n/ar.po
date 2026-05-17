@@ -339,7 +339,12 @@ msgstr ""
 #. module: stock_enhance
 #: model:ir.model.fields,field_description:stock_enhance.field_stock_lot__quantity
 msgid "On Hand Quantity"
-msgstr ""
+msgstr "الكمية في اليد"
+
+#. module: stock_enhance
+#: model:ir.model.fields,field_description:stock_enhance.field_stock_quant__x_inventory_quantity_display
+msgid "On Hand Quantity"
+msgstr "الكمية في اليد"
 
 #. module: stock_enhance
 #: model:ir.ui.menu,name:stock_enhance.menu_custom_inventory_adjustments
@@ -546,3 +551,9 @@ msgstr "لم يتم العثور على أي منتج بهذا الباركود 
 #, python-format
 msgid "Product is not available in stock. Please make a sales order instead."
 msgstr "المنتج غير متوفر في المخزون. يرجى إنشاء أمر بيع."
+
+#. module: stock_enhance
+#. odoo-xml
+#: addon:stock_enhance:wizard/product_image_wizard_view.xml:0
+msgid "Update Photo"
+msgstr "تحديث الصورة"

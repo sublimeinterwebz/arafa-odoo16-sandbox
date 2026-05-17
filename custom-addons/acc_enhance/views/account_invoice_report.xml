@@ -31,6 +31,11 @@
                     domain="[('profitability', '>', 10)]"/>
                 <separator/>
             </xpath>
+            <xpath expr="//filter[@name='current']" position="after">
+                <separator/>
+                <filter string="Paid" name="paid_invoices" domain="[('custom_payment_state', '=', 'paid')]"/>
+                <separator/>
+            </xpath>
             <xpath expr="//group" position="inside">
                 <filter string="Employee" name="group_by_employee" context="{'group_by':'employee_id'}"/>
                 <filter string="Product" name="group_by_product" context="{'group_by':'product_id'}"/>

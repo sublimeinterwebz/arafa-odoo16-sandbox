@@ -700,5 +700,118 @@
             <field name="report_file">acc_enhance.report_pp_barcode_noprice</field>
             <field name="paperformat_id" ref="acc_enhance.barcode_format_2w_1h"/>
         </record>
+
+
+        <template id="barcode_lot_template">
+            <t t-call="web.basic_layout">
+                <div class="page">
+                    <t t-foreach="docs" t-as="lot">
+                        <t t-call="acc_enhance.report_lot_barcode_content">
+                            <t t-set="lot" t-value="lot"/>
+                        </t>
+                        <p style="page-break-after: always;"/>
+                    </t>
+                </div>
+            </t>
+        </template>
+
+        <template id="report_lot_barcode_content">
+            <div style="width: 100mm; height: 50mm; padding: 1mm; box-sizing: border-box; page-break-after: always; direction: ltr !important;">
+                <style>
+                    table { width: 100%; height: 100%; border-collapse: collapse; }
+                    table, th, td { border: 1px solid black; }
+                    td { padding: 2px; vertical-align: middle; }
+                    .text-center { text-align: center; }
+                    h5 { margin: 0; font-weight: bold; font-size: 16px; }
+                    .lot-details { font-size: 10px; display: block; word-wrap: break-word; }
+                    .price-crossed { text-decoration: line-through; color: #6c757d; margin-left: 10px; font-size: 12px; }
+                    .price-final { font-weight: bold; font-size: 14px; color: #000000; }
+                </style>
+                
+                <table dir="rtl">
+                    <!-- Row 1: Company Name -->
+                    <tr>
+                        <td colspan="2" class="text-center">
+                            <h5 t-if="res_company">
+                                <span t-field="res_company.name"/>
+                            </h5>
+                        </td>
+                    </tr>
+                    
+                    <!-- Row 2: Barcode & Qty -->
+                    <tr>
+                        <t t-if="lot.product_qty and round(lot.product_qty) > 1">
+                            <td class="text-center align-middle" style="border: none !important; width: 15%;">
+                                <h5 t-esc="lot.product_qty"/>
+                            </td>
+                        </t>
+                        
+                        <td class="text-center align-middle" t-att-style="'height: 20mm; border: none !important; width: ' + ('85%' if lot.product_qty > 1 else '100%') + ';'">
+                            <t t-if="lot.name">
+                                <div t-field="lot.name"
+                                    t-options="{'widget': 'barcode', 'width': 2000, 'height': 300, 'img_style': 'max-width: 100%; height: 15mm; object-fit: contain; image-rendering: pixelated;'}"/>
+                                <span class="lot-details" t-field="lot.name"/>
+                            </t>
+                            <t t-else="">
+                                <span class="text-muted">No Lot Name</span>
+                            </t>
+                        </td>
+                    </tr>
+
+                    <!-- Row 3: Product Name & Attributes -->
+                    <tr>
+                        <td colspan="2" style="font-weight: bold;" class="text-center">
+                            <t t-if="lot.product_id.product_template_attribute_value_ids">
+                                <span t-esc="lot.product_id.name + ' - ' + ' - '.join(attr.name for attr in lot.product_id.product_template_attribute_value_ids)"/>
+                            </t>
+                            <t t-else="">
+                                <span t-esc="lot.product_id.name"/>
+                            </t>
+                        </td>
+                    </tr>
+
+                    <!-- NEW Row 4: Pricing Details (Before & After Discount) -->
+                    <tr style="height: 6mm;">
+                        <td colspan="2" class="text-center">
+                            <!-- Price Before Discount (Appears only if product_discount > 0) -->
+                            <t t-if="lot.product_id.product_discount &gt; 0">
+                                <span class="price-crossed" style="font-size: 18px; text-decoration: line-through; color: #000000; margin-left: 10px; display: inline-block;">
+                                    <t t-esc="'{:,.2f}'.format(lot.product_qty * lot.product_id.unit_price_bd)"/>
+                                </span>
+                            </t>
+                            <!-- Price After Discount (Always visible) -->
+                            <span class="price-final" style="font-size: 18px; color: #000000; font-weight: bold; display: inline-block;">
+                                <t t-esc="'{:,.2f}'.format(lot.product_qty * lot.product_id.unit_price)"/>
+                            </span>
+                        </td>
+                    </tr>
+
+                    <!-- Row 5: Company Footer Details -->
+                    <tr>
+                        <td colspan="2" class="text-center">
+                            <div style="font-size: 9px; overflow: hidden; white-space: nowrap;">
+                                <t t-if="res_company.city"><span t-field="res_company.city"/> - </t>
+                                <t t-if="res_company.street"><span t-field="res_company.street"/> - </t>
+                                <t t-if="res_company.website"><span t-field="res_company.website"/> - </t>
+                                <t t-if="res_company.phone"><span t-field="res_company.phone"/></t>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </template>
+
+        <record id="action_report_lot_barcode_price" model="ir.actions.report">
+            <field name="name">Lot Barcode Price (PDF)</field>
+            <field name="model">stock.lot</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">acc_enhance.barcode_lot_template</field>
+            <field name="report_file">acc_enhance.barcode_lot_template</field>
+            <field name="paperformat_id" ref="acc_enhance.barcode_format_2w_1h"/>
+            <field name="print_report_name">'Barcode'</field>
+            <field name="binding_model_id" ref="stock.model_stock_lot"/>
+            <field name="binding_type">report</field>
+        </record>
+
     </data>
 </odoo>

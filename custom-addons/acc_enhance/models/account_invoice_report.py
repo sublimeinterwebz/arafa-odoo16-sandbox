@@ -43,20 +43,28 @@ class AccountInvoiceReport(models.Model):
         string='Product Template', 
         readonly=True
     )
+    
+    # Renamed to avoid PostgreSQL column ambiguity
+    custom_payment_state = fields.Selection([
+        ('not_paid', 'Not Paid'),
+        ('in_payment', 'In Payment'),
+        ('paid', 'Paid'),
+        ('partial', 'Partially Paid'),
+        ('reversed', 'Reversed')
+    ], string='Payment Status', readonly=True)
 
     # --- SQL Construction ---
 
     def _select(self):
         res = super()._select()
         
-        # 1. Cost from ir_property (standard_price)
+        # Cost from ir_property (standard_price)
         res += ", COALESCE(prop_cost.value_float, 0.0) AS standard_price"
         
-        # 2. Last Purchase Price from the product template
+        # Last Purchase Price from the product template
         res += ", template.last_purchase_price AS last_purchase_price"
         
-        # 3. Profitability Calculation based on Last Purchase Price
-        # Uses NULLIF to prevent division by zero errors
+        # Profitability Calculation based on Last Purchase Price
         res += """
             , CASE 
                 WHEN line.quantity > 0 AND line.price_subtotal > 0
@@ -68,19 +76,21 @@ class AccountInvoiceReport(models.Model):
               END AS profitability
         """
         
-        # 4. Additional Mapping
+        # Additional Mapping
         res += ", template.list_price AS product_unit_price"
         res += ", move.employee_id AS employee_id"
         res += ", template_category.parent_id AS parent_categ_id"
         res += ", line.no_commission AS no_commission"
         res += ", template.id AS product_tmpl_id"
         
+        # Direct table reference to avoid query ambiguity
+        res += ", move.payment_state AS custom_payment_state" 
+        
         return res
 
     def _from(self):
         res = super()._from()
         
-        # Join for Cost Property (prop_cost)
         if 'LEFT JOIN ir_property prop_cost' not in res:
             res += """
                 LEFT JOIN ir_property prop_cost ON (
@@ -90,7 +100,6 @@ class AccountInvoiceReport(models.Model):
                 )
             """
         
-        # Join for Category Hierarchy
         if 'LEFT JOIN product_category template_category' not in res:
             res += " LEFT JOIN product_category template_category ON template_category.id = template.categ_id"
             
@@ -99,7 +108,6 @@ class AccountInvoiceReport(models.Model):
     def _group_by(self):
         res = super()._group_by()
         
-        # Every field in SELECT that is not an aggregate must be in GROUP BY
         res += ", prop_cost.value_float"
         res += ", template.last_purchase_price"
         res += ", product.qf_value"
@@ -108,5 +116,8 @@ class AccountInvoiceReport(models.Model):
         res += ", template_category.parent_id"
         res += ", line.no_commission"
         res += ", template.id"
+        
+        # Added matching table reference here too
+        res += ", move.payment_state" 
         
         return res

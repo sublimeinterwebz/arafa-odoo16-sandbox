@@ -300,8 +300,8 @@
                             <field name="product_id" string="Product" widget="many2one"  options="{'no_create': True}"/> 
                             <field name="count" string="Count" />
                             <field name="total_quantity" string="Quantity" />
-                            <field name="bprice" string='Price' widget="monetary" options="{'currency_field': 'currency_id'}" />  
-                            <field name="product_discount" string='Discount'>
+                            <field name="bprice" string='Current Price' widget="monetary" options="{'currency_field': 'currency_id'}" />  
+                            <field name="product_discount" string='Current Discount'>
                                 <attribute name="class">text-center</attribute>
                             </field>
                             <field name="bprice_mirror" string='New Price' widget="monetary" options="{'currency_field': 'currency_id'}" attrs="{'readonly': [('parent.state', 'in', ['posted', 'cancel'])]}" optional="show"/>  

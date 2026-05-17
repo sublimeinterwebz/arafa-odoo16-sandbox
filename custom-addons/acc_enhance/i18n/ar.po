@@ -690,7 +690,9 @@ msgstr ""
 
 #. module: acc_enhance
 #: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_line_grouped__count
+#: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_line_grouped_pt__count
 #: model:ir.model.fields,field_description:acc_enhance.field_receipt_lines_grouped__count
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
 msgid "Count"
 msgstr "عدد"
 
@@ -2450,3 +2452,60 @@ msgstr "حالة العمولة"
 #: model:ir.model.fields,field_description:acc_enhance.field_product_product__full_product_name
 msgid "Full Product Name"
 msgstr "اسم المنتج"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
+msgid "Pricing PT"
+msgstr "تسعير / المنتج"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
+msgid "Pricing PV"
+msgstr "تسعير / متغير"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_line_grouped__bprice_mirror
+#: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_line_grouped_pt__bprice_mirror
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
+msgid "New Price"
+msgstr "السعر الجديد"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_line_grouped__product_discount_mirror
+#: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_line_grouped_pt__product_discount_mirror
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
+msgid "New Discount"
+msgstr "الخصم الجديد"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
+msgid "Current Discount"
+msgstr "الخصم الحالي"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
+msgid "Current Price"
+msgstr "السعر الحالي"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
+msgid "Update Prices"
+msgstr "تحديث الأسعار"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_receipt_lines_grouped__sub_total
+msgid "SubTotal"
+msgstr "الناتج الفرعي"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_line_grouped__price_subtotal
+#: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_line_grouped_pt__price_subtotal
+msgid "Subtotal"
+msgstr "الناتج الفرعي"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_account_invoice_report__last_purchase_price
+#: model:ir.model.fields,field_description:acc_enhance.field_product_product__last_purchase_price
+#: model:ir.model.fields,field_description:acc_enhance.field_product_template__last_purchase_price
+msgid "Last Purchase Price"
+msgstr "اخر سعر شراء"

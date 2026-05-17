@@ -28,9 +28,16 @@
                 <attribute name="groups">account.group_account_manager</attribute>
             </xpath>
 
+            <xpath expr="//field[@name='lot_id']" position="after">
+                <field name="x_inventory_quantity_display" 
+                    readonly="1" 
+                    groups="!stock.group_stock_manager"/>
+            </xpath>
+<!--
             <xpath expr="//field[@name='inventory_quantity_auto_apply']" position="after">
                 <field name="inventory_quantity"/>
             </xpath>
+-->
 
         </field>
     </record>
