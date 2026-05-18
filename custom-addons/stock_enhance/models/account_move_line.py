@@ -74,9 +74,15 @@ class SupplierInvoiceLine(models.Model):
 
                     # Calculate the total existing quantity for the same barcode_lookup in the current invoice
                     # Note: We exclude self._origin so that if you are re-scanning an existing line, it doesn't subtract itself
+                    #existing_quantity = sum(self.move_id.invoice_line_ids.filtered(
+                    #    lambda line: line.barcode_lookup == self.barcode_lookup and line.product_id and line._origin != self._origin
+                    #).mapped('quantity')) 
+
                     existing_quantity = sum(self.move_id.invoice_line_ids.filtered(
-                        lambda line: line.barcode_lookup == self.barcode_lookup and line.product_id and line._origin != self._origin
-                    ).mapped('quantity')) 
+                        lambda line: line.barcode_lookup == self.barcode_lookup 
+                                    and line.product_id 
+                                    and line != self 
+                    ).mapped('quantity'))    
 
                     # Subtract the existing quantity from quantity_on_hand and apply float_round to prevent 0.7000000000000001
                     available_quantity = float_round(quantity_on_hand - existing_quantity, precision_rounding=uom_rounding)
@@ -135,9 +141,9 @@ class SupplierInvoiceLine(models.Model):
             if move.move_type == 'out_invoice' and not move.invoice_origin:
                 if product and product.tracking != 'none':
                     if not line.barcode_lookup:
-                        raise ValidationError(
+                        raise ValidationError(_(
                             f"You must enter a barcode for the tracked product '{product.display_name}' in pre-delivery customer invoices."
-                        )
+                        ))
 
     @api.onchange('product_id', 'barcode_lookup')
     def _onchange_check_barcode_for_tracked_products(self):
@@ -183,10 +189,15 @@ class SupplierInvoiceLine(models.Model):
 
                 # Calculate quantity already used in OTHER lines of this specific invoice
                 # We exclude the current line (self._origin) to prevent self-subtraction
-                existing_invoice_qty = sum(move.invoice_line_ids.filtered(
-                    lambda l: l.product_id == product and l._origin != self._origin
-                ).mapped('quantity'))
+                #existing_invoice_qty = sum(move.invoice_line_ids.filtered(
+                #    lambda l: l.product_id == product and l._origin != self._origin
+                #).mapped('quantity'))
                 
+
+                existing_invoice_qty = sum(move.invoice_line_ids.filtered(
+                    lambda l: l.product_id == product and l != self
+                ).mapped('quantity'))
+
                 available_now = quantity_on_hand - existing_invoice_qty
 
                 # If the product is totally out of stock, block the selection
@@ -272,12 +283,31 @@ class SupplierInvoiceLine(models.Model):
 
             # 1. Bypass the messy cache by ONLY looking at lines already saved to the database
             # We ensure we don't count the 'saved' version of the current line by checking _origin.id
-            saved_other_lines = line.move_id.invoice_line_ids.filtered(
-                lambda l: l._origin and l._origin.id != line._origin.id and l.barcode_lookup == line.barcode_lookup and l.product_id
-            )
+            #saved_other_lines = line.move_id.invoice_line_ids.filtered(
+            #    lambda l: l._origin and l._origin.id != line._origin.id and l.barcode_lookup == line.barcode_lookup and l.product_id
+            #)
             
+            #saved_other_lines = line.move_id.invoice_line_ids.filtered(
+            #    lambda l: (l._origin.id != line._origin.id if (l._origin and line._origin) else l != line)
+            #            and l.barcode_lookup == line.barcode_lookup 
+            #            and l.product_id
+            #)
+
             # 2. Total = Quantity of other saved lines + the live quantity you just typed in the UI
-            total_quantity = sum(saved_other_lines.mapped('quantity')) + line.quantity
+            #total_quantity = sum(saved_other_lines.mapped('quantity')) + line.quantity
+
+            # 1. Grab ALL matching barcode lines from the invoice (includes everything in the UI cache)
+            matching_lines = line.move_id.invoice_line_ids.filtered(
+                lambda l: l.barcode_lookup == line.barcode_lookup and l.product_id
+            )
+
+            # 2. Start by summing up every single matching line together
+            total_quantity = sum(matching_lines.mapped('quantity'))
+
+            # 3. Deduct line.quantity ONLY if the line is unsaved (not line._origin)
+            # This removes the duplicate proxy instance from the total without complex lambda filters
+            if not line._origin:
+                total_quantity -= line.quantity
 
             picking_location = line.move_id.picking_type_id.default_location_src_id
             if not picking_location:
@@ -286,19 +316,40 @@ class SupplierInvoiceLine(models.Model):
             available_qty = 0
             lot = self.env['stock.lot'].search([('name', '=', line.barcode_lookup)], limit=1)
 
-            if lot:
+
+            if lot and line.product_id.tracking != 'none':
                 available_qty = self.env['stock.quant']._get_available_quantity(
                     line.product_id, 
                     location_id=picking_location, 
-                    lot_id=lot if line.product_id.tracking != 'none' else None
+                    lot_id=lot
                 )
+
+            elif  line.product_id.tracking == 'none' and lot:
+
+                variant_values = line.product_id.product_template_variant_value_ids
+                # Looking at the core attribute value record ('product_attribute_value_id') for the roll flag
+                has_roll_attribute = any(val.product_attribute_value_id.roll for val in variant_values)
+    
+                if has_roll_attribute:
+                    quants = self.env['stock.quant'].search([
+                        ('product_id', '=', line.product_id.id),
+                        ('location_id', '=', picking_location.id),
+                        ('lot_id', '=', lot.id)
+                    ])
+                    # Sum up the available quantity manually to bypass Odoo's 'none' tracking restriction
+                    available_qty = sum(quants.mapped('quantity')) - sum(quants.mapped('reserved_quantity'))
+
+                else:
+                    available_qty = self.env['stock.quant']._get_available_quantity(
+                        line.product_id, 
+                        location_id=picking_location
+                    )
+
             else:
-                quants = self.env['stock.quant'].search([
-                    ('product_id', '=', line.product_id.id),
-                    ('location_id', '=', picking_location.id),
-                    ('lot_id', '=', False)
-                ])
-                available_qty = sum(quants.mapped('quantity'))
+                available_qty = self.env['stock.quant']._get_available_quantity(
+                    line.product_id, 
+                    location_id=picking_location
+                )
 
             uom_rounding = line.product_id.uom_id.rounding
             if float_compare(total_quantity, available_qty, precision_rounding=uom_rounding) > 0:
@@ -308,7 +359,8 @@ class SupplierInvoiceLine(models.Model):
                     "Available Quantity in Stock: %s"
                 ) % (total_quantity, available_qty))
             
-        """        
+
+"""        
     
     @api.onchange('quantity')
     def _onchange_quantity_check_stock(self):
