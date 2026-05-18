@@ -33,6 +33,11 @@
                     readonly="1" 
                     groups="!stock.group_stock_manager"/>
             </xpath>
+
+            <xpath expr="//field[@name='lot_id']" position="attributes">
+                <attribute name="widget">many2one_clickable</attribute>
+                <attribute name="context">{'form_view_ref': 'stock.view_production_lot_form'}</attribute>
+            </xpath>
 <!--
             <xpath expr="//field[@name='inventory_quantity_auto_apply']" position="after">
                 <field name="inventory_quantity"/>
