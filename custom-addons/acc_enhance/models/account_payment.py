@@ -171,9 +171,59 @@ class AccountPayment(models.Model):
                 lambda l: l.account_id.internal_group in ('asset_receivable', 'liability_payable')
             )
             pay.unreconciled_amount = sum(residual_lines.mapped('amount_residual'))
-            
+
+    
     @api.model
     def action_customer_payments_dynamic(self):
+        """Return customer payments filtered by user's allowed journals unless they have full access"""
+        allow_all_xmlid = "acc_enhance.group_allow_all_journals"
+
+        # Default domain for customer payments (YOUR ORIGINAL LOGIC)
+        domain = [
+            ("partner_type", "=", "customer"),
+        ]
+
+        # Apply dynamic filtering by allowed journals if needed (YOUR ORIGINAL LOGIC)
+        if not self.env.user.has_group(allow_all_xmlid):
+            allowed_journal_ids = self.env.user.allowed_journal_ids.mapped("journal_id").ids
+            if allowed_journal_ids:
+                domain.append(("journal_id", "in", allowed_journal_ids))
+            else:
+                domain.append(("id", "=", 0))  # No access
+
+        action = {
+            "type": "ir.actions.act_window",
+            "name": _("Customer Payments (Dynamic)"),
+            "res_model": "account.payment",
+            "view_mode": "tree,kanban,form,graph",
+            "target": "current",
+            "views": [
+                (self.env.ref("account.view_account_payment_tree").id, "tree"),
+                (False, "kanban"),
+                (self.env.ref("account.view_account_payment_form").id, "form"),
+                (False, "graph"),
+            ],
+            "domain": domain,
+            "context": {
+                "default_payment_type": "inbound",
+                "default_partner_type": "customer",
+                # REMOVED: search_default_inbound_filter: 0
+                # REMOVED: search_default_outbound_filter: 0
+                # REMOVED: search_disable_custom_filters: True
+            },
+            "help": """
+                <p class="o_view_nocontent_smiling_face">
+                    Register a payment
+                </p>
+                <p>
+                    Payments are used to register liquidity movements.
+                </p>
+            """,
+        }
+        return action
+            
+    @api.model
+    def action_customer_payments_dynamic2(self):
         """Return customer payments filtered by user's allowed journals unless they have full access"""
         allow_all_xmlid = "acc_enhance.group_allow_all_journals"
 

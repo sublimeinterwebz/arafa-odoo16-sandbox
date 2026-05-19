@@ -20,11 +20,19 @@
             <xpath expr="//button[@name='action_update_prices']" position="attributes">
                 <attribute name="invisible">1</attribute>
             </xpath>
-            <!-- 1. CORRECTED FOR ODOO 16: Changed column_invisible="True" to invisible="1" -->
+        
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="is_lock_group_user" invisible="1"/>
+            </xpath>
+
+            <!-- Injecting field representation into the child matrix array layout stack -->
             <xpath expr="//field[@name='order_line']/tree" position="inside">
                 <field name="is_price_locked" invisible="1"/>
             </xpath>
 
+            <xpath expr="//field[@name='order_line']" position="attributes">
+                <attribute name="attrs">{'readonly': [('is_lock_group_user', '=', True)]}</attribute>
+            </xpath>
             <!-- 2. CORRECTED FOR ODOO 16: Using attrs instead of direct evaluation -->
             <xpath expr="//field[@name='order_line']/tree/field[@name='price_unit']" position="attributes">
                 <attribute name="attrs">{'readonly': [('is_price_locked', '=', True)]}</attribute>

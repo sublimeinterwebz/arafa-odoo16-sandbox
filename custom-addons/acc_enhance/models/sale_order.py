@@ -15,6 +15,17 @@ class SaleOrder(models.Model):
         for move in self:
             move.increase_price = self.env.user.has_group("acc_enhance.group_invoice_price_user")
 
+    is_lock_group_user = fields.Boolean(
+        string="Is Lock Group User",
+        compute="_compute_is_lock_group_user",
+        store=False  # not stored, recalculated every time
+    )
+
+    @api.depends()
+    def _compute_is_lock_group_user(self):
+        for move in self:
+            move.is_lock_group_user = self.env.user.has_group("acc_enhance.group_lock_invoicelines")
+
     def _create_invoices(self, grouped=False, final=False, date=None):
         # Call super to get the invoices normally
         moves = super()._create_invoices(grouped=grouped, final=final, date=date)
