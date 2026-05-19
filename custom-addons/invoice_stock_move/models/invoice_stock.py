@@ -147,6 +147,38 @@ class InvoiceStockMove(models.Model):
         reverse_moves = super(InvoiceStockMove, self)._reverse_moves()
         return reverse_moves
 
+    # =========================================================================
+    # PLACE THE NEW SNIPPET HERE (Inside account.move)
+    # =========================================================================
+    x_delivery_filter = fields.Selection([
+        ('none', 'W/O Delivery'),
+        ('pending', 'Pending Delivery'),
+        ('done', 'Delivered'),
+    ], string="Delivery Filter Status", compute="_compute_dummy", search="_search_picking_delivery_state")
+
+    def _compute_dummy(self):
+        for record in self:
+            record.x_delivery_filter = 'none'
+
+    def _search_picking_delivery_state(self, operator, value):
+        """ Custom search operator to map complex stock picking states directly onto account.move records """
+        if operator != '=':
+            return []
+
+        if value == 'none':
+            return ['|', ('invoice_picking_id', '=', False), ('picking_count', '=', 0)]
+
+        elif value == 'pending':
+            pickings = self.env['stock.picking'].search([('state', '!=', 'done')])
+            return [('invoice_picking_id', 'in', pickings.ids), ('picking_count', '>', 0)]
+
+        elif value == 'done':
+            pickings = self.env['stock.picking'].search([('state', '=', 'done')])
+            return [('invoice_picking_id', 'in', pickings.ids), ('picking_count', '>', 0)]
+
+        return []
+    # =========================================================================
+
 
 class SupplierInvoiceLine(models.Model):
     _inherit = 'account.move.line'

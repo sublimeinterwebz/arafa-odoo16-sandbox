@@ -12,6 +12,19 @@
         <field name="binding_type">report</field>
         <field name="paperformat_id" ref="acc_enhance.receipt_paper_format"/>
     </record>
+    
+    <record id="action_report_receipt_fresh_sale_ar" model="ir.actions.report">
+        <field name="name">Thermal Receipt Ar</field>
+        <field name="model">sale.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">acc_enhance.report_receipt_fresh_sale_ar</field>
+        <field name="report_file">acc_enhance.report_receipt_fresh_sale_ar</field>
+        <field name="print_report_name">'Receipt - %s' % (object.name)</field>
+        <!-- FIX: Changed from account.model_account_move to sale.model_sale_order -->
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="acc_enhance.receipt_paper_format"/>
+    </record>
 
     <record id="action_report_wholesale_receipt_fresh_ar" model="ir.actions.report">
         <field name="name">Summaries Thermal Receipt Ar</field>
@@ -740,6 +753,129 @@
                                 Printed: <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d-%m-%Y %I:%M %p')"/>
                             </div>
                         </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_receipt_fresh_sale_ar">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.basic_layout">
+                    <div class="page" style="direction: rtl; text-align: right; font-size: 26px !important; line-height: 1.2; color: black; width: 100%;">
+                        
+                        <div style="text-align: center; margin-bottom: 10px;">
+                            <t t-if="res_company.logo">
+                                <img t-att-src="image_data_uri(res_company.logo)" style="max-height: 180px; width: auto; margin-bottom: 5px;"/>
+                            </t>
+                            <div style="font-size: 20px; font-weight: bold; margin-bottom: 12px;"><t t-esc="res_company.name"/></div>
+                            <div style="font-size: 11px; font-weight: bold; margin-bottom: 8px;">
+                                <t t-if="res_company.phone or res_company.mobile">
+                                    <span>
+                                        <t t-if="res_company.phone">
+                                            <t t-esc="res_company.phone"/>
+                                        </t>
+                                        
+                                        <t t-if="res_company.phone and res_company.mobile"> - </t>
+                                        
+                                        <t t-if="res_company.mobile">
+                                            <t t-esc="res_company.mobile"/>
+                                        </t>
+                                    </span>
+                                </t>
+                            </div>
+                            <div style="font-size: 13px; font-weight: bold; margin-bottom: 6px;"><t t-esc="doc.name"/></div>
+                            
+                            <div style="margin-bottom: 10px; margin-top: 5px; width: 100%; overflow: hidden;">
+                                <barcode 
+                                    t-field="doc.name" 
+                                    t-options="{'widget': 'barcode', 'symbology': 'Code128', 'width': 1200, 'height': 200, 'img_style': 'width: 100%; height: 60px; margin: 0 auto;'}"/>
+                            </div>
+
+                            <div style="width: 100%; text-align: center; margin-top: 5px; display: block;">
+                                <div style="display: inline-block; direction: rtl; font-size: 10px;">
+                                    <span> التاريخ </span>
+                                    <t t-if="doc.date_order">
+                                        <t t-esc="doc.date_order.strftime('%d-%m-%Y %I:%M %p').replace('AM', 'ص').replace('PM', 'م')"/>
+                                    </t>
+                                    <t t-else="">
+                                        <t t-esc="doc.create_date.strftime('%d-%m-%Y %I:%M %p').replace('AM', 'ص').replace('PM', 'م')"/>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="border-top: 1px dashed black; margin: 8px 0;"></div>
+
+                        <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+                            <thead>
+                                <tr style="border-bottom: 1px solid black;">
+                                    <th style="text-align: right; padding-bottom: 3px;">الصنف</th>
+                                    <th style="text-align: center; width: 35px;">خصم</th>
+                                    <th style="text-align: center; width: 35px;">كمية</th>
+                                    <th style="text-align: center; width: 65px;">اجمالي</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="total_before_discount" t-value="0.0"/>
+                                <t t-foreach="doc.order_line" t-as="line">
+                                    <t t-if="not line.display_type">
+                                        <t t-set="total_before_discount" t-value="total_before_discount + (line.price_unit * line.product_uom_qty)"/>
+                                        <tr style="border-bottom: 0.5px solid #eee;">
+                                            <td style="padding: 4px 0; text-align: right; vertical-align: top;">
+                                                <span style="font-weight: bold;"><t t-esc="line.product_id.name"/></span>
+                                                <t t-if="line.product_id.product_template_attribute_value_ids">
+                                                    <div style="font-size: 9px; color: #0c0c0c;">
+                                                        <t t-esc="', '.join(line.product_id.product_template_attribute_value_ids.mapped('name'))"/>
+                                                    </div>
+                                                </t>
+                                            </td>
+                                            <td style="text-align: center; vertical-align: top; padding-top: 4px;">
+                                                <t t-if="line.discount &gt; 0">
+                                                    <t t-esc="str(int(round(line.discount))) + '%'"/>
+                                                </t>
+                                            </td>
+                                            <td style="text-align: center; vertical-align: top; padding-top: 4px;">
+                                                <t t-esc="'%g' % line.product_uom_qty"/>
+                                            </td>
+                                            <td style="text-align: center; vertical-align: top; padding-top: 4px;">
+                                                <t t-esc="'{:,.2f}'.format(line.price_subtotal)"/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <div style="margin-top: 10px; border-top: 1px solid black; padding-top: 5px;">
+                            <table style="width: 100%; font-size: 14px;">
+                                <tr t-if="total_before_discount != doc.amount_total">
+                                    <td style="text-align: right; padding-top: 5px;">الاجمالي</td>
+                                    <td style="text-align: center; padding-top: 5px;"><t t-esc="'{:,.2f}'.format(total_before_discount)"/></td>
+                                </tr>
+                                <tr t-if="(total_before_discount - doc.amount_total) &gt; 0.01">
+                                    <td style="text-align: right; padding-top: 5px;">الخصم</td>
+                                    <td style="text-align: center; padding-top: 5px;"><t t-esc="'{:,.2f}'.format(total_before_discount - doc.amount_total)"/></td>
+                                </tr>
+                                <tr style="font-weight: bold; font-size: 14px;">
+                                    <td style="text-align: right; padding-top: 5px;">الاجمالي الصافي</td>
+                                    <td style="text-align: center; padding-top: 5px;">
+                                        <t t-esc="'{:,.2f}'.format(doc.amount_total)"/>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <div style="text-align: center; margin-top: 15px; font-size: 10px;">
+                            <t t-if="res_company.report_footer">
+                                <div t-raw="res_company.report_footer"/>
+                            </t>
+                            <div style="margin-top: 5px; direction: ltr; color: #0d0d0d;">
+                                Printed: <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d-%m-%Y %I:%M %p')"/>
+                            </div>
+                        </div>
+
                     </div>
                 </t>
             </t>

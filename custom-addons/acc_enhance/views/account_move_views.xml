@@ -523,36 +523,8 @@
         </field>
     </record>
 
-    <!-- Extra search view that adds Pre-delivery filter -->
-    <record id="acc_enhance.view_account_move_filter_inherit_pre_delivery" model="ir.ui.view">
-        <field name="name">account.move.filter.inherit.pre_delivery</field>
-        <field name="model">account.move</field>
-        <field name="inherit_id" ref="account.view_account_invoice_filter"/>
-        <field name="arch" type="xml">
-            <!-- Insert before the Group By section -->
-            <xpath expr="//filter[@name='myinvoices']" position="after">
-                <separator/>
-                <filter string="Pre-delivery"
-                        name="pre_delivery"
-                        domain="[('picking_count', '&gt;', 0)]"/>
-                        
-                <filter string="Delivered Invoices"
-                    name="delivered_invoices"
-                    domain="[('picking_count','&gt;',0), ('delivery_date','!=',False)]"/>
-
-                <filter string="Pending Delivery"
-                    name="delivered_invoices"
-                    domain="[('picking_count','&gt;',0), ('delivery_date','=',False)]"/>
-                
-            </xpath>
-        </field>
-    </record>
-
     <record id="account.action_move_switch_invoice_to_credit_note" model="ir.actions.server">
         <field name="groups_id" eval="[(6, 0, [ref('account.group_account_manager')])]"/>
     </record>
 
-    
-
-        
 </odoo>

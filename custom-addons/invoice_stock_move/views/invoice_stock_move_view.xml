@@ -26,5 +26,30 @@
                 </xpath>
             </field>
         </record>
+
+        <record id="view_account_invoice_filter_inherit_stock" model="ir.ui.view">
+            <field name="name">account.move.search.inherit.stock</field>
+            <field name="model">account.move</field>
+            <field name="inherit_id" ref="account.view_account_invoice_filter"/>
+            <field name="arch" type="xml">
+                <xpath expr="//filter[@name='myinvoices']" position="after">
+                    <separator/>
+                    <!-- Custom Stock Picking Filter Group -->
+                    <filter string="W/O Delivery" 
+                            name="filter_wo_delivery" 
+                            domain="[('x_delivery_filter', '=', 'none')]"/>
+                            
+                    <filter string="Pending Delivery" 
+                            name="filter_pending_delivery" 
+                            domain="[('x_delivery_filter', '=', 'pending')]"/>
+                            
+                    <filter string="Delivered" 
+                            name="filter_delivered" 
+                            domain="[('x_delivery_filter', '=', 'done')]"/>
+                    <separator/>
+                </xpath>
+            </field>
+        </record>
+        
     </data>
 </odoo>

@@ -4,6 +4,17 @@ from odoo.tools.float_utils import float_round
 class SaleOrder(models.Model):
     _inherit = 'sale.order'
 
+    increase_price = fields.Boolean(
+        string="Increase Price?",
+        compute="_compute_increase_price",
+        store=False  # not stored, recalculated every time
+    )
+
+    @api.depends()
+    def _compute_increase_price(self):
+        for move in self:
+            move.increase_price = self.env.user.has_group("acc_enhance.group_invoice_price_user")
+
     def _create_invoices(self, grouped=False, final=False, date=None):
         # Call super to get the invoices normally
         moves = super()._create_invoices(grouped=grouped, final=final, date=date)
