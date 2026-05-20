@@ -33,7 +33,7 @@
             </xpath>
             <xpath expr="//filter[@name='current']" position="after">
                 <separator/>
-                <filter string="Paid" name="paid_invoices" domain="[('custom_payment_state', '=', 'paid')]"/>
+                <filter string="Paid" name="paid_invoices" domain="['|', ('custom_payment_state', '=', 'paid'), ('custom_payment_state', '=', 'reversed')]"/>
                 <separator/>
             </xpath>
             <xpath expr="//group" position="inside">

@@ -24,6 +24,7 @@ class ResUsers(models.Model):
             'acc_enhance.group_partner_readonly_after_create',
             'acc_enhance.group_reset_invoices_draft',
             'acc_enhance.group_allow_vendor_payments',
+            'acc_enhance.group_allow_so_confirm'
         ]
         group_ids = []
         for xml_id in xml_ids:
