@@ -12,6 +12,18 @@ class StockQuant(models.Model):
         store=False # Keeps it lightweight; computes on the fly
     )
 
+    # The field is read-only and non-stored by default because it is a pure compute field
+    free_qty = fields.Float(
+        string="Free Qty", 
+        compute="_compute_free_qty",
+        digits='Product Unit of Measure'
+    )
+
+    @api.depends('inventory_quantity_auto_apply', 'reserved_quantity')
+    def _compute_free_qty(self):
+        for quant in self:
+            quant.free_qty = quant.inventory_quantity_auto_apply - quant.reserved_quantity
+
     @api.depends('inventory_quantity_auto_apply')
     def _compute_x_inventory_quantity_display(self):
         for quant in self:

@@ -69,6 +69,7 @@
                 <attribute name="groups">account.group_account_manager</attribute>
                 <attribute name="optional">hide</attribute>
             </xpath>
+
             <field name="purchase_ok" position="attributes">
                 <attribute name="optional">hide</attribute>
             </field>
@@ -91,6 +92,10 @@
 
             <xpath expr="//field[@name='barcode']" position="after">
                 <field name="full_product_name" optional="show"/>
+            </xpath>
+
+            <xpath expr="//field[@name='qty_available']" position="after">
+                <field name="free_qty" optional="show"/>
             </xpath>
         </field>
     </record>
