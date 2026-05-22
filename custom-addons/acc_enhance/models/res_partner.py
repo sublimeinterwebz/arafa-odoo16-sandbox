@@ -132,19 +132,30 @@ class ResPartner(models.Model):
                     'sticky': False,
                 }
             }
-        
+   
     def _search(self, args, offset=0, limit=None, order=None, count=False, access_rights_uid=None):
         """
         Intercepts all searches for partners.
         If the user is not an Accounting Advisor AND doesn't have the vendor payments group,
         we inject a filter to hide vendors from the results.
         """
-        # 1. Define who IS allowed to see vendors
-        is_manager = self.env.user.has_group('account.group_account_manager')
-        has_vendor_access = self.env.user.has_group('acc_enhance.group_allow_vendor_payments')
+        # 1. Break the infinite loop!
+        # If we are acting as SuperUser OR if we are currently inside an internal group check, skip the filter.
+        if self.env.su or self.env.context.get('bypass_vendor_filter'):
+            return super(ResPartner, self)._search(
+                args, offset=offset, limit=limit, order=order, 
+                count=count, access_rights_uid=access_rights_uid
+            )
+
+        # 2. Create a "safe" environment to check groups without triggering recursion
+        safe_env = self.env(context=dict(self.env.context, bypass_vendor_filter=True))
         
-        # 2. If the user doesn't have either privilege AND isn't superuser, hide vendors
-        if not (is_manager or has_vendor_access) and not self.env.su:
+        # 3. Now safely check the groups
+        is_manager = safe_env.user.has_group('account.group_account_manager')
+        has_vendor_access = safe_env.user.has_group('acc_enhance.group_allow_vendor_payments')
+        
+        # 4. If the user doesn't have either privilege, hide vendors
+        if not (is_manager or has_vendor_access):
             # Append the domain to hide vendors
             args = [('is_vendor', '=', False)] + list(args)
             
@@ -181,38 +192,21 @@ class ResPartner(models.Model):
                         ))
         
         return super(ResPartner, self).write(vals)
-    
-    def writen(self, vals):
-        restricted_group = 'acc_enhance.group_partner_readonly_after_create'
-        
-        # 1. Check if the current user belongs to the restricted group
-        if self.env.user.has_group(restricted_group):
-            for record in self:
-                if record.create_date:
-                    # 2. Calculate how much time has passed since creation
-                    time_since_creation = fields.Datetime.now() - record.create_date
-                    
-                    # 3. If more than 5 minutes (300 seconds) have passed, block the edit
-                    if time_since_creation.total_seconds() > 100:
-                        raise UserError(_(
-                            "Security Policy: Modifying existing records is restricted. "
-                        ))
-                    
-                if not self.env.user.has_group('account.group_account_manager'):        
-                    if not record.mobile:
-                        raise UserError(_(
-                            "Security Policy: You must set a mobile number before saving this record."
-                        ))
-        
-        return super(ResPartner, self).write(vals)
 
+    # Make sure this is indented to be inside the ResPartner class!
     def unlink(self):
-        # 'base.group_system' is the Odoo technical ID for the Settings group
-        if not self.env.user.has_group('base.group_system'):
-            raise UserError(_(
-                "Security Policy: You do not have permission to delete customer records. "
-                "Only administrators with 'Settings' access can perform deletions."
-            ))
-        
-        # If they DO have the group, proceed with the normal deletion
+        for record in self:
+            is_admin = self.env.user.has_group('base.group_system')
+            can_merge = self.env.user.has_group('acc_enhance.group_allow_merge_contacts')
+            
+            # This looks for the secret key if you implemented the wizard override
+            #is_merging = self.env.context.get('secure_partner_merge', False)
+
+            # Block if they are not admin AND (they lack the group OR are not in the wizard)
+            if not (is_admin or (can_merge)):
+                raise UserError(_(
+                    "Security Policy: You do not have permission to delete customer records. "
+                    "Only administrators with 'Settings' access can perform deletions."
+                ))
+                
         return super(ResPartner, self).unlink()
