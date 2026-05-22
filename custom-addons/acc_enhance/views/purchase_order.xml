@@ -13,4 +13,49 @@
             </xpath>
         </field>
     </record>
+
+    <record id="view_purchase_order_form_inherit" model="ir.ui.view">
+        <field name="name">purchase.order.form.inherit</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form" />
+        <field name="arch" type="xml">
+
+
+            <xpath expr="//notebook" position="inside">
+                <page string="Pricing">
+                    <div class="oe_edit_only mb-2" attrs="{'invisible': [('state', '!=', 'draft')]}">
+                        <button name="update_purchase_order_lines" 
+                                type="object" 
+                                string="Update Prices" 
+                                class="btn-primary" 
+                                icon="fa-refresh"
+                                confirm="This will update all PO lines with the prices shown below. Proceed?"/>
+                    </div>
+                    <field name="grouped_line_ids" mode="tree,kanban">
+                        <tree editable="bottom" create="0" attrs="{'readonly': [('parent.state', '!=', 'draft')]}">
+                            <field name="product_template_id" string="Product" options="{'no_create': True}" readonly="1"/> 
+                            <field name="total_quantity" string="Quantity" readonly="1"/>
+                            <field name="bprice" string="Current Purchase Price" widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                            
+                            <!-- This is the input field users can edit while in draft -->
+                            <field name="bprice_mirror" string="New Purchase Price" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                            
+                            <field name="profit_percentage" class="text-center" readonly="1"/>
+                            <field name="sale_price" string="Selling Price" readonly="1"/>
+                        </tree>
+                    </field>
+                    <div style="position: relative; min-height: 50px;">
+                        <!-- Container for label and field -->
+                        <div style="position: absolute; bottom: 10px; right: 10px; font-weight: bold;">
+                            <label for="total_value" style="margin-right: 5px;">Total Value:</label>
+                            <field name="total_value" 
+                                widget="monetary" 
+                                options="{'currency_field': 'currency_id'}"
+                                style="display: inline;"/>
+                        </div>
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
 </odoo>

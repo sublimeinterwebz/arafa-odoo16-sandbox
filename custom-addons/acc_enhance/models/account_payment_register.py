@@ -75,7 +75,11 @@ class AccountPaymentRegister(models.TransientModel):
                 
                 # Security Limit Check
                 user_limit = self.env.user.discount_limit
-                max_allowed = (user_limit / 100) * invoice_total
+                capped_amount = self.env.user.discount_cap
+                if capped_amount > 0:
+                    max_allowed = capped_amount
+                else:
+                    max_allowed = (user_limit / 100) * invoice_total
                 
                 if total_requested_discount > max_allowed:
                     formatted_max = formatLang(self.env, max_allowed, currency_obj=currency)

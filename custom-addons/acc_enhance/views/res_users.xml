@@ -11,6 +11,7 @@
                 <page string="Custom Settings" name="custom_settings">
                     <group string="Cashier User Settings">
                         <field name="discount_limit"/>
+                        <field name="discount_cap"/>
                     </group>
                     <field name="custom_group_ids_domain" invisible="1"/>
                     <group string="Custom User Groups">
