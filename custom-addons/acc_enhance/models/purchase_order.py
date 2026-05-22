@@ -76,16 +76,6 @@ class PurchaseOrder(models.Model):
         readonly=False
     )
 
-#    state = fields.Selection([
-#        ('draft', 'RFQ'),
-#        ('sent', 'RFQ Sent'),
-#        ('review', 'Pricing Review'),  
-#        ('to approve', 'To Approve'),
-#        ('purchase', 'Purchase Order'),
-#        ('done', 'Locked'),
-#        ('cancel', 'Cancelled')
-#    ], string='Status', readonly=True, index=True, copy=False, default='draft', tracking=True)
-
     total_value = fields.Float(
         string="Untaxed Total",
         compute="_compute_total_value",

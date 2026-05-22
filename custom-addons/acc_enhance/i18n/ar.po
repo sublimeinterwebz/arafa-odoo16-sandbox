@@ -2489,6 +2489,7 @@ msgstr "السعر الحالي"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
 msgid "Update Prices"
 msgstr "تحديث الأسعار"
 
@@ -2509,3 +2510,13 @@ msgstr "الناتج الفرعي"
 #: model:ir.model.fields,field_description:acc_enhance.field_product_template__last_purchase_price
 msgid "Last Purchase Price"
 msgstr "اخر سعر شراء"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
+msgid "Current Purchase Price"
+msgstr "السعر الحالي"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
+msgid "New Purchase Price"
+msgstr "السعر الجديد"
