@@ -1,4 +1,7 @@
 from odoo import models, fields, api
+from datetime import timedelta, time
+import datetime
+from odoo.tools.float_utils import float_round
 
 class ProductTemplate(models.Model):
     _inherit = "product.template"
@@ -104,3 +107,45 @@ class ProductTemplate(models.Model):
                     
         return result
                 
+    def _compute_sales_count(self):
+        if not self.user_has_groups('sales_team.group_sale_salesman'):
+            for template in self:
+                template.sales_count = 0.0
+            return True
+
+        # Fallback date check (last 365 days)
+        date_from = fields.Datetime.to_string(fields.datetime.combine(
+            fields.datetime.now() - timedelta(days=365), time.min
+        ))
+
+        for template in self:
+            if not template.id:
+                template.sales_count = 0.0
+                continue
+
+            # 1. Gather all variant IDs for this template (including archived ones)
+            variant_ids = template.with_context(active_test=False).product_variant_ids.ids
+            
+            if not variant_ids:
+                template.sales_count = 0.0
+                continue
+
+            # 2. Execute SQL query calculating net quantity across all variants
+            query = """
+                SELECT SUM(CASE WHEN am.move_type = 'out_refund' THEN -aml.quantity ELSE aml.quantity END) as net_qty
+                FROM account_move_line aml
+                JOIN account_move am ON aml.move_id = am.id
+                WHERE aml.product_id IN %s
+                  AND am.state = 'posted'
+                  AND am.date >= %s
+                  AND am.move_type IN ('out_invoice', 'out_refund')
+            """
+            
+            self.env.cr.execute(query, (tuple(variant_ids), date_from))
+            result = self.env.cr.fetchone()
+            
+            # Fetch total net quantity (default to 0.0 if query returns None)
+            net_qty = result[0] if result and result[0] is not None else 0.0
+            
+            # 3. Apply product unit of measure rounding
+            template.sales_count = float_round(net_qty, precision_rounding=template.uom_id.rounding)

@@ -351,17 +351,6 @@ class ProductTemplate(models.Model):
             }
         return prod_available
 
-    @api.depends('product_variant_ids.sales_count', 'product_variant_ids.qf_value')
-    def _compute_sales_count(self):
-        for product in self:
-            total_sales_count = 0.0
-            for variant in product.with_context(active_test=False).product_variant_ids:
-                # Multiply the sales_count by qf_value (defaulting to 1.0 if qf_value is not set)
-                total_sales_count += variant.sales_count * (variant.qf_value or 1.0)
-            # Apply rounding based on the product's unit of measure
-            product.sales_count = float_round(total_sales_count, precision_rounding=product.uom_id.rounding)
-
-
     def _compute_purchased_product_qty(self):
         for template in self:
             total_purchased_qty = 0.0

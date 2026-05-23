@@ -1,4 +1,7 @@
 from odoo import models, fields, api, _
+from datetime import timedelta, time
+import datetime
+from odoo.tools.float_utils import float_round
 
 class ProductProduct(models.Model):
     _inherit = "product.product"
@@ -151,3 +154,49 @@ class ProductProduct(models.Model):
                 name = "[%s] %s" % (product.default_code, name)
             
             product.full_product_name = name
+
+    def _compute_sales_count(self):
+        if not self.user_has_groups('sales_team.group_sale_salesman'):
+            for product in self:
+                product.sales_count = 0.0
+            return True
+
+        # Fallback date check (last 365 days)
+        date_from = fields.Datetime.to_string(fields.datetime.combine(
+            fields.datetime.now() - timedelta(days=365), time.min
+        ))
+
+        # Filter out records that don't have an ID yet (newly opened forms)
+        valid_ids = [p_id for p_id in self.ids if p_id]
+        if not valid_ids:
+            for product in self:
+                product.sales_count = 0.0
+            return True
+
+        # execute direct raw SQL for accurate, fast arithmetic
+        query = """
+            SELECT aml.product_id,
+                   SUM(CASE WHEN am.move_type = 'out_refund' THEN -aml.quantity ELSE aml.quantity END) as net_qty
+            FROM account_move_line aml
+            JOIN account_move am ON aml.move_id = am.id
+            WHERE aml.product_id IN %s
+              AND am.state = 'posted'
+              AND am.date >= %s
+              AND am.move_type IN ('out_invoice', 'out_refund')
+            GROUP BY aml.product_id
+        """
+        
+        self.env.cr.execute(query, (tuple(valid_ids), date_from))
+        query_results = {row[0]: row[1] for row in self.env.cr.fetchall()}
+
+        # Map results back to the records
+        for product in self:
+            if not product.id:
+                product.sales_count = 0.0
+                continue
+            
+            # Fetch quantities calculated by SQL (default to 0.0 if no moves found)
+            net_qty = query_results.get(product.id, 0.0)
+            
+            # Apply product unit of measure rounding
+            product.sales_count = float_round(net_qty, precision_rounding=product.uom_id.rounding)
