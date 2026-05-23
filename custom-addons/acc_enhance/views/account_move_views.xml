@@ -177,7 +177,7 @@
                     attrs="{'invisible': ['|','|','|','|',
                                             ('state', '!=', 'posted'),
                                             ('picking_count', '=', 1),
-                                            ('payment_state', '!=', 'paid'),
+                                            ('payment_state', 'not in', ('paid', 'reversed')),
                                             ('invoice_origin', '!=', False),
                                             ('credit_note_count', '>', 0)
                                         ]}"/>

@@ -24,6 +24,16 @@ class ResPartner(models.Model):
         partners = self.search(domain + args, limit=limit)
         return partners.name_get()
 
+    def name_get(self):
+        result = []
+        for partner in self:
+            name = partner.name or ''
+            # If a mobile exists and isn't already inside the name string, append it
+            if partner.mobile and partner.mobile not in name:
+                name = f"{name} - {partner.mobile}"
+            result.append((partner.id, name))
+        return result
+
     @api.model
     def name_create(self, name):
         """Create a new partner with the typed number as mobile if it looks like one."""
