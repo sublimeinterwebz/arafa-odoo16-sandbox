@@ -200,3 +200,17 @@ class ProductProduct(models.Model):
             
             # Apply product unit of measure rounding
             product.sales_count = float_round(net_qty, precision_rounding=product.uom_id.rounding)
+
+    @api.depends('stock_valuation_layer_ids')
+    @api.depends_context('to_date', 'company')
+    def _compute_value_svl(self):
+        # 1. Execute the base calculation logic first
+        super(ProductProduct, self)._compute_value_svl()
+        
+        # 2. Adjust total_value using the custom TQ field
+        # We loop through self to ensure all records (including 'remaining') are handled safely
+        for product in self:
+            if product.quantity_svl:
+                product.total_value = product.avg_cost * product.tq
+            else:
+                product.total_value = 0.0
