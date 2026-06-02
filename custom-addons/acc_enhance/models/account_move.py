@@ -364,6 +364,30 @@ class AccountMove(models.Model):
             record.write({
                 'state': 'draft',
             })
+
+    def _assign_picking_type(self):
+        """Helper method to determine and assign the picking type based on warehouse and move type."""
+        for move in self:
+            
+            if move.picking_type_id:
+                continue 
+
+            if not move.warehouse_id:
+                move.picking_type_id = False
+                continue  # Use continue instead of return to handle batched records
+
+            picking_type = False
+
+            if move.move_type == 'out_invoice':    # Customer Invoice
+                picking_type = move.warehouse_id.out_type_id
+            elif move.move_type == 'in_invoice':  # Vendor Bill
+                picking_type = move.warehouse_id.in_type_id
+            elif move.move_type == 'out_refund':  # Customer Credit Note
+                picking_type = move.warehouse_id.return_type_id
+            elif move.move_type == 'in_refund':   # Vendor Credit Note
+                picking_type = move.warehouse_id.out_type_id
+
+            move.picking_type_id = picking_type.id if picking_type else False
    
     def action_post(self):
         """
@@ -371,6 +395,8 @@ class AccountMove(models.Model):
         2. If it's a first-time post for Customer Invoices/Refunds, update date to today.
         3. Update partner to 'vendor' if it's a vendor bill.
         """
+        self._assign_picking_type()
+
         # 1. Logic for quantity checks
         self._check_available_quantities()
         
@@ -711,6 +737,9 @@ class AccountMove(models.Model):
     def _check_available_quantities(self):
         for move in self:
             if move.move_type != 'out_invoice':
+                continue
+
+            if move.sale_order_count != 0:
                 continue
 
             #if not move.invoice_origin or move.invoice_origin == '0':
