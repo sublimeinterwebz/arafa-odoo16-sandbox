@@ -67,7 +67,13 @@ class ProductQF(models.Model):
 
 class SalesInvoice_QF(models.Model):
     _inherit = 'account.move.line'
-    qf_value = fields.Float (string = "Quantity Factor", related="product_id.qf_value", store=True)
+    
+    qf_value = fields.Float(
+        string="Quantity Factor", 
+        compute="_compute_qf_value", 
+        store=True
+    )
+
     tq = fields.Float(compute='_compute_tq', store=True, string="TQ")
     quantity = fields.Float(string='Count')
     
@@ -75,6 +81,14 @@ class SalesInvoice_QF(models.Model):
     def _compute_tq(self):
         for line in self:
             line.tq = line.quantity * line.qf_value
+
+    @api.depends('product_id', 'product_id.qf_value')
+    def _compute_qf_value(self):
+        for line in self:
+            if line.product_id:
+                line.qf_value = line.product_id.qf_value
+            else:
+                line.qf_value = 1.0
     
     @api.depends('quantity', 'discount', 'price_unit', 'tax_ids', 'currency_id','qf_value')
     def _compute_totals(self):
