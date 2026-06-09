@@ -323,7 +323,7 @@ class Ledger_RS(models.Model):
                     line.price_unit = base_price
     
 
-    def _get_pricelist_reference_price(self, product=None, qty=None, uom=None, date=None):
+    def _get_pricelist_reference_price_old(self, product=None, qty=None, uom=None, date=None):
         """Compute reference (listprice, listdiscount) for given product/move.
         If product is None, use self.product_id.
         This mirrors the onchange logic but returns values instead of writing fields.
@@ -382,34 +382,88 @@ class Ledger_RS(models.Model):
 
         return float(listprice), float(listdiscount)
     
-    @api.onchange('price_unit', 'discount', 'move_id.increase_price')
+    
+    is_increase_price_policy = fields.Boolean(related='move_id.increase_price')
+    parent_move_type = fields.Selection(related='move_id.move_type')
+
+    def _get_pricelist_reference_price(self, product=None, qty=None, uom=None, date=None):
+        """Compute reference (listprice, listdiscount) for given product/move."""
+        self.ensure_one()
+        line = self._origin if hasattr(self, '_origin') and self._origin else self
+        move = line.move_id or self.move_id or self.env.context.get('default_move_id')
+
+        product = product or line.product_id or self.product_id
+        if not product:
+            return 0.0, 0.0
+
+        qty = float(qty if qty is not None else (line.quantity or self.quantity or 1.0))
+        uom = uom or getattr(line, "product_uom", False) or getattr(self, "product_uom", False) or getattr(self, "product_uom_id", False) or False
+        date = date or getattr(move, "invoice_date", None) or getattr(move, "date", None)
+
+        listprice = product.lst_price or 0.0
+        listdiscount = product.product_discount or 0.0
+
+        pricelist = move.pricelist_id if move else False
+        if not pricelist and move and move.partner_id:
+            pricelist = move.partner_id.property_product_pricelist
+
+        if not pricelist:
+            return listprice, listdiscount
+
+        price_pl = None
+        rule_id = None
+        try:
+            if hasattr(pricelist, "_compute_price_rule"):
+                price_data = pricelist._compute_price_rule(product, qty, uom, date)
+                if isinstance(price_data, dict):
+                    price_pl, rule_id = price_data.get(product.id, (None, None))
+                elif isinstance(price_data, (list, tuple)):
+                    price_pl = price_data[0] if len(price_data) > 0 else None
+                    rule_id = price_data[1] if len(price_data) > 1 else None
+            elif hasattr(pricelist, "_get_product_price"):
+                price_pl = pricelist._get_product_price(product, qty, uom=uom, date=date)
+                rule_id = None
+        except Exception:
+            return listprice, listdiscount
+
+        if not rule_id:
+            return product.lst_price or 0.0, (product.product_discount or 0.0)
+
+        discount_policy = getattr(pricelist, "discount_policy", "unknown")
+        if discount_policy == "with_discount":
+            if price_pl is not None:
+                listprice = float(price_pl)
+            listdiscount = 0.0
+        else:
+            base_price = float(getattr(product.product_tmpl_id, "list_price", 0.0) or 0.0)
+            if price_pl is not None and base_price:
+                listdiscount = round((1.0 - (float(price_pl) / base_price)) * 100.0, 2)
+                listprice = base_price
+            else:
+                listdiscount = 0.0
+                listprice = base_price
+
+        return float(listprice), float(listdiscount)
+
+    # 2. FRONTEND UX: Immediate Warning 
+    @api.onchange('price_unit', 'discount', 'is_increase_price_policy')
     def _onchange_check_min_price_priceunit_discount(self):
-        """Onchange: block immediately when attempted effective price < reference effective price.
-        Triggered when price_unit or discount edits happen, and when parent move's increase_price changes.
-        """
         for line in self:
-            move = line.move_id
-            # only run when the parent move explicitly requests the increase_price policy
-            if not move or not getattr(move, 'increase_price', False):
+            # Use the reliable bridge fields!
+            if not line.is_increase_price_policy:
                 continue
-
-            if move.move_type not in ['out_invoice', 'out_refund']:
+            if line.parent_move_type not in ['out_invoice', 'out_refund']:
                 continue
-
-            # need a product to compute reference
             if not line.product_id:
                 continue
 
-            # attempted values (onchange has edited values on the record)
             attempted_price = float(line.price_unit or 0.0)
             attempted_discount = float(line.discount or 0.0)
             attempted_effective = attempted_price * (1.0 - (attempted_discount / 100.0))
 
-            # reference list price & discount using the helper
             listprice, listdiscount = line._get_pricelist_reference_price(product=line.product_id)
             reference_effective = listprice * (1.0 - (listdiscount or 0.0) / 100.0)
 
-            # round to product price precision to avoid float noise
             precision = self.env['decimal.precision'].precision_get('Product Price')
             attempted_effective = float_round(attempted_effective, precision_digits=precision)
             reference_effective = float_round(reference_effective, precision_digits=precision)
@@ -427,7 +481,42 @@ class Ledger_RS(models.Model):
                     attempted_effective, attempted_price, attempted_discount
                 ))
 
+    # 3. BACKEND ENFORCEMENT: Database Block
+    @api.constrains('price_unit', 'discount', 'product_id', 'quantity')
+    def _check_min_price_priceunit_discount(self):
+        for line in self:
+            # Use the reliable bridge fields!
+            if not line.is_increase_price_policy:
+                continue
+            if line.parent_move_type not in ['out_invoice', 'out_refund']:
+                continue
+            if not line.product_id:
+                continue
 
+            attempted_price = float(line.price_unit or 0.0)
+            attempted_discount = float(line.discount or 0.0)
+            attempted_effective = attempted_price * (1.0 - (attempted_discount / 100.0))
+
+            listprice, listdiscount = line._get_pricelist_reference_price(product=line.product_id)
+            reference_effective = listprice * (1.0 - (listdiscount or 0.0) / 100.0)
+
+            precision = self.env['decimal.precision'].precision_get('Product Price')
+            attempted_effective = float_round(attempted_effective, precision_digits=precision)
+            reference_effective = float_round(reference_effective, precision_digits=precision)
+
+            if attempted_effective < reference_effective:
+                prod_name = line.product_id.display_name
+                raise ValidationError(_(
+                    "You are not authorized to set price below the allowed minimum.\n\n"
+                    "Product: %s\n"
+                    "Minimum allowed effective price: %.2f (List: %.2f, Discount: %.2f%%)\n"
+                    "Your attempted effective price: %.2f (Unit: %.2f, Discount: %.2f%%)"
+                ) % (
+                    prod_name,
+                    reference_effective, listprice, listdiscount,
+                    attempted_effective, attempted_price, attempted_discount
+                ))
+    
 
 from odoo import models, fields
 from odoo.tools.float_utils import float_compare, float_is_zero

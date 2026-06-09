@@ -382,8 +382,8 @@ class AccountPayment(models.Model):
         payment = self
 
         # ✅ Ensure it’s a Customer Payment (inbound)
-        if not (payment.payment_type == 'inbound' and payment.partner_type == 'customer'):
-            raise UserError("This action can only be performed on Customer Payments (inbound).")
+        if not (payment.payment_type == 'inbound' and payment.partner_type == 'customer' and payment.state == 'posted'):
+            raise UserError("This action can only be performed on Posted Customer Payments (inbound).")
 
         # 🚫 Prevent running on already reconciled payments
         if payment.is_reconciled:

@@ -360,70 +360,55 @@ class SupplierInvoiceLine(models.Model):
                 ) % (total_quantity, available_qty))
             
 
-"""        
-    
-    @api.onchange('quantity')
-    def _onchange_quantity_check_stock(self):
-        if self.move_id.move_type == 'out_invoice':
-            #Validate stock availability upon quantity update.
-            for line in self:
-                # Proceed only if the line has a valid product and a positive quantity
-                if line.product_id and line.quantity > 0:
-                    # Ensure the product is storable
-                    if line.product_id.detailed_type != 'product':
-                        continue  # Skip non-storable products
+    @api.constrains('quantity', 'product_id', 'barcode_lookup')
+    def _check_mobile_hard_stock_constraint(self):
+        """ Hard server-side enforcement to block mobile saves that bypass the UI onchange """
+        for line in self:
+            if line.move_id.move_type != 'out_invoice':
+                continue
+            if not line.product_id or line.quantity <= 0 or line.product_id.detailed_type != 'product':
+                continue
 
-                    # Calculate total quantity for the same product and barcode_lookup
-                    total_quantity = sum(self.move_id.invoice_line_ids.filtered(
-                        lambda line_item: line_item.barcode_lookup == line.barcode_lookup and line_item.product_id).mapped('quantity'))
+            # Re-verify total quantities currently in the database pool
+            matching_lines = line.move_id.invoice_line_ids.filtered(
+                lambda l: l.barcode_lookup == line.barcode_lookup and l.product_id
+            )
+            total_quantity = sum(matching_lines.mapped('quantity'))
 
-                    # Fetch the default picking location as a record
-                    picking_location = self.move_id.picking_type_id.default_location_src_id
+            # If evaluating a draft transaction line, adjust for memory proxy structures
+            if not line._origin:
+                total_quantity -= line.quantity
 
-                    # Initialize available quantity
-                    available_qty = 0  # Default value
+            picking_location = line.move_id.picking_type_id.default_location_src_id
+            if not picking_location:
+                continue
 
-                    # Check tracking and fetch available quantities accordingly
-                    #if line.product_id.tracking != 'none':
-                        # For tracked products, fetch the lot based on barcode_lookup
-                    lot = self.env['stock.lot'].search([('name', '=', line.barcode_lookup)], limit=1)
-                    if lot:
-                        if line.product_id.tracking != 'none':    
-                            # Check quantity specific to the lot/serial
-                            available_qty = self.env['stock.quant']._get_available_quantity(
-                                line.product_id, location_id=picking_location, lot_id=lot
-                            )
-                        else:
-                            quants = self.env['stock.quant'].search([
-                                ('product_id', '=', line.product_id.id),
-                                ('location_id', '=', picking_location.id),
-                                ('lot_id', '=', lot.id)
-                            ])
-                            available_qty = sum(quants.mapped('quantity'))
+            available_qty = 0
+            lot = self.env['stock.lot'].search([('name', '=', line.barcode_lookup)], limit=1)
 
-                    else:
-                        # For untracked products, check quantity at the product level
-                    #    available_qty = self.env['stock.quant']._get_available_quantity(
-                    #        line.product_id, location_id=picking_location
-                    #    )
+            if lot and line.product_id.tracking != 'none':
+                available_qty = self.env['stock.quant']._get_available_quantity(
+                    line.product_id, location_id=picking_location, lot_id=lot
+                )
+            elif line.product_id.tracking == 'none' and lot:
+                has_roll_attribute = any(val.product_attribute_value_id.roll for val in line.product_id.product_template_variant_value_ids)
+                if has_roll_attribute:
+                    quants = self.env['stock.quant'].search([
+                        ('product_id', '=', line.product_id.id),
+                        ('location_id', '=', picking_location.id),
+                        ('lot_id', '=', lot.id)
+                    ])
+                    available_qty = sum(quants.mapped('quantity')) - sum(quants.mapped('reserved_quantity'))
+                else:
+                    available_qty = self.env['stock.quant']._get_available_quantity(line.product_id, location_id=picking_location)
+            else:
+                available_qty = self.env['stock.quant']._get_available_quantity(line.product_id, location_id=picking_location)
 
-                        quants = self.env['stock.quant'].search([
-                            ('product_id', '=', line.product_id.id),
-                            ('location_id', '=', picking_location.id),
-                            ('lot_id', '=', False)  # This ensures we only get 'null' lot quantities
-                        ])
-
-                        available_qty = sum(quants.mapped('quantity'))
-
-                    total_quantity = total_quantity / 2 if line.product_id.tracking != 'none' else total_quantity
-
-                    uom_rounding = line.product_id.uom_id.rounding
-                    # Raise error if total quantity exceeds available quantity
-                    if float_compare(total_quantity, available_qty, precision_rounding=uom_rounding) > 0:
-                        raise UserError(_(
-                            "It's not possible to invoice a product quantity that is not in stock.\n"
-                            "Total Quantity Invoiced: %s\n"
-                            "Available Quantity in Stock: %s"
-                        ) % (total_quantity, available_qty))
-
-"""
+            uom_rounding = line.product_id.uom_id.rounding
+            if float_compare(total_quantity, available_qty, precision_rounding=uom_rounding) > 0:
+                # Use ValidationError for hard database rollback protection
+                raise ValidationError(_(
+                    "Security Block: This product quantity is not in stock.\n"
+                    "Total Quantity Invoiced: %s\n"
+                    "Available Quantity in Stock: %s"
+                ) % (total_quantity, available_qty))

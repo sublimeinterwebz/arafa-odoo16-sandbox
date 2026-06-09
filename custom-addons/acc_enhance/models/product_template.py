@@ -6,6 +6,9 @@ from odoo.tools.float_utils import float_round
 class ProductTemplate(models.Model):
     _inherit = "product.template"
 
+    detailed_type = fields.Selection(
+        default='product'
+    )
     product_discount = fields.Float(string="Discount (%)", default=0.0)
     disable_att_extra_price = fields.Boolean (string="Disable Attribute Extra Price", default=False)
     price_after_discount = fields.Float(string="Discounted Price", compute="_compute_discounted_price", inverse="_inverse_discounted_price", store=True)

@@ -36,7 +36,7 @@
                                 ('is_reconciled', '=', True),
                                 ('payment_type', '!=', 'inbound'),
                                 ('partner_type', '!=', 'customer'),
-                                ('state', '=', 'draft')
+                                ('state', '!=', 'posted')
                             ]
                         }"/>
             </xpath>
@@ -386,6 +386,7 @@
         <field name="view_id" ref="view_account_payment_tree2"/>
         <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'tree', 'view_id': ref('view_account_payment_tree2')}), (0, 0, {'view_mode': 'form', 'view_id': ref('view_account_payment_form_2')})]"/>
         <field name="target">current</field>
+        <field name="context">{'default_payment_type': 'outbound'}</field>
         <field name="domain">
             [('destination_account_id.account_type', 'not in', ('asset_receivable', 'liability_payable'))]
         </field>

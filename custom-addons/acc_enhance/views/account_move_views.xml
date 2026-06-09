@@ -447,7 +447,7 @@
             <xpath expr="//tree/field[@name='credit']" position="after">
                 <field name="amount_residual" optional="hide"/>
             </xpath>
-
+<!--
             <xpath expr="//field[@name='invoice_line_ids']/form" position="replace">
                 <form edit="0">
                     <sheet>
@@ -455,7 +455,7 @@
                     </sheet>
                 </form>
             </xpath>
-
+-->
             <xpath expr="//field[@name='partner_id']" position="attributes">
                 <attribute name="attrs">{'readonly': ['|', ('cn_of_existing_invoice', '=', True), ('state', '=', 'posted')]}</attribute>
             </xpath>
@@ -525,6 +525,50 @@
 
     <record id="account.action_move_switch_invoice_to_credit_note" model="ir.actions.server">
         <field name="groups_id" eval="[(6, 0, [ref('account.group_account_manager')])]"/>
+    </record>
+
+    <record id="view_move_form_mobile_price_extension" model="ir.ui.view">
+        <field name="name">account.move.form.mobile.price.extension</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet" position="inside">
+                <field name="is_increase_price_policy" invisible="1"/>
+                <field name="parent_move_type" invisible="1"/>
+            </xpath>
+
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet//field[@name='product_id']" position="before">
+                <field name="barcode_lookup" widget="char_barcode"/>
+            </xpath>
+            
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet//field[@name='product_uom_id']" position="attributes">
+                <attribute name="groups">uom.group_uom</attribute>
+                <attribute name="invisible">1</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet//field[@name='price_unit']" position="attributes">
+                <attribute name="groups">!acc_enhance.group_lock_invoice_price</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet//field[@name='discount']" position="attributes">
+                <attribute name="groups">!acc_enhance.group_lock_invoice_price</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet//field[@name='account_id']" position="attributes">
+                <attribute name="groups">account.group_account_manager</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet//field[@name='tax_ids']" position="attributes">
+                <attribute name="widget">many2many_tags</attribute>
+                <attribute name="groups">account.group_account_manager</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='invoice_line_ids']/form/sheet//field[@name='discount']" position="attributes">
+                <attribute name="widget">float</attribute>
+                <attribute name="digits">[16, 2]</attribute>
+            </xpath>
+
+        </field>
     </record>
 
 </odoo>
