@@ -322,67 +322,6 @@ class Ledger_RS(models.Model):
                     line.discount = 0.0
                     line.price_unit = base_price
     
-
-    def _get_pricelist_reference_price_old(self, product=None, qty=None, uom=None, date=None):
-        """Compute reference (listprice, listdiscount) for given product/move.
-        If product is None, use self.product_id.
-        This mirrors the onchange logic but returns values instead of writing fields.
-        """
-        self.ensure_one()
-        move = self.move_id
-        product = product or self.product_id
-        if not product:
-            return 0.0, 0.0
-
-        qty = float(qty if qty is not None else (self.quantity or 1.0))
-        uom = uom or getattr(self, "product_uom", False) or getattr(self, "product_uom_id", False) or False
-        date = date or getattr(move, "invoice_date", None) or getattr(move, "date", None)
-
-        # defaults from product
-        listprice = product.lst_price or 0.0
-        listdiscount = product.product_discount or 0.0
-
-        pricelist = move.pricelist_id
-        if not pricelist:
-            return listprice, listdiscount
-
-        price_pl = None
-        rule_id = None
-        try:
-            if hasattr(pricelist, "_compute_price_rule"):
-                price_data = pricelist._compute_price_rule(product, qty, uom, date)
-                if isinstance(price_data, dict):
-                    price_pl, rule_id = price_data.get(product.id, (None, None))
-                elif isinstance(price_data, (list, tuple)):
-                    price_pl = price_data[0] if len(price_data) > 0 else None
-                    rule_id = price_data[1] if len(price_data) > 1 else None
-            elif hasattr(pricelist, "_get_product_price"):
-                price_pl = pricelist._get_product_price(product, qty, uom=uom, date=date)
-                rule_id = None
-        except Exception:
-            # fallback to defaults
-            return listprice, listdiscount
-
-        if not rule_id:
-            return product.lst_price or 0.0, (product.product_discount or 0.0)
-
-        discount_policy = getattr(pricelist, "discount_policy", "unknown")
-        if discount_policy == "with_discount":
-            if price_pl is not None:
-                listprice = float(price_pl)
-            listdiscount = 0.0
-        else:
-            base_price = float(getattr(product.product_tmpl_id, "list_price", 0.0) or 0.0)
-            if price_pl is not None and base_price:
-                listdiscount = round((1.0 - (float(price_pl) / base_price)) * 100.0, 2)
-                listprice = base_price
-            else:
-                listdiscount = 0.0
-                listprice = base_price
-
-        return float(listprice), float(listdiscount)
-    
-    
     is_increase_price_policy = fields.Boolean(related='move_id.increase_price')
     parent_move_type = fields.Selection(related='move_id.move_type')
 
