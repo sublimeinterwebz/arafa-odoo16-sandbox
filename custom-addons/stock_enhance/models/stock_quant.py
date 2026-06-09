@@ -1,4 +1,8 @@
-from odoo import models, api, fields
+from odoo import models, api, fields, _
+from odoo.exceptions import ValidationError
+from odoo.tools import float_compare
+from odoo.osv import expression
+
 
 class StockQuant(models.Model):
     _inherit = 'stock.quant'
@@ -46,3 +50,39 @@ class StockQuant(models.Model):
                 node.set('import', '0')   # Disable Import button
                 
         return arch, view
+
+    @api.constrains('quantity')
+    def check_quantity(self):
+        # MODIFIED: Only enforce the unique serial rule on INTERNAL (physical) warehouse locations
+        sn_quants = self.filtered(
+            lambda q: q.product_id.tracking == 'serial' 
+            and q.location_id.usage == 'internal' 
+            and q.lot_id
+        )
+        
+        if not sn_quants:
+            return
+            
+        domain = expression.OR([
+            [('product_id', '=', q.product_id.id), ('location_id', '=', q.location_id.id), ('lot_id', '=', q.lot_id.id)]
+            for q in sn_quants
+        ])
+        
+        groups = self.read_group(
+            domain,
+            ['quantity'],
+            ['product_id', 'location_id', 'lot_id'],
+            orderby='id',
+            lazy=False,
+        )
+        
+        for group in groups:
+            product = self.env['product.product'].browse(group['product_id'][0])
+            lot = self.env['stock.lot'].browse(group['lot_id'][0])
+            uom = product.uom_id
+            
+            if float_compare(abs(group['quantity']), 1, precision_rounding=uom.rounding) > 0:
+                raise ValidationError(_(
+                    'The serial number has already been assigned inside your physical inventory: \n '
+                    'Product: %s, Serial Number: %s'
+                ) % (product.display_name, lot.name))
