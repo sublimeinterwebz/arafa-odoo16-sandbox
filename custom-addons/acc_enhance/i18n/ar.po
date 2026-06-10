@@ -2298,6 +2298,11 @@ msgid ""
 "Minimum allowed effective price: %.2f (List: %.2f, Discount: %.2f%%)\n"
 "Your attempted effective price: %.2f (Unit: %.2f, Discount: %.2f%%)"
 msgstr ""
+"غير مسموح لك بتحديد سعر أقل من الحد الأدنى المسموح به.\n"
+"\n"
+"المنتج: %s\n"
+"الحد الأدنى للسعر الفعلي المسموح به: %.2f (قائمة الأسعار: %.2f، الخصم: %.2f%%)\n"
+"السعر الفعلي الذي حاولت تحديده: %.2f (سعر الوحدة: %.2f، الخصم: %.2f%%)"
 
 #. module: acc_enhance
 #. odoo-python
@@ -2310,6 +2315,11 @@ msgid ""
 "Minimum allowed effective price: %.2f (List: %.2f, Discount: %.2f%%)\n"
 "Your attempted effective price: %.2f (Unit: %.2f, Discount: %.2f%%)"
 msgstr ""
+"غير مسموح لك بتحديد سعر أقل من الحد الأدنى المسموح به.\n"
+"\n"
+"المنتج: %s\n"
+"الحد الأدنى للسعر الفعلي المسموح به: %.2f (قائمة الأسعار: %.2f، الخصم: %.2f%%)\n"
+"السعر الفعلي الذي حاولت تحديده: %.2f (سعر الوحدة: %.2f، الخصم: %.2f%%)"
 
 #. module: acc_enhance
 #. odoo-python

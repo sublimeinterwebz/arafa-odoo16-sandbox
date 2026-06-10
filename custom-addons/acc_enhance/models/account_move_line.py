@@ -418,43 +418,7 @@ class Ledger_RS(models.Model):
                     prod_name,
                     reference_effective, listprice, listdiscount,
                     attempted_effective, attempted_price, attempted_discount
-                ))
-
-    # 3. BACKEND ENFORCEMENT: Database Block
-    @api.constrains('price_unit', 'discount', 'product_id', 'quantity')
-    def _check_min_price_priceunit_discount(self):
-        for line in self:
-            # Use the reliable bridge fields!
-            if not line.is_increase_price_policy:
-                continue
-            if line.parent_move_type not in ['out_invoice', 'out_refund']:
-                continue
-            if not line.product_id:
-                continue
-
-            attempted_price = float(line.price_unit or 0.0)
-            attempted_discount = float(line.discount or 0.0)
-            attempted_effective = attempted_price * (1.0 - (attempted_discount / 100.0))
-
-            listprice, listdiscount = line._get_pricelist_reference_price(product=line.product_id)
-            reference_effective = listprice * (1.0 - (listdiscount or 0.0) / 100.0)
-
-            precision = self.env['decimal.precision'].precision_get('Product Price')
-            attempted_effective = float_round(attempted_effective, precision_digits=precision)
-            reference_effective = float_round(reference_effective, precision_digits=precision)
-
-            if attempted_effective < reference_effective:
-                prod_name = line.product_id.display_name
-                raise ValidationError(_(
-                    "You are not authorized to set price below the allowed minimum.\n\n"
-                    "Product: %s\n"
-                    "Minimum allowed effective price: %.2f (List: %.2f, Discount: %.2f%%)\n"
-                    "Your attempted effective price: %.2f (Unit: %.2f, Discount: %.2f%%)"
-                ) % (
-                    prod_name,
-                    reference_effective, listprice, listdiscount,
-                    attempted_effective, attempted_price, attempted_discount
-                ))
+                ))   
     
 
 from odoo import models, fields

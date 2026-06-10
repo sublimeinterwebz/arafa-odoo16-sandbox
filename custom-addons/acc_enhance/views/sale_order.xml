@@ -63,16 +63,6 @@
                 <attribute name="groups">account.group_account_manager</attribute>
             </xpath>
 
-
-        </field>
-    </record>
-
-    <record id="sale_order_form_inherit_hide_product_template" model="ir.ui.view">
-        <field name="name">sale.order.form.mobile.barcode.custom</field>
-        <field name="model">sale.order</field>
-        <field name="inherit_id" ref="sale.view_order_form"/>
-        <field name="arch" type="xml">
-
             <xpath expr="//field[@name='order_line']/form//field[@name='tax_id']" position="attributes">
                 <attribute name="groups">account.group_account_manager</attribute>
             </xpath>
@@ -87,8 +77,11 @@
             <xpath expr="//field[@name='order_line']/form//div[@name='discount']" position="attributes">
                 <attribute name="groups">!acc_enhance.group_lock_invoice_price</attribute>
             </xpath>
+
         </field>
     </record>
+
+   
 
     
 </odoo>
