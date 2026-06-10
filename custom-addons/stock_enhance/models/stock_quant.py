@@ -53,11 +53,12 @@ class StockQuant(models.Model):
 
     @api.constrains('quantity')
     def check_quantity(self):
-        # MODIFIED: Only enforce the unique serial rule on INTERNAL (physical) warehouse locations
+        # MODIFIED: Enforce unique serial rule on INTERNAL locations, EXCEPT where roll_value is True
         sn_quants = self.filtered(
             lambda q: q.product_id.tracking == 'serial' 
             and q.location_id.usage == 'internal' 
             and q.lot_id
+            and not q.roll_value  # <--- EXEMPTION ADDED HERE
         )
         
         if not sn_quants:
@@ -67,6 +68,10 @@ class StockQuant(models.Model):
             [('product_id', '=', q.product_id.id), ('location_id', '=', q.location_id.id), ('lot_id', '=', q.lot_id.id)]
             for q in sn_quants
         ])
+        
+        # We must also ensure the read_group does not sum up existing records that are marked as roll_value
+        # if those existing records shouldn't count against the limit.
+        domain = expression.AND([domain, [('roll_value', '=', False)]]) # <--- EXCLUDES EXEMPTED QUANTS FROM THE DB SUM
         
         groups = self.read_group(
             domain,
