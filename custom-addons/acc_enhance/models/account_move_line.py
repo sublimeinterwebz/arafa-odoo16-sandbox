@@ -130,6 +130,14 @@ class Ledger_RS(models.Model):
         store=False
     )
 
+    # Odoo 16+ utilizes 'account_type' selection field on the account model
+    account_type = fields.Selection(
+        related='account_id.account_type',
+        store=True,
+        string="Account Type",
+        search='_search_account_type' # Optional, but store=True makes it natively searchable
+    )
+
     @api.depends("discount")
     def _compute_discount_locked(self):
         for line in self:

@@ -30,3 +30,4 @@ from . import product_categories
 from . import settings
 from . import account_move_reversal
 from . import purchase_order
+from . import balance_sheet

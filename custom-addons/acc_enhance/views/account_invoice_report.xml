@@ -27,6 +27,7 @@
                 <separator/>
                 <filter string="Commissionable" name="commissionable" 
                         domain="[('no_commission', '=', False)]"/>
+                <separator/>
                 <filter string="Profit (>10%)" name="min_profit" 
                     domain="[('profitability', '>', 10)]"/>
                 <separator/>

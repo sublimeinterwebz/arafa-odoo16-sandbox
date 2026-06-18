@@ -625,7 +625,38 @@ class AccountMove(models.Model):
             ('state', '=', 'done')
         ], limit=1)
 
+        # FIX: If not found by invoice name, check by the source Sales Order origin
+        if not delivery and self.invoice_origin:
+            delivery = self.env['stock.picking'].search([
+                ('origin', '=', self.invoice_origin),
+                ('picking_type_id.code', '=', 'outgoing'),
+                ('state', '=', 'done')
+            ], limit=1)
+
         if delivery:
+            # 2. CHECK FOR EXISTING READY RETURN
+            # We look for a picking where the 'location_id' is the original 'location_dest_id'
+            # and the origin mentions the original delivery name.
+            existing_return = self.env['stock.picking'].search([
+                ('picking_type_id.code', '=', 'incoming'),
+                ('cn_id', '=', False),  # Check if Credit Note field is empty
+                ('origin_cn', '=', True),  # Check if Credit Note field is empty
+                ('state', 'not in', ['cancel']), # Usually you want an active picking
+                ('origin', 'ilike', delivery.name) # Origin usually contains original picking name
+            ], limit=1)
+
+            if existing_return:
+                # Open the existing Ready picking instead of the wizard
+                return {
+                    'name': 'Existing Return Picking',
+                    'type': 'ir.actions.act_window',
+                    'res_model': 'stock.picking',
+                    'res_id': existing_return.id,
+                    'view_mode': 'form',
+                    'target': 'current', # Opens in the main window
+                }
+
+            # 3. If no existing ready return, open the standard wizard
             return {
                 'name': 'Return Picking',
                 'type': 'ir.actions.act_window',
@@ -637,9 +668,12 @@ class AccountMove(models.Model):
                     'active_ids': [delivery.id],
                     'active_model': 'stock.picking',
                     'return_from_credit_note': True,
+                    'default_is_credit_note_lock': True,
                     'source_invoice_id': self.id,
                 },
             }
+    
+        # 4. Fallback for Reverse Invoice
         else:
             return {
                 'name': 'Reverse Invoice',
@@ -653,8 +687,8 @@ class AccountMove(models.Model):
                     'active_ids': [self.id],
                 },
             }
-
-    def action_return_or_credit_note(self):
+        
+    def action_return_or_credit_note_old(self):
         self.ensure_one()
         
         # 1. Find the original delivery

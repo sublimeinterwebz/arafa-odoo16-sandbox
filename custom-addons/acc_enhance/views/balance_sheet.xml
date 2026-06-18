@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>    
+    <record id="view_custom_balance_sheet_wizard_form" model="ir.ui.view">
+        <field name="name">custom.balance.sheet.wizard.form</field>
+        <field name="model">custom.balance.sheet.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Balance Sheet Options" class="o_form_sheet_bg">
+                
+                <div class="row bg-light p-3 border-bottom align-items-center m-0">
+                    <div class="col-md-4 d-flex align-items-center">
+                        <label for="date_to" class="fw-bold m-0"/>
+                        <field name="date_to" class="ms-2 flex-grow-1"/>
+                    </div>
+                    
+                    <div class="col-md-4 d-flex align-items-center">
+                        <label for="comparison_mode" class="fw-bold m-0"/>
+                        <field name="comparison_mode" class="ms-2 flex-grow-1"/>
+                        <field name="comparison_periods" 
+                               attrs="{'invisible': [('comparison_mode', '!=', 'last_year')], 'required': [('comparison_mode', '=', 'last_year')]}"/>
+                    </div>
+                    
+                    <div class="col-md-4 text-start">
+                        <button string="Generate Report" name="action_compute_report" type="object" class="btn-primary shadow-sm me-2"/>
+                        <button name="action_export_excel" string="Export to Excel" type="object" class="btn-success" icon="fa-file-excel-o"/>
+                    </div>
+                </div>
+
+                <div class="p-3" style="max-height: 80vh; overflow-y: auto;">
+                    <field name="html_report" widget="html" readonly="1" options="{'style-inline': true}"/>
+                </div>
+                
+            </form>
+        </field>
+    </record>
+
+    <record id="action_custom_balance_sheet_wizard" model="ir.actions.act_window">
+        <field name="name">Dynamic Balance Sheet</field>
+        <field name="res_model">custom.balance.sheet.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_custom_balance_sheet" 
+              name="Dynamic Balance Sheet" 
+              parent="accounting_pdf_reports.menu_finance_legal_statement" 
+              action="action_custom_balance_sheet_wizard" 
+              sequence="10"/>
+</odoo>

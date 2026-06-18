@@ -3,4 +3,4 @@ access_user_discount_config_admin,access.user.discount.config.admin,model_user_d
 access_user_discount_config_user,access.user.discount.config.user,model_user_discount_config,base.group_user,1,1,1,0
 access_receipt_lines_grouped,access_receipt_lines_grouped,model_receipt_lines_grouped,,1,1,1,1
 access_user_warehouse_config,access.user.warehouse.config,model_user_warehouse_config,base.group_system,1,1,1,1
-
+access_custom_balance_sheet_wizard,access.custom.balance.sheet.wizard,model_custom_balance_sheet_wizard,base.group_user,1,1,1,1
