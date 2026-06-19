@@ -226,7 +226,7 @@ class BalanceSheetWizard(models.TransientModel):
         <div class="container-fluid bg-white p-2 rounded" style="font-family: 'Lucida Grande', Helvetica, Arial, sans-serif; user-select: none;">
             <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
                 <div class="d-flex align-items-center">
-                    <h4 class="text-primary m-0 fw-bold me-3">Balance Sheet</h4>
+                    <h1 class="text-primary m-0 fw-bold me-3">Balance Sheet</h1>
                     <div class="btn-group" role="group">
                         <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.8em; height: 22px;" onclick="document.querySelectorAll('.detail-row').forEach(r => r.classList.remove('d-none')); document.querySelectorAll('.report-caret').forEach(i => {{ i.classList.remove('fa-caret-right'); i.classList.add('fa-caret-down'); }});">Expand All</button>
                         <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.8em; height: 22px;" onclick="document.querySelectorAll('.detail-row').forEach(r => r.classList.add('d-none')); document.querySelectorAll('.report-caret').forEach(i => {{ i.classList.remove('fa-caret-down'); i.classList.add('fa-caret-right'); }});">Collapse All</button>
@@ -243,7 +243,7 @@ class BalanceSheetWizard(models.TransientModel):
                         {header_cols_html}
                     </div>
 
-                    <div class="row fw-bold m-0 pt-3 pb-1 border-bottom border-2" style="font-size: 1.1em; color: #495057 !important;">
+                    <div class="row fw-bold m-0 pt-3 pb-1 border-bottom border-2" style="font-size: 1.1em; color: #495057 !important; font-weight: 800 !important;">
                         <div class="col-12 p-0">ASSETS</div>
                     </div>
                     
@@ -277,11 +277,11 @@ class BalanceSheetWizard(models.TransientModel):
                     </div>
                     {sections['non_current_assets']['rows']}
                     
-                    <div class="row fw-bold table-active border-top border-2 m-0 align-items-center" style="background-color: #f8f9fa;">
+                    <div class="row fw-bold table-active border-top border-2 m-0 align-items-center" style="background-color: #f8f9fa !important; font-weight: 800 !important;">
                         {get_total_row_html('Total ASSETS', tot_ast, True)}
                     </div>
 
-                    <div class="row fw-bold m-0 pt-4 pb-1 border-bottom border-2" style="font-size: 1.1em; color: #495057 !important;">
+                    <div class="row fw-bold m-0 pt-4 pb-1 border-bottom border-2" style="font-size: 1.1em; color: #495057 !important; font-weight: 800 !important;">
                         <div class="col-12 p-0">LIABILITIES</div>
                     </div>
                     
@@ -300,11 +300,11 @@ class BalanceSheetWizard(models.TransientModel):
                     </div>
                     {sections['non_current_liabilities']['rows']}
                     
-                    <div class="row fw-bold table-active border-top border-2 m-0 align-items-center" style="background-color: #f8f9fa;">
+                    <div class="row fw-bold table-active border-top border-2 m-0 align-items-center" style="background-color: #f8f9fa !important; font-weight: 800 !important;">
                         {get_total_row_html('Total LIABILITIES', tot_liab, True)}
                     </div>
 
-                    <div class="row fw-bold m-0 pt-4 pb-1 border-bottom border-2" style="font-size: 1.1em; color: #495057 !important;">
+                    <div class="row fw-bold m-0 pt-4 pb-1 border-bottom border-2" style="font-size: 1.1em; color: #495057 !important; font-weight: 800 !important;">
                         <div class="col-12 p-0">EQUITY</div>
                     </div>
                     
@@ -327,13 +327,13 @@ class BalanceSheetWizard(models.TransientModel):
                     </div>
                     {sections['paid_in_capital']['rows']}
 
-                    <div class="row fw-bold table-active border-top border-2 m-0 align-items-center" style="background-color: #f8f9fa;">
+                    <div class="row fw-bold table-active border-top border-2 m-0 align-items-center" style="background-color: #f8f9fa !important; font-weight: 800 !important;">
                         {get_total_row_html('Total EQUITY', tot_eq, True)}
                     </div>
 
                     <div style="height: 15px;"></div>
 
-                    <div class="row fw-bold text-white bg-dark m-0 align-items-center" style="font-size: 1.05em; background-color:#212529;">
+                    <div class="row fw-bold text-white bg-dark m-0 align-items-center" style="font-size: 1.05em; background-color:#212529 !important; font-weight: 800 !important;">
                         <div style="{style_name}" class="py-2 ps-2">TOTAL LIABILITIES AND EQUITY</div>
                         {total_liab_eq_cells}
                     </div>

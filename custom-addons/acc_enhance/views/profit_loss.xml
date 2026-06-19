@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo> 
+    <record id="view_dynamic_pl_wizard_form" model="ir.ui.view">
+        <field name="model">dynamic.pl.wizard</field>
+        <field name="arch" type="xml">
+            <form string="P&amp;L Options" class="o_form_sheet_bg">
+                <div class="row bg-light p-3 border-bottom align-items-center m-0">
+
+                    <group col="8">
+                        <div class="o_row" colspan="8">
+                            <label for="date_from" class="fw-bold m-0"/>
+                            <field name="date_from"/>
+                            <label for="date_to" class="fw-bold m-0"/>
+                            <field name="date_to"/>
+                            <label for="comparison_mode" class="fw-bold m-0"/>
+                            <field name="comparison_mode"/>
+                            <field name="comparison_periods" attrs="{'invisible': [('comparison_mode', '!=', 'last_year')], 'required': [('comparison_mode', '=', 'last_year')]}"/>
+                        </div>
+                    </group>
+
+                    <div class="col-md-4 text-start">
+                        <button name="action_generate_report" string="Generate Report" type="object" class="btn-primary shadow-sm me-2"/>
+                        <button name="action_export_pl_excel" string="Export to Excel" type="object" class="btn-success" icon="fa-file-excel-o"/>
+                    </div>
+                    
+                    <div class="p-3" style="max-height: 80vh; overflow-y: auto;">
+                        <field name="html_report" widget="html" readonly="1" options="{'style-inline': true}"/>
+                    </div>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_dynamic_pl_report" model="ir.actions.act_window">
+        <field name="name">Dynamic Profit &amp; Loss</field>
+        <field name="res_model">dynamic.pl.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_dynamic_pl_report" name="Dynamic P&amp;L" parent="accounting_pdf_reports.menu_finance_legal_statement" action="action_dynamic_pl_report"/>
+
+</odoo>
