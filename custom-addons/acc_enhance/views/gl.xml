@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_gl_audit_tree" model="ir.ui.view">
+        <field name="name">gl.audit.tree</field>
+        <field name="model">gl.audit</field>
+        <field name="arch" type="xml">
+            <tree string="GL Audit" create="false" edit="false" delete="false">
+                <field name="date"/>
+                <field name="move_id"/>
+                <field name="account_id" optional="hide"/>
+                <field name="debit" sum="Debit"/>
+                <field name="credit" sum="Credit"/>
+                <field name="balancer" sum="Balance"/>
+                <field name="running_balance"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_gl_audit_search" model="ir.ui.view">
+        <field name="name">gl.audit.search</field>
+        <field name="model">gl.audit</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="account_id"/>
+                <field name="move_id"/>
+                <group expand="1" string="Group By">
+                    <filter string="Account" name="group_account" context="{'group_by':'account_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_gl_audit" model="ir.actions.act_window">
+        <field name="name">GL Audit Trail</field>
+        <field name="res_model">gl.audit</field>
+        <field name="view_mode">tree</field>
+        <field name="context">{'search_default_group_account': 1}</field>
+        <field name="search_view_id" ref="view_gl_audit_search"/>
+    </record>
+
+    <menuitem 
+        id="menu_gl_audit_trail" 
+        name="GL Audit Trail" 
+        parent="accounting_pdf_reports.menu_finance_legal_statement" 
+        action="action_gl_audit" 
+        sequence="100"/>
+
+    <record id="view_gl_audit_wizard_form" model="ir.ui.view">
+        <field name="name">gl.audit.wizard.form</field>
+        <field name="model">gl.audit.wizard</field>
+        <field name="arch" type="xml">
+            <form string="GL Audit Report" create="false" edit="false">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>General Ledger Audit</h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                        </group>
+                        <group>
+                            <field name="account_ids" widget="many2many_tags" placeholder="Leave blank for all accounts..."/>
+                            <button name="action_generate_report" string="Generate Report" type="object" class="oe_highlight"/>
+                            <button string="Cancel" class="btn-secondary" special="cancel"/>
+                        </group>
+                    </group>
+                    <footer>
+                        <button name="action_generate_report" string="Generate Report" type="object" class="oe_highlight"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                    
+                   <field name="html_report" nolabel="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_gl_audit_wizard" model="ir.actions.act_window">
+        <field name="name">GL Audit Report</field>
+        <field name="res_model">gl.audit.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">main</field>
+    </record>
+
+    <menuitem 
+        id="menu_gl_audit_wizard" 
+        name="GL HTML Report" 
+        parent="accounting_pdf_reports.menu_finance_legal_statement" 
+        action="action_gl_audit_wizard" 
+        sequence="105"/>
+
+</odoo>

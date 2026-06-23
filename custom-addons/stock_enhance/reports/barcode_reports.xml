@@ -270,7 +270,7 @@
                     </tr>
                     
                     <tr>
-                        <t t-if="lot.product_qty and round(lot.product_qty) > 1">
+                        <t t-if="lot.is_roll">
                             <td class="text-center align-middle" style="border: none !important; width: 15%;">
                                 <h5 t-esc="lot.product_qty"/>
                             </td>

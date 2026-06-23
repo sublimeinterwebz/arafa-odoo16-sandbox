@@ -32,3 +32,4 @@ from . import account_move_reversal
 from . import purchase_order
 from . import balance_sheet
 from . import profit_loss
+from . import gl    

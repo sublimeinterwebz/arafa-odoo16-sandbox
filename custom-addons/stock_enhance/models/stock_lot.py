@@ -62,3 +62,30 @@ class StockLot(models.Model):
                     })
         
         return super(StockLot, self).create(vals_list)
+
+    is_roll = fields.Boolean(
+        string="Is Roll", 
+        compute="_compute_is_roll", 
+        store=False,
+        help="Technical flag pulled directly from global product attribute values."
+    )
+
+    @api.depends(
+        'product_id', 
+        'product_id.product_template_attribute_value_ids.product_attribute_value_id.roll'
+    )
+    def _compute_is_roll(self):
+        for lot in self:
+            if lot.product_id:
+                # 1. Get all template-level attribute values for this variant
+                template_attr_lines = lot.product_id.product_template_attribute_value_ids
+                
+                # 2. Extract the core global 'product.attribute.value' records
+                global_attr_values = template_attr_lines.mapped('product_attribute_value_id')
+                
+                # 3. Check if any of those records have your boolean field set to True
+                # Change 'val.roll' to your exact field name if it differs
+                lot.is_roll = any(val.roll for val in global_attr_values)
+            else:
+                lot.is_roll = False
+                
