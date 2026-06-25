@@ -410,6 +410,16 @@ class AccountMove(models.Model):
         # 3. Call super to perform the actual posting
         res = super(AccountMove, self).action_post()
         
+        # --- START NEW CUSTOMER INVOICE UPDATE LOGIC ---
+        for move in self:
+            if move.move_type in ('out_invoice') and move.invoice_date:
+                products = move.invoice_line_ids.filtered(lambda l: l.product_id).mapped('product_id')
+                for product in products:
+                    # Only update if the field is empty, or the current invoice date is newer
+                    if not product.last_invoiced or move.invoice_date > product.last_invoiced:
+                        product.sudo().write({'last_invoiced': move.invoice_date})
+        # --- END NEW CUSTOMER INVOICE UPDATE LOGIC ---
+
         # 4. Existing logic for Vendor updates + NEW Purchase Price Logic
         for move in self:
             if move.move_type in ('in_invoice', 'in_refund') and move.partner_id:
@@ -451,6 +461,16 @@ class AccountMove(models.Model):
         if other_moves:
             other_moves._post(soft=False)
             
+        # --- START NEW CUSTOMER INVOICE UPDATE LOGIC ---
+        for move in self:
+            if move.move_type in ('out_invoice') and move.invoice_date:
+                products = move.invoice_line_ids.filtered(lambda l: l.product_id).mapped('product_id')
+                for product in products:
+                    # Only update if the field is empty, or the current invoice date is newer
+                    if not product.last_invoiced or move.invoice_date > product.last_invoiced:
+                        product.sudo().write({'last_invoiced': move.invoice_date})
+        # --- END NEW CUSTOMER INVOICE UPDATE LOGIC ---
+            
         # --- START NEW PURCHASE PRICE UPDATE LOGIC ---
         for move in self:
             if move.move_type == 'in_invoice':
@@ -464,10 +484,7 @@ class AccountMove(models.Model):
                     tmpl.last_purchase_price = avg_price
         # --- END NEW PURCHASE PRICE UPDATE LOGIC ---
         
-        # Call the update_acc_move_lines method
-        #self.update_acc_move_lines()
-        #self.update_acc_move_lines_pt()
-        
+
         return False
 
     def update_acc_move_lines(self):
@@ -776,9 +793,6 @@ class AccountMove(models.Model):
             if move.sale_order_count != 0:
                 continue
 
-            #if not move.invoice_origin or move.invoice_origin == '0':
-            #    continue
-
             source_location = move.picking_type_id.default_location_src_id
             if not source_location:
                 raise UserError(_("No source location is defined for this operation."))
@@ -786,11 +800,25 @@ class AccountMove(models.Model):
             seen_lines = {}
             for line in move.invoice_line_ids:
                 product = line.product_id
-                if not product or product.detailed_type != 'product':
+                if not product:
                     continue
 
+                # Check if the product is a BOM Kit (Phantom BOM)
+                kit_bom = self.env['mrp.bom'].search([
+                    ('type', '=', 'phantom'),
+                    '|',
+                    ('product_id', '=', product.id),
+                    '&', ('product_id', '=', False), ('product_tmpl_id', '=', product.product_tmpl_id.id)
+                ], limit=1)
+                is_kit = bool(kit_bom)
+
+                # Skip line validation if it is NEITHER a storable product NOR a Kit
+                if product.detailed_type != 'product' and not is_kit:
+                    continue
+
+                # Kits ignore lots; standard products look up lot records
                 lot = None
-                if  line.barcode_lookup:
+                if line.barcode_lookup and not is_kit:
                     lot = self.env['stock.lot'].search([
                         ('name', '=', line.barcode_lookup),
                         ('product_id', '=', product.id)
@@ -804,31 +832,63 @@ class AccountMove(models.Model):
                     seen_lines[key] = line.quantity
 
                 uom_rounding = product.uom_id.rounding
+                quantity_on_hand = 0
 
-                if lot:
-                    if product.tracking != 'none':
-                        quantity_on_hand = self.env['stock.quant']._get_available_quantity(
-                            product, location_id=source_location, lot_id=lot
-                        )
-                    else:
-                        quants = self.env['stock.quant'].search([
-                            ('product_id', '=', product.id),
-                            ('location_id', '=', source_location.id),
-                            ('lot_id', '=', lot.id)
-                        ])
-                        # Sum up the quantities found for that specific lot ID
-                        quantity_on_hand = sum(quants.mapped('quantity'))
+                # --- STOCK CALCULATION ROUTE ---
+                if is_kit:
+                    # 1. Explode the kit down to its core components using a base qty of 1
+                    try:
+                        # explode() returns (bom, bom_lines)
+                        _, bom_lines = kit_bom.explode(product, 1.0)
+                        
+                        kit_possibilities = []
+                        for bom_line, bom_line_data in bom_lines:
+                            component = bom_line.product_id
+                            
+                            # Only check stock for storable components
+                            if component.detailed_type != 'product':
+                                continue
+                            
+                            # Calculate how many units of this component make up exactly 1 Kit
+                            qty_per_kit = bom_line_data['qty']
+                            
+                            # Find the physical unreserved stock of this component at this exact location
+                            component_qty = self.env['stock.quant']._get_available_quantity(
+                                component, location_id=source_location
+                            )
+                            
+                            # Floor division shows how many total kits this component can sustain
+                            kit_possibilities.append(component_qty // qty_per_kit)
+                        
+                        # Your total kits on hand matches your weakest/lowest component link
+                        quantity_on_hand = min(kit_possibilities) if kit_possibilities else 0.0
+                    except Exception:
+                        quantity_on_hand = 0.0
                 else:
-                    quantity_on_hand = self.env['stock.quant']._get_available_quantity(
-                        product, location_id=source_location
-                    )
+                    # Standard product logic
+                    if lot:
+                        if product.tracking != 'none':
+                            quantity_on_hand = self.env['stock.quant']._get_available_quantity(
+                                product, location_id=source_location, lot_id=lot
+                            )
+                        else:
+                            quants = self.env['stock.quant'].search([
+                                ('product_id', '=', product.id),
+                                ('location_id', '=', source_location.id),
+                                ('lot_id', '=', lot.id)
+                            ])
+                            quantity_on_hand = sum(quants.mapped('quantity'))
+                    else:
+                        quantity_on_hand = self.env['stock.quant']._get_available_quantity(
+                            product, location_id=source_location
+                        )
 
                 quantity_on_hand = float_round(quantity_on_hand, precision_rounding=uom_rounding)
 
                 if seen_lines[key] > quantity_on_hand:
                     lot_msg = f" (Lot/Serial: {lot.name})" if lot else ""
                     warehouse = move.picking_type_id.warehouse_id
-                    # Use the static string with named placeholders
+                    
                     raise UserError(_(
                         "Not enough stock for product %(product)s%(lot)s.\n"
                         "Warehouse: %(warehouse)s\n"

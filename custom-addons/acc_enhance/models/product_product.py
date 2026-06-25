@@ -21,6 +21,8 @@ class ProductProduct(models.Model):
         currency_field='currency_id',
     )
 
+    last_invoiced = fields.Date(string="Last Sold", store=True)
+
     @api.depends('product_tmpl_id.last_purchase_price')
     def _compute_last_purchase_price(self):
         for product in self:

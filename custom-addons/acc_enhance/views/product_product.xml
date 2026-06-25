@@ -96,6 +96,7 @@
 
             <xpath expr="//field[@name='qty_available']" position="after">
                 <field name="free_qty" optional="show"/>
+                <field name="last_invoiced" optional="hide"/>
             </xpath>
         </field>
     </record>

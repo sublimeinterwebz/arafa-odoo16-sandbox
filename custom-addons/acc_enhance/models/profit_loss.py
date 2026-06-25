@@ -103,7 +103,8 @@ class DynamicPLWizard(models.TransientModel):
             color = "text-danger" if pct < 0 else "text-success"
             return f"<div class='text-end {color} fw-bold' style='font-size:0.9em; {style_var}'>{pct:+.1f}%</div>"
 
-        def get_val_columns(row_class, name, bals, sign=1):
+        # DRILL-DOWN INTEGRATION (Formatting completely locked and preserved)
+        def get_val_columns(row_class, account_id, name, bals, sign=1):
             col_html = ""
             for b in bals:
                 val = b * sign
@@ -111,8 +112,12 @@ class DynamicPLWizard(models.TransientModel):
             if show_variance:
                 col_html += get_var_html(bals[0] * sign, bals[1] * sign)
                 
+            gl_url = f"/web/gl_audit_link?date_from={self.date_from}&date_to={self.date_to}&account_id={account_id}"
+                
             return f"""<div class='row m-0 {row_class} detail-row d-none py-1 align-items-center'>
-                <div class='ps-5 text-muted text-truncate' style='font-size:0.9em; {style_name}'>{name}</div>
+                <div class='ps-5 text-muted text-truncate' style='font-size:0.9em; {style_name}'>
+                    <a href='{gl_url}' target='_blank' class='p-l-account-link'>{name}</a>
+                </div>
                 {col_html}
             </div>"""
 
@@ -125,19 +130,19 @@ class DynamicPLWizard(models.TransientModel):
             
             if a_type == 'income':
                 for i in range(num_periods): sections['operating_income']['bals'][i] += -bals[i]
-                sections['operating_income']['rows'] += get_val_columns('operating-income-row', name, bals, -1)
+                sections['operating_income']['rows'] += get_val_columns('operating-income-row', acc_id, name, bals, -1)
             elif a_type == 'expense_direct_cost':
                 for i in range(num_periods): sections['cost_of_revenue']['bals'][i] += bals[i]
-                sections['cost_of_revenue']['rows'] += get_val_columns('cost-revenue-row', name, bals, 1)
+                sections['cost_of_revenue']['rows'] += get_val_columns('cost-revenue-row', acc_id, name, bals, 1)
             elif a_type == 'income_other':
                 for i in range(num_periods): sections['other_income']['bals'][i] += -bals[i]
-                sections['other_income']['rows'] += get_val_columns('other-income-row', name, bals, -1)
+                sections['other_income']['rows'] += get_val_columns('other-income-row', acc_id, name, bals, -1)
             elif a_type == 'expense':
                 for i in range(num_periods): sections['expenses']['bals'][i] += bals[i]
-                sections['expenses']['rows'] += get_val_columns('expenses-row', name, bals, 1)
+                sections['expenses']['rows'] += get_val_columns('expenses-row', acc_id, name, bals, 1)
             elif a_type == 'expense_depreciation':
                 for i in range(num_periods): sections['depreciation']['bals'][i] += bals[i]
-                sections['depreciation']['rows'] += get_val_columns('depreciation-row', name, bals, 1)
+                sections['depreciation']['rows'] += get_val_columns('depreciation-row', acc_id, name, bals, 1)
 
         # 6. P&L Formula Aggregations
         tot_gross_profit = [0.0] * num_periods
@@ -182,6 +187,19 @@ class DynamicPLWizard(models.TransientModel):
         # 8. Assemble HTML Structure exactly mirroring the images
         html = f"""
         <div class="container-fluid bg-white p-2 rounded" style="font-family: 'Lucida Grande', Helvetica, Arial, sans-serif; user-select: none;">
+            <style>
+                .p-l-account-link {{
+                    color: inherit !important;
+                    text-decoration: none !important;
+                    cursor: pointer !important;
+                    display: inline-block;
+                    width: 100%;
+                }}
+                .p-l-account-link:hover {{
+                    text-decoration: underline !important;
+                    color: #714B67 !important; /* Elegant native Odoo Purple highlight on hover */
+                }}
+            </style>
             <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
                 <div class="d-flex align-items-center">
                     <h1 class="text-primary m-0 fw-bold me-3">Profit And Loss</h1>

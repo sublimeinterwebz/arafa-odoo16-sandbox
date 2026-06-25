@@ -30,6 +30,18 @@ class SupplierInvoiceLine(models.Model):
                 # If no product found by barcode, try to find by lot/serial number
                 lot = None
 
+                is_kit = False
+                if product:
+                    # Search for a Kit (Phantom) BOM linked to this variant or its template
+                    kit_bom = self.env['mrp.bom'].search([
+                        ('type', '=', 'phantom'),
+                        '|',
+                        ('product_id', '=', product.id),
+                        '&', ('product_id', '=', False), ('product_tmpl_id', '=', product.product_tmpl_id.id)
+                    ], limit=1)
+                    
+                    is_kit = bool(kit_bom)
+
                 if not product:
                     lot = self.env['stock.lot'].search([('name', '=', self.barcode_lookup)], limit=1)
                     if lot:
@@ -48,6 +60,13 @@ class SupplierInvoiceLine(models.Model):
                             quantity_on_hand = self.env['stock.quant']._get_available_quantity(
                                 product, location_id=picking_location, lot_id=lot, strict=True
                             )
+
+                elif is_kit:
+                    # 1. Inject the specific location into the product's environment context
+                    product_in_location = product.with_context(location=picking_location.id)
+
+                    # If you specifically need the "unreserved" available quantity, use free_qty:
+                    quantity_on_hand = product_in_location.free_qty
 
                 else:
                 #    quantity_on_hand = self.env['stock.quant']._get_available_quantity(
@@ -167,9 +186,18 @@ class SupplierInvoiceLine(models.Model):
                     }
                 }
 
-            # --- B. STOCK CHECK FOR NON-TRACKED PRODUCTS ---
-            # Tracked products are already handled by your other onchange (_onchange_barcode_lookup)
-            if product.tracking == 'none' and product.detailed_type == 'product':
+            # --- B. STOCK CHECK FOR NON-TRACKED PRODUCTS & KITS ---
+            # First, check if it's a Kit
+            kit_bom = self.env['mrp.bom'].search([
+                ('type', '=', 'phantom'),
+                '|',
+                ('product_id', '=', product.id),
+                '&', ('product_id', '=', False), ('product_tmpl_id', '=', product.product_tmpl_id.id)
+            ], limit=1)
+            is_kit = bool(kit_bom)
+
+            # Apply stock checks if it's a storable product OR a BoM Kit
+            if product.tracking == 'none' and (product.detailed_type == 'product' or is_kit):
                 picking_location = move.picking_type_id.default_location_src_id
                 
                 if not picking_location:
@@ -180,20 +208,20 @@ class SupplierInvoiceLine(models.Model):
                         }
                     }
 
-                # Use sudo() to avoid the "Access Error" for stock.picking/stock.quant 
-                # if the user only has Accounting permissions.
-                quantity_on_hand = self.env['stock.quant'].sudo()._get_available_quantity(
-                    product, location_id=picking_location
-                )
-                quantity_on_hand = float_round(quantity_on_hand, precision_rounding=uom_rounding)
+                if is_kit:
+                    # Use location context properly for virtual kit stock assessment
+                    product_in_location = product.with_context(location=picking_location.id)
+                    # Odoo's qty_available accurately reflects computed virtual kit quantities
+                    quantity_on_hand = product_in_location.qty_available
+                    quantity_on_hand = float_round(quantity_on_hand, precision_rounding=uom_rounding)
+                    
+                else:    
+                    quantity_on_hand = self.env['stock.quant'].sudo()._get_available_quantity(
+                        product, location_id=picking_location
+                    )
+                    quantity_on_hand = float_round(quantity_on_hand, precision_rounding=uom_rounding)
 
                 # Calculate quantity already used in OTHER lines of this specific invoice
-                # We exclude the current line (self._origin) to prevent self-subtraction
-                #existing_invoice_qty = sum(move.invoice_line_ids.filtered(
-                #    lambda l: l.product_id == product and l._origin != self._origin
-                #).mapped('quantity'))
-                
-
                 existing_invoice_qty = sum(move.invoice_line_ids.filtered(
                     lambda l: l.product_id == product and l != self
                 ).mapped('quantity'))
@@ -278,23 +306,21 @@ class SupplierInvoiceLine(models.Model):
             return
 
         for line in self:
-            if not line.product_id or line.quantity <= 0 or line.product_id.detailed_type != 'product':
+            if not line.product_id or line.quantity <= 0:
                 continue
 
-            # 1. Bypass the messy cache by ONLY looking at lines already saved to the database
-            # We ensure we don't count the 'saved' version of the current line by checking _origin.id
-            #saved_other_lines = line.move_id.invoice_line_ids.filtered(
-            #    lambda l: l._origin and l._origin.id != line._origin.id and l.barcode_lookup == line.barcode_lookup and l.product_id
-            #)
-            
-            #saved_other_lines = line.move_id.invoice_line_ids.filtered(
-            #    lambda l: (l._origin.id != line._origin.id if (l._origin and line._origin) else l != line)
-            #            and l.barcode_lookup == line.barcode_lookup 
-            #            and l.product_id
-            #)
+            # Check if the product is a BOM Kit (Phantom BOM)
+            kit_bom = self.env['mrp.bom'].search([
+                ('type', '=', 'phantom'),
+                '|',
+                ('product_id', '=', line.product_id.id),
+                '&', ('product_id', '=', False), ('product_tmpl_id', '=', line.product_id.product_tmpl_id.id)
+            ], limit=1)
+            is_kit = bool(kit_bom)
 
-            # 2. Total = Quantity of other saved lines + the live quantity you just typed in the UI
-            #total_quantity = sum(saved_other_lines.mapped('quantity')) + line.quantity
+            # Skip validation if it is NEITHER a storable product NOR a Kit
+            if line.product_id.detailed_type != 'product' and not is_kit:
+                continue
 
             # 1. Grab ALL matching barcode lines from the invoice (includes everything in the UI cache)
             matching_lines = line.move_id.invoice_line_ids.filtered(
@@ -314,30 +340,42 @@ class SupplierInvoiceLine(models.Model):
                 continue
 
             available_qty = 0
-            lot = self.env['stock.lot'].search([('name', '=', line.barcode_lookup)], limit=1)
 
+            # --- STOCK CALCULATION ROUTE ---
+            if is_kit:
+                # Inject location into environment context for virtual kit calculations
+                product_in_location = line.product_id.with_context(location=picking_location.id)
+                available_qty = product_in_location.qty_available
+            else:
+                # Standard product logic
+                lot = self.env['stock.lot'].search([('name', '=', line.barcode_lookup)], limit=1)
 
-            if lot and line.product_id.tracking != 'none':
-                available_qty = self.env['stock.quant']._get_available_quantity(
-                    line.product_id, 
-                    location_id=picking_location, 
-                    lot_id=lot
-                )
+                if lot and line.product_id.tracking != 'none':
+                    available_qty = self.env['stock.quant']._get_available_quantity(
+                        line.product_id, 
+                        location_id=picking_location, 
+                        lot_id=lot
+                    )
 
-            elif  line.product_id.tracking == 'none' and lot:
+                elif line.product_id.tracking == 'none' and lot:
+                    variant_values = line.product_id.product_template_variant_value_ids
+                    # Looking at the core attribute value record ('product_attribute_value_id') for the roll flag
+                    has_roll_attribute = any(val.product_attribute_value_id.roll for val in variant_values)
+        
+                    if has_roll_attribute:
+                        quants = self.env['stock.quant'].search([
+                            ('product_id', '=', line.product_id.id),
+                            ('location_id', '=', picking_location.id),
+                            ('lot_id', '=', lot.id)
+                        ])
+                        # Sum up the available quantity manually to bypass Odoo's 'none' tracking restriction
+                        available_qty = sum(quants.mapped('quantity')) - sum(quants.mapped('reserved_quantity'))
 
-                variant_values = line.product_id.product_template_variant_value_ids
-                # Looking at the core attribute value record ('product_attribute_value_id') for the roll flag
-                has_roll_attribute = any(val.product_attribute_value_id.roll for val in variant_values)
-    
-                if has_roll_attribute:
-                    quants = self.env['stock.quant'].search([
-                        ('product_id', '=', line.product_id.id),
-                        ('location_id', '=', picking_location.id),
-                        ('lot_id', '=', lot.id)
-                    ])
-                    # Sum up the available quantity manually to bypass Odoo's 'none' tracking restriction
-                    available_qty = sum(quants.mapped('quantity')) - sum(quants.mapped('reserved_quantity'))
+                    else:
+                        available_qty = self.env['stock.quant']._get_available_quantity(
+                            line.product_id, 
+                            location_id=picking_location
+                        )
 
                 else:
                     available_qty = self.env['stock.quant']._get_available_quantity(
@@ -345,12 +383,7 @@ class SupplierInvoiceLine(models.Model):
                         location_id=picking_location
                     )
 
-            else:
-                available_qty = self.env['stock.quant']._get_available_quantity(
-                    line.product_id, 
-                    location_id=picking_location
-                )
-
+            # --- RE-VERIFY FOR BREAKS ---
             uom_rounding = line.product_id.uom_id.rounding
             if float_compare(total_quantity, available_qty, precision_rounding=uom_rounding) > 0:
                 raise UserError(_(
@@ -366,7 +399,20 @@ class SupplierInvoiceLine(models.Model):
         for line in self:
             if line.move_id.move_type != 'out_invoice':
                 continue
-            if not line.product_id or line.quantity <= 0 or line.product_id.detailed_type != 'product':
+            if not line.product_id or line.quantity <= 0:
+                continue
+
+            # Check if the product is a BOM Kit (Phantom BOM)
+            kit_bom = self.env['mrp.bom'].search([
+                ('type', '=', 'phantom'),
+                '|',
+                ('product_id', '=', line.product_id.id),
+                '&', ('product_id', '=', False), ('product_tmpl_id', '=', line.product_id.product_tmpl_id.id)
+            ], limit=1)
+            is_kit = bool(kit_bom)
+
+            # Skip logic if it is NEITHER a storable product NOR a Kit (e.g. standard services/consumables)
+            if line.product_id.detailed_type != 'product' and not is_kit:
                 continue
 
             # Re-verify total quantities currently in the database pool
@@ -384,26 +430,35 @@ class SupplierInvoiceLine(models.Model):
                 continue
 
             available_qty = 0
-            lot = self.env['stock.lot'].search([('name', '=', line.barcode_lookup)], limit=1)
 
-            if lot and line.product_id.tracking != 'none':
-                available_qty = self.env['stock.quant']._get_available_quantity(
-                    line.product_id, location_id=picking_location, lot_id=lot
-                )
-            elif line.product_id.tracking == 'none' and lot:
-                has_roll_attribute = any(val.product_attribute_value_id.roll for val in line.product_id.product_template_variant_value_ids)
-                if has_roll_attribute:
-                    quants = self.env['stock.quant'].search([
-                        ('product_id', '=', line.product_id.id),
-                        ('location_id', '=', picking_location.id),
-                        ('lot_id', '=', lot.id)
-                    ])
-                    available_qty = sum(quants.mapped('quantity')) - sum(quants.mapped('reserved_quantity'))
+            # --- STOCK CALCULATION ROUTE ---
+            if is_kit:
+                # Inject location into environment context for virtual kit calculations
+                product_in_location = line.product_id.with_context(location=picking_location.id)
+                available_qty = product_in_location.qty_available
+            else:
+                # Standard product logic (Your existing code)
+                lot = self.env['stock.lot'].search([('name', '=', line.barcode_lookup)], limit=1)
+
+                if lot and line.product_id.tracking != 'none':
+                    available_qty = self.env['stock.quant']._get_available_quantity(
+                        line.product_id, location_id=picking_location, lot_id=lot
+                    )
+                elif line.product_id.tracking == 'none' and lot:
+                    has_roll_attribute = any(val.product_attribute_value_id.roll for val in line.product_id.product_template_variant_value_ids)
+                    if has_roll_attribute:
+                        quants = self.env['stock.quant'].search([
+                            ('product_id', '=', line.product_id.id),
+                            ('location_id', '=', picking_location.id),
+                            ('lot_id', '=', lot.id)
+                        ])
+                        available_qty = sum(quants.mapped('quantity')) - sum(quants.mapped('reserved_quantity'))
+                    else:
+                        available_qty = self.env['stock.quant']._get_available_quantity(line.product_id, location_id=picking_location)
                 else:
                     available_qty = self.env['stock.quant']._get_available_quantity(line.product_id, location_id=picking_location)
-            else:
-                available_qty = self.env['stock.quant']._get_available_quantity(line.product_id, location_id=picking_location)
 
+            # --- RE-VERIFY FOR BREAKS ---
             uom_rounding = line.product_id.uom_id.rounding
             if float_compare(total_quantity, available_qty, precision_rounding=uom_rounding) > 0:
                 # Use ValidationError for hard database rollback protection

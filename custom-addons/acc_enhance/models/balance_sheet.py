@@ -93,6 +93,10 @@ class BalanceSheetWizard(models.TransientModel):
             'unallocated_earnings_accounts': {'bals': [0.0] * num_periods, 'rows': ''},
         }
 
+        # Calculate exact 3-month lookback period for the Drill-Down Wizard
+        bs_date_to_str = self.date_to.strftime('%Y-%m-%d')
+        bs_date_from_str = (self.date_to - relativedelta(months=3)).strftime('%Y-%m-%d')
+
         def get_var_html(curr, comp):
             if not show_variance: return ""
             if not comp: 
@@ -101,16 +105,19 @@ class BalanceSheetWizard(models.TransientModel):
             color = "text-danger" if pct < 0 else "text-success"
             return f"<div class='text-end {color} fw-bold' style='font-size:0.9em; {style_var}'>{pct:+.1f}%</div>"
 
-        def get_val_columns(row_class, name, bals, sign=1):
+        def get_val_columns(row_class, name, bals, acc_id, sign=1):
             col_html = ""
             for b in bals:
                 val = b * sign
                 col_html += f"<div class='text-end text-muted' style='font-size:0.9em; {style_col}'>{val:,.2f} L.E</div>"
             if show_variance:
                 col_html += get_var_html(bals[0] * sign, bals[1] * sign)
+            
+            # Formulate the drill-down link using the 3-month lookback
+            link_url = f"/web/gl_audit_link?date_from={bs_date_from_str}&date_to={bs_date_to_str}&account_id={acc_id}"
                 
             return f"""<div class='row m-0 {row_class} detail-row py-1 align-items-center'>
-                <div class='ps-5 text-muted' style='font-size:0.9em; {style_name}'>{name}</div>
+                <div class='ps-5 text-muted' style='font-size:0.9em; {style_name}'><a href='{link_url}' style='text-decoration: none; color: inherit;'>{name}</a></div>
                 {col_html}
             </div>"""
 
@@ -123,37 +130,37 @@ class BalanceSheetWizard(models.TransientModel):
             
             if a_type == 'asset_cash':
                 for i in range(num_periods): sections['bank_cash']['bals'][i] += bals[i]
-                sections['bank_cash']['rows'] += get_val_columns('bank-cash-row', name, bals, 1)
+                sections['bank_cash']['rows'] += get_val_columns('bank-cash-row', name, bals, acc_id, 1)
             elif a_type == 'asset_receivable':
                 for i in range(num_periods): sections['receivables']['bals'][i] += bals[i]
-                sections['receivables']['rows'] += get_val_columns('receivables-row', name, bals, 1)
+                sections['receivables']['rows'] += get_val_columns('receivables-row', name, bals, acc_id, 1)
             elif a_type == 'asset_current':
                 for i in range(num_periods): sections['current_assets']['bals'][i] += bals[i]
-                sections['current_assets']['rows'] += get_val_columns('current-assets-row', name, bals, 1)
+                sections['current_assets']['rows'] += get_val_columns('current-assets-row', name, bals, acc_id, 1)
             elif a_type == 'asset_prepayments':
                 for i in range(num_periods): sections['prepayments']['bals'][i] += bals[i]
-                sections['prepayments']['rows'] += get_val_columns('prepayments-row', name, bals, 1)
+                sections['prepayments']['rows'] += get_val_columns('prepayments-row', name, bals, acc_id, 1)
             elif a_type == 'asset_fixed':
                 for i in range(num_periods): sections['fixed_assets']['bals'][i] += bals[i]
-                sections['fixed_assets']['rows'] += get_val_columns('fixed-assets-row', name, bals, 1)
+                sections['fixed_assets']['rows'] += get_val_columns('fixed-assets-row', name, bals, acc_id, 1)
             elif a_type == 'asset_non_current':
                 for i in range(num_periods): sections['non_current_assets']['bals'][i] += bals[i]
-                sections['non_current_assets']['rows'] += get_val_columns('non-current-assets-row', name, bals, 1)
+                sections['non_current_assets']['rows'] += get_val_columns('non-current-assets-row', name, bals, acc_id, 1)
             elif a_type in ['liability_current', 'liability_credit_card']:
                 for i in range(num_periods): sections['current_liabilities']['bals'][i] += -bals[i]
-                sections['current_liabilities']['rows'] += get_val_columns('current-liab-row', name, bals, -1)
+                sections['current_liabilities']['rows'] += get_val_columns('current-liab-row', name, bals, acc_id, -1)
             elif a_type == 'liability_payable':
                 for i in range(num_periods): sections['payables']['bals'][i] += -bals[i]
-                sections['payables']['rows'] += get_val_columns('payables-row', name, bals, -1)
+                sections['payables']['rows'] += get_val_columns('payables-row', name, bals, acc_id, -1)
             elif a_type == 'liability_non_current':
                 for i in range(num_periods): sections['non_current_liabilities']['bals'][i] += -bals[i]
-                sections['non_current_liabilities']['rows'] += get_val_columns('non-current-liab-row', name, bals, -1)
+                sections['non_current_liabilities']['rows'] += get_val_columns('non-current-liab-row', name, bals, acc_id, -1)
             elif a_type == 'equity':
                 for i in range(num_periods): sections['paid_in_capital']['bals'][i] += -bals[i]
-                sections['paid_in_capital']['rows'] += get_val_columns('paid-capital-row', name, bals, -1)
+                sections['paid_in_capital']['rows'] += get_val_columns('paid-capital-row', name, bals, acc_id, -1)
             elif a_type == 'equity_unallocated':
                 for i in range(num_periods): sections['unallocated_earnings_accounts']['bals'][i] += -bals[i]
-                sections['unallocated_earnings_accounts']['rows'] += get_val_columns('unallocated-row', name, bals, -1)
+                sections['unallocated_earnings_accounts']['rows'] += get_val_columns('unallocated-row', name, bals, acc_id, -1)
 
         # 6. Advanced Historical Year-Bounded P&L Calculation Matrix
         p_l_types = ['income', 'income_other', 'expense', 'expense_depreciation', 'expense_direct_cost']
@@ -351,7 +358,6 @@ class BalanceSheetWizard(models.TransientModel):
             'view_mode': 'form',
             'target': 'main', 
         }
-
 
     def action_export_excel(self):
         self.ensure_one()

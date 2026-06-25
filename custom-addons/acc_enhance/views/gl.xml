@@ -49,7 +49,7 @@
         <field name="name">gl.audit.wizard.form</field>
         <field name="model">gl.audit.wizard</field>
         <field name="arch" type="xml">
-            <form string="GL Audit Report" create="false" edit="false">
+            <form string="GL Audit Report" create="false">
                 <sheet>
                     <div class="oe_title">
                         <h1>General Ledger Audit</h1>
@@ -61,14 +61,11 @@
                         </group>
                         <group>
                             <field name="account_ids" widget="many2many_tags" placeholder="Leave blank for all accounts..."/>
-                            <button name="action_generate_report" string="Generate Report" type="object" class="oe_highlight"/>
-                            <button string="Cancel" class="btn-secondary" special="cancel"/>
+                            <button name="action_generate_report" string="View" type="object" class="oe_highlight"/>
+                            <button name="action_export_excel" string="Export" type="object" class="oe_highlight"/>
                         </group>
                     </group>
-                    <footer>
-                        <button name="action_generate_report" string="Generate Report" type="object" class="oe_highlight"/>
-                        <button string="Cancel" class="btn-secondary" special="cancel"/>
-                    </footer>
+
                     
                    <field name="html_report" nolabel="1"/>
                 </sheet>
