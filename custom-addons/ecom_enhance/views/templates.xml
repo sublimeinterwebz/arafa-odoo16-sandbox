@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="custom_product_variants_inherit" inherit_id="sale.variants">
+        
+        <xpath expr="//li[hasclass('js_attribute_value')]" position="attributes">
+            <attribute name="t-attf-class">
+                js_attribute_value #{'d-none' if ptav.ptav_product_variant_ids and all(p.website_hidden for p in ptav.ptav_product_variant_ids) else ''}
+            </attribute>
+        </xpath>
+        
+    </template>
+
+    <template id="cart_lines_inherit_product_discount" inherit_id="website_sale.cart_lines">
+        <!-- Target the product name table cell -->
+        <xpath expr="//td[hasclass('td-product_name')]" position="inside">
+            
+            <!-- Safe dictionary lookup to fetch the raw field value -->
+            <t t-set="discount_val" t-value="None"/>
+            <t t-if="'product_discount' in line.product_id._fields" t-set="discount_val" t-value="line.product_id.product_discount"/>
+            <t t-elif="'product_discount' in line._fields" t-set="discount_val" t-value="line.product_discount"/>
+
+            <!-- Only display the badge if the discount is set and explicitly greater than zero -->
+            <div t-if="discount_val and float(discount_val) &gt; 0" class="mt-1">
+                <span class="badge bg-danger-light text-danger border border-danger" style="font-size: 0.8rem; padding: 0.25em 0.5em; font-weight: 500;">
+                    <i class="fa fa-tags me-1"/> Discount: <t t-out="int(discount_val)"/>%
+                </span>
+            </div>
+
+        </xpath>
+    </template>
+
+    <template id="total_inherit_discount_and_taxes" inherit_id="website_sale.total">
+            
+        <!-- 1. Hide the Taxes row automatically if the tax amount evaluates to 0 -->
+        <xpath expr="//tr[@id='order_total_taxes']" position="attributes">
+            <attribute name="t-if">website_sale_order.amount_tax &gt; 0</attribute>
+        </xpath>
+
+        <!-- 2. Intercept Subtotal row to calculate discount first, then update layout -->
+        <xpath expr="//tr[@id='order_total_untaxed']" position="replace">
+            
+            <!-- Initialize the calculator variable -->
+            <t t-set="total_discount_amount" t-value="0.0"/>
+            
+            <!-- Loop through the cart items to add up the cash differences -->
+            <t t-foreach="website_sale_order.website_order_line" t-as="l">
+                <!-- Fallback Path A: Calculating the literal gap between unit_price_bd and unit_price -->
+                <t t-if="'unit_price_bd' in l.product_id._fields and 'unit_price' in l.product_id._fields and l.product_id.unit_price_bd &gt; l.product_id.unit_price" 
+                t-set="total_discount_amount" 
+                t-value="total_discount_amount + ((l.product_id.unit_price_bd - l.product_id.unit_price) * l.product_uom_qty)"/>
+                
+                <!-- Fallback Path B: Extracting cash value if using the product_discount percentage field -->
+                <t t-elif="'product_discount' in l.product_id._fields and l.product_id.product_discount &gt; 0" 
+                t-set="total_discount_amount" 
+                t-value="total_discount_amount + (l.price_reduce_taxexcl * (l.product_id.product_discount / (100.0 - l.product_id.product_discount)) * l.product_uom_qty)"/>
+                <t t-elif="'product_discount' in l._fields and l.product_discount &gt; 0" 
+                t-set="total_discount_amount" 
+                t-value="total_discount_amount + (l.price_reduce_taxexcl * (l.product_discount / (100.0 - l.product_discount)) * l.product_uom_qty)"/>
+            </t>
+
+            <!-- Render modified Subtotal row (Native Untaxed + Total Discount Amount) -->
+            <tr id="order_total_untaxed">
+                <td class="text-end border-0">Subtotal:</td>
+                <td class="text-xl-end border-0">
+                    <span t-out="website_sale_order.amount_untaxed + total_discount_amount" t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"/>
+                </td>
+            </tr>
+
+            <!-- Render row ONLY if total savings are greater than zero -->
+            <tr t-if="total_discount_amount &gt; 0" id="order_total_custom_discount" class="text-danger">
+                <td class="text-end border-0">Total Discount:</td>
+                <td class="text-xl-end border-0" style="white-space: nowrap;">
+                    <span t-out="total_discount_amount" t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"/>
+                </td>
+            </tr>
+            
+        </xpath>
+        
+    </template>
+
+</odoo>

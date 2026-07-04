@@ -1,0 +1,14 @@
+{
+    'name': 'Ecommerce Enhancements',
+    'author': 'Sherif Arafa',
+    'website': 'Under Construction',
+    'version': '1.0',
+    'summary': 'Adds More features to the e-commerce module',
+    'depends': ['account', 'website_sale', 'pa_extension', 'om_account_accountant', 'base', 'website', 'product','acc_enhance'],
+    'data': [
+        'security/ir.model.access.csv','views/product_product.xml','views/templates.xml',
+    ],
+    'installable': True,
+    'application': False,
+    'assets': {},
+}
