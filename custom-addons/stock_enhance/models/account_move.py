@@ -67,11 +67,123 @@ class ResConfigSettings(models.TransientModel):
             'account_move.default_selling_mode', default='retail'
         )
         return res
-
+    
+    
 class InvoiceStockMove(models.Model):
     _inherit = 'account.move'
 
     def action_stock_move(self):
+        if not self.picking_type_id:
+            raise UserError(_("Please select a picking type"))
+        
+        for order in self:
+            if not order.invoice_picking_id:
+                pick = {}
+                if order.picking_type_id.code == 'outgoing' and order.move_type != 'in_refund':
+                    pick = {
+                        'picking_type_id': order.picking_type_id.id,
+                        'partner_id': order.partner_id.id,
+                        'origin': order.name,
+                        'invoice_id': order.id,
+                        'location_dest_id': order.partner_id.property_stock_customer.id,
+                        'location_id': order.picking_type_id.default_location_src_id.id,
+                        'move_type': 'direct'
+                    }
+                elif order.picking_type_id.code == 'outgoing' and order.move_type == 'in_refund':
+                    pick = {
+                        'picking_type_id': order.picking_type_id.id,
+                        'partner_id': order.partner_id.id,
+                        'origin': order.name,
+                        'invoice_id': order.id,
+                        'location_dest_id': order.env.ref('stock.stock_location_suppliers').id,
+                        'location_id': order.picking_type_id.default_location_src_id.id,
+                        'move_type': 'direct',
+                        'from_rbill': True,
+                    }
+                elif order.picking_type_id.code == 'incoming' and order.move_type == 'out_refund':
+                    pick = {
+                        'picking_type_id': order.picking_type_id.id,
+                        'partner_id': order.partner_id.id,
+                        'origin': order.name,
+                        'invoice_id': order.id,
+                        'location_dest_id': order.picking_type_id.default_location_dest_id.id,
+                        'location_id': order.partner_id.property_stock_supplier.id,
+                        'move_type': 'direct',
+                        'is_return_from_credit_note': True,
+                    }
+                elif order.picking_type_id.code == 'incoming' and order.move_type != 'out_refund':
+                    pick = {
+                        'picking_type_id': order.picking_type_id.id,
+                        'partner_id': order.partner_id.id,
+                        'origin': order.name,
+                        'invoice_id': order.id,
+                        'location_dest_id': order.picking_type_id.default_location_dest_id.id,
+                        'location_id': order.partner_id.property_stock_supplier.id,
+                        'move_type': 'direct'
+                    }
+                    
+                picking = self.env['stock.picking'].create(pick)
+                order.write({'invoice_picking_id': picking.id, 'picking_count': 1})
+            else:
+                picking = order.invoice_picking_id
+
+            existing_moves = self.env['stock.move'].search([('picking_id', '=', picking.id)])
+            if not existing_moves:
+                move_data = []
+                for line in order.invoice_line_ids.filtered(lambda r: r.product_id.type in ['product', 'consu']):
+                    bom = self.env['mrp.bom'].search([
+                        ('product_tmpl_id', '=', line.product_id.product_tmpl_id.id),
+                        ('type', '=', 'phantom')
+                    ], limit=1)
+                    
+                    if bom:
+                        # EXPLOSION FIX: bom.explode returns (mrp.bom.line, line_data) tuples
+                        dummy, components = bom.explode(line.product_id, line.quantity)
+                        for bom_line, b_line_data in components:
+                            move_data.append({
+                                'line': line, 
+                                'product': bom_line.product_id,       # Extract the actual product
+                                'qty': b_line_data['qty'], 
+                                'uom_id': bom_line.product_uom_id.id  # Use the component's UoM
+                            })
+                    else:
+                        move_data.append({
+                            'line': line, 
+                            'product': line.product_id, 
+                            'qty': line.quantity, 
+                            'uom_id': line.product_uom_id.id
+                        })
+                
+                moves = self._create_stock_moves_from_data(picking, move_data)
+                
+                if order.move_type == 'out_invoice':
+                    move_ids = moves._action_confirm_en()
+                else:
+                    move_ids = moves._action_confirm()
+                move_ids._action_assign()
+
+    def _create_stock_moves_from_data(self, picking, move_data):
+        moves = self.env['stock.move']
+        for data in move_data:
+            line = data['line']
+            template = {
+                'name': line.name or data['product'].name,
+                'product_id': data['product'].id,
+                'product_uom': data['uom_id'],
+                'product_uom_qty': data['qty'],
+                'location_id': picking.location_id.id,
+                'location_dest_id': picking.location_dest_id.id,
+                'picking_id': picking.id,
+                'state': 'draft',
+                'company_id': line.move_id.company_id.id,
+                'price_unit': line.price_unit if data['product'] == line.product_id else 0.0,
+                'picking_type_id': picking.picking_type_id.id,
+                'warehouse_id': picking.picking_type_id.warehouse_id.id,
+            }
+            moves += self.env['stock.move'].create(template)
+        return moves
+    
+    def action_stock_move_old(self):
         if not self.picking_type_id:
             raise UserError(_(
                 " Please select a picking type"))
