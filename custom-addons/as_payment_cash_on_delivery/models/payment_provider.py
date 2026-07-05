@@ -1,0 +1,70 @@
+# -*- coding: utf-8 -*-
+
+from odoo import api, fields, models
+
+
+class PaymentProvider(models.Model):
+    _inherit = 'payment.provider'
+
+    code = fields.Selection(
+        selection_add=[('cash_on_delivery', 'Cash on Delivery')],
+        ondelete={'cash_on_delivery': 'set default'},
+    )
+
+    @api.depends('code')
+    def _compute_view_configuration_fields(self):
+        """Hide online-provider configuration that is not relevant for COD."""
+        super()._compute_view_configuration_fields()
+        self.filtered(lambda p: p.code == 'cash_on_delivery').update({
+            'show_credentials_page': False,
+            'show_allow_tokenization': False,
+            'show_allow_express_checkout': False,
+            'show_payment_icon_ids': False,
+            'show_pending_msg': False,
+        })
+
+    def _compute_feature_support_fields(self):
+        """COD is registered immediately and does not use manual capture."""
+        super()._compute_feature_support_fields()
+        self.filtered(lambda p: p.code == 'cash_on_delivery').update({
+            'support_manual_capture': False,
+            'support_tokenization': False,
+            'support_express_checkout': False,
+            'support_refund': None,
+            'support_fees': False,
+        })
+
+    @api.depends('code', 'state', 'company_id')
+    def _compute_journal_id(self):
+        """Fallback to a cash journal for COD when no bank journal is available."""
+        super()._compute_journal_id()
+        cod_providers = self.filtered(
+            lambda p: p.code == 'cash_on_delivery'
+            and p.state in ('enabled', 'test')
+            and not p.journal_id
+        )
+        for provider in cod_providers:
+            provider.journal_id = self.env['account.journal'].search([
+                ('company_id', '=', provider.company_id.id),
+                ('type', 'in', ('bank', 'cash')),
+            ], limit=1)
+            if provider.id:
+                provider._ensure_payment_method_line()
+
+    @api.model
+    def _get_compatible_providers(self, *args, sale_order_id=None, **kwargs):
+        """Limit COD to non-service sale orders in website checkout/payment flows."""
+        providers = super()._get_compatible_providers(
+            *args, sale_order_id=sale_order_id, **kwargs
+        )
+        cod_providers = providers.filtered(lambda p: p.code == 'cash_on_delivery')
+        if not cod_providers:
+            return providers
+
+        order = self.env['sale.order'].sudo()
+        if sale_order_id:
+            order = order.browse(sale_order_id).exists()
+        if not order or order.only_services:
+            providers -= cod_providers
+
+        return providers

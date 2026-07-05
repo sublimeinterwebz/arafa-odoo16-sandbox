@@ -913,7 +913,7 @@ class AccountMove(models.Model):
                 continue
 
             # Case 1: Transfer exists but not validated
-            if picking.state != 'done':
+            if picking.state not in ('done', 'cancel'):
                 # Delete the picking (also deletes stock moves & lines)
                 picking.unlink()
                 # Reset counters & clear picking link

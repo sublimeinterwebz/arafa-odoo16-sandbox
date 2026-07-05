@@ -1,0 +1,117 @@
+<section class="py-5" style="background-color:#023e5f; color:#ffffff;">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <p class="mb-2" style="font-weight:700; color:#9de8ff;">Odoo 16 Payment Provider</p>
+                <h1 class="mb-3" style="font-weight:800; color:#ffffff;">Cash on Delivery</h1>
+                <p class="lead mb-4" style="color:#eef9ff;">
+                    Let customers confirm eligible eCommerce orders and pay when the order is delivered.
+                </p>
+                <a href="#features" class="btn btn-light mr-2">View features</a>
+                <a href="#screenshots" class="btn btn-outline-light mr-2">View screenshots</a>
+                <a href="mailto:info@advanced-sol.com" class="btn btn-primary">Contact support</a>
+            </div>
+            <div class="col-md-4 mt-4 mt-md-0">
+                <img class="img-fluid rounded border" src="banner.png" alt="Cash on Delivery for Odoo">
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container py-5" id="overview">
+    <div class="row">
+        <div class="col-md-10">
+            <h2 class="mb-3">Overview</h2>
+            <p>
+                Cash on Delivery adds a local Odoo payment provider for website checkout. Customers can choose the
+                provider during checkout, confirm the order, and pay outside the online payment flow when the delivery
+                is made.
+            </p>
+            <p>
+                The module uses Odoo payment transactions, supports bank and cash journals, and keeps the payment
+                workflow inside Odoo without sending order or customer data to an external gateway.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="container py-4" id="features">
+    <h2 class="mb-4">Features</h2>
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <h4>Checkout payment option</h4>
+            <ul>
+                <li>Adds Cash on Delivery as an Odoo payment provider.</li>
+                <li>Displays the provider in website checkout for eligible orders.</li>
+                <li>Confirms the transaction through Odoo's standard payment status flow.</li>
+            </ul>
+        </div>
+        <div class="col-md-6 mb-4">
+            <h4>Order eligibility</h4>
+            <ul>
+                <li>Available for physical-product orders.</li>
+                <li>Works with Odoo Website Sale checkout.</li>
+            </ul>
+        </div>
+        <div class="col-md-6 mb-4">
+            <h4>Accounting setup</h4>
+            <ul>
+                <li>Allows bank and cash journals for the provider.</li>
+                <li>Falls back to an available bank or cash journal during setup.</li>
+                <li>Creates the needed payment method line for the selected journal.</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="container py-4" id="setup">
+    <h2 class="mb-4">Setup</h2>
+    <ol>
+        <li>Install the module and update the Odoo app list.</li>
+        <li>Open Website or Accounting payment providers and enable Cash on Delivery.</li>
+        <li>Select the bank or cash journal that should receive Cash on Delivery payments.</li>
+        <li>Publish the provider for website checkout.</li>
+    </ol>
+</section>
+
+<section class="container py-4" id="requirements">
+    <h2 class="mb-4">Requirements</h2>
+    <ul>
+        <li>Odoo 16.</li>
+        <li>Website Sale installed and configured.</li>
+        <li>Accounting payment providers enabled.</li>
+        <li>A bank or cash journal for Cash on Delivery transactions.</li>
+    </ul>
+</section>
+
+<section class="container py-5" id="screenshots">
+    <h2 class="mb-4">Screenshots</h2>
+    <div class="row">
+        <div class="col-12 mb-5">
+            <h4 class="mb-3">Payment provider configuration</h4>
+            <p>
+                Enable Cash on Delivery, configure its availability, and assign the cash or bank journal used for
+                Cash on Delivery transactions.
+            </p>
+            <img class="img-fluid border" src="assets/screenshots/payment_config.png" alt="Cash on Delivery payment provider configuration">
+        </div>
+        <div class="col-12 mb-4">
+            <h4 class="mb-3">Website checkout payment option</h4>
+            <p>
+                Customers can select Cash on Delivery during checkout and confirm the order without leaving Odoo's
+                standard payment flow.
+            </p>
+            <img class="img-fluid border" src="assets/screenshots/order_confirm.png" alt="Cash on Delivery option in website checkout">
+        </div>
+    </div>
+</section>
+
+<section class="py-4" style="background-color:#f6f7fb;" id="support">
+    <div class="container">
+        <h2 class="mb-3">Support</h2>
+        <p class="mb-0">
+            For support and configuration help, contact
+            <a href="mailto:info@advanced-sol.com">info@advanced-sol.com</a>.
+        </p>
+    </div>
+</section>

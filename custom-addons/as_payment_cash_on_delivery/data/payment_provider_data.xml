@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <record id="payment_provider_cash_on_delivery" model="payment.provider">
+        <field name="name">Cash on Delivery</field>
+        <field name="sequence">35</field>
+        <field name="display_as">Cash on Delivery</field>
+        <field name="code">cash_on_delivery</field>
+        <field name="redirect_form_view_id" ref="redirect_form"/>
+        <field name="pre_msg"><![CDATA[<p>Pay with cash when your order is delivered.</p>]]></field>
+        <field name="done_msg"><![CDATA[<p>Your order has been confirmed. Cash on Delivery has been registered.</p>]]></field>
+    </record>
+
+</odoo>
