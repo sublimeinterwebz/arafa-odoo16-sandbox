@@ -16,6 +16,12 @@ class ResCompany(models.Model):
         domain=[('account_type', '=', 'asset_current')],
     )
 
+    external_manufacturing_service_account_id = fields.Many2one(
+        'account.account',
+        string='Manufacturing Service Account',
+        domain=[('account_type', '=', 'expense')],
+    )
+
 
 class ResConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'
@@ -27,5 +33,10 @@ class ResConfigSettings(models.TransientModel):
 
     external_manufacturing_offset_account_id = fields.Many2one(
         related='company_id.external_manufacturing_offset_account_id',
+        readonly=False,
+    )
+
+    external_manufacturing_service_account_id = fields.Many2one(
+        related='company_id.external_manufacturing_service_account_id',
         readonly=False,
     )

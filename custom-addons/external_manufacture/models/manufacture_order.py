@@ -1,5 +1,6 @@
 from odoo import models, fields, api,_
 from odoo.exceptions import UserError
+from odoo.tools import float_compare
 
 class ManufactureOrder(models.Model):
     _name = 'manufacture.order'
@@ -345,14 +346,103 @@ class ManufactureOrder(models.Model):
 
             # Finalize the MO
             mo.state = 'finalized'
-    
+
     def post_external_manufacturing_difference(self):
         for mo in self:
             cost = mo.total_cost
             value = mo.value_out
             difference = cost - value
+            service_cost = mo.service_cost
 
-            if difference < 0:
+            currency = self.env.company.currency_id # or mo.currency_id if your model has one
+            
+            # 1. Validation check
+            if float_compare(value, cost, precision_rounding=currency.rounding) == 1:
+                raise UserError(_("Cannot finalize: Finished goods value (%s) exceeds total manufacturing cost (%s).") % (value, cost))
+
+            # Get accounts from settings
+            company = self.env.company
+            expense_account = company.external_manufacturing_expense_account_id
+            offset_account = company.external_manufacturing_offset_account_id
+            service_account = company.external_manufacturing_service_account_id
+
+            if not offset_account:
+                raise UserError(_("Please configure the External Manufacturing Offset account in Inventory settings."))
+
+            # Initialize an empty list for journal items
+            line_ids = []
+
+            # 2. UNCONDITIONAL ACTION: Post Service Cost
+            # (We check > 0 to prevent Odoo from rejecting 0.0 value journal items)
+            if float_compare(service_cost, 0.0, precision_rounding=currency.rounding) == 1:
+                if not service_account:
+                    raise UserError(_("Please configure the External Manufacturing Service account in Inventory settings."))
+                
+                line_ids.extend([
+                    (0, 0, {
+                        'name': _('Service Cost Allocation - MO %s') % mo.order_name,
+                        'account_id': offset_account.id,
+                        'debit': service_cost,
+                        'credit': 0.0,
+                    }),
+                    (0, 0, {
+                        'name': _('Service Cost - MO %s') % mo.order_name,
+                        'account_id': service_account.id,
+                        'debit': 0.0,
+                        'credit': service_cost,
+                    })
+                ])
+
+            # 3. CONDITIONAL ACTION: Post Difference Adjustment
+            if float_compare(difference, 0.0, precision_rounding=currency.rounding) == 1:
+                if not expense_account:
+                    raise UserError(_("Please configure the External Manufacturing Expense account in Inventory settings."))
+                
+                line_ids.extend([
+                    (0, 0, {
+                        'name': _('Manufacturing Cost Adjustment - MO %s') % mo.order_name,
+                        'account_id': expense_account.id,
+                        'debit': difference,
+                        'credit': 0.0,
+                    }),
+                    (0, 0, {
+                        'name': _('Manufacturing Offset - MO %s') % mo.order_name,
+                        'account_id': offset_account.id,
+                        'debit': 0.0,
+                        'credit': difference,
+                    }),
+                ])
+
+            # 4. Create Journal Entry if we have any lines to post
+            if line_ids:
+                move = self.env['account.move'].create({
+                    'ref': _('External Manufacturing Entry - MO %s') % mo.order_name,
+                    'move_type': 'entry',
+                    'date': fields.Date.context_today(self),
+                    'journal_id': self.env['account.journal'].search([('type', '=', 'general')], limit=1).id,
+                    'line_ids': line_ids
+                })
+                move.action_post()
+
+                # Build a dynamic chatter message so users know exactly what was posted
+                msg_body = _("<b>Manufacturing Accounting Entries Posted:</b><br/>")
+                if service_cost > 0:
+                    msg_body += _("• Service Cost (%.2f) posted. Debit: %s, Credit: %s.<br/>") % (
+                        service_cost, offset_account.display_name, service_account.display_name)
+                if difference > 0:
+                    msg_body += _("• Difference (%.2f) posted. Debit: %s, Credit: %s.") % (
+                        difference, expense_account.display_name, offset_account.display_name)
+                
+                mo.message_post(body=msg_body)
+    
+    def post_external_manufacturing_difference_old(self):
+        for mo in self:
+            cost = mo.total_cost
+            value = mo.value_out
+            difference = cost - value
+
+            currency = self.env.company.currency_id # or mo.currency_id if your model has one
+            if float_compare(value, cost, precision_rounding=currency.rounding) == 1:
                 raise UserError(_("Cannot finalize: Finished goods value (%s) exceeds total manufacturing cost (%s).") % (value, cost))
 
             elif difference > 0:
@@ -408,6 +498,105 @@ class ManufactureOrder(models.Model):
         # Call super AFTER deleting child records
         return super().unlink()
 
+    def action_distribute_costs(self):
+        """
+        Distributes material_cost and service_cost across lines_out_ids.
+        Only executes if state is 'receipt' and all raw materials share the same product template.
+        Lines with an ordered quantity of zero retain their standard variant cost.
+        """
+        self.ensure_one()
+
+        # 1. State Check
+        if self.state != 'receipt':
+            raise UserError("Costs can only be distributed when the order is in the 'Received' state.")
+
+        if not self.lines_in_ids:
+            return
+
+        eligible_lines = self.lines_in_ids.filtered(lambda l: l.expected_qty > 0)
+        zero_qty_lines = self.lines_in_ids.filtered(lambda l: l.expected_qty <= 0)
+        templates = eligible_lines.mapped('product_id.product_tmpl_id')
+
+        if len(templates) > 1:
+            raise UserError("Cannot distribute costs automatically because the Raw Materials belong to multiple different Product Templates.")
+
+        # Handle zero-qty lines first (reset to standard price)
+        for line in zero_qty_lines:
+            line.cost = line.product_id.standard_price if line.product_id else 0.0
+
+        # If there are no lines with quantities greater than zero, we can stop here
+        if not eligible_lines:
+            return
+
+        # 4. Calculate total pool and distribute
+        zero_lines_cost = sum(zero_qty_lines.mapped('total_cost'))
+        total_pool = (self.material_cost + self.service_cost) - zero_lines_cost
+        total_qty = sum(eligible_lines.mapped('received_qty'))
+
+        if total_qty > 0:
+            # Calculate unit cost to distribute evenly based on total quantity
+            distributed_unit_cost = total_pool / total_qty
+            
+            for line in eligible_lines:
+                line.cost = distributed_unit_cost
+
+    @api.returns('self', lambda value: value.id)
+    def copy(self, default=None):
+        default = dict(default or {})
+        
+        # 1. Update reference and reset state
+        default['order_name'] = _("%s (Copy)") % (self.order_name or '')
+        default['state'] = 'draft'
+
+        # 2. Extract and duplicate raw material lines (lines_out_ids)
+        if self.lines_out_ids:
+            lines_out_commands = []
+            for line in self.lines_out_ids:
+                line_data = line.copy_data()[0]
+                
+                # Exclude stock moves and operational receipts
+                line_data.pop('move_id', None)
+                line_data.pop('received_qty', None)  # Handles clear if fields are named 'received_qty' or 'delivered_qty'
+                line_data.pop('delivered_qty', None) # Adding delivered_qty just in case based on your model layout
+                
+                lines_out_commands.append((0, 0, line_data))
+            default['lines_out_ids'] = lines_out_commands
+
+        # 3. Extract and duplicate finished goods lines (lines_in_ids)
+        if self.lines_in_ids:
+            lines_in_commands = []
+            
+            # 💡 Filter out lines where expected_qty is 0 (or less)
+            valid_lines = self.lines_in_ids.filtered(lambda l: l.expected_qty > 0)
+            
+            for line in valid_lines:
+                line_data = line.copy_data()[0]
+                
+                # Exclude stock moves and operational receipts
+                line_data.pop('move_id', None)
+                line_data.pop('received_qty', None)
+                line_data.pop('delivered_qty', None)
+                line_data.pop('cost', None) 
+                
+                lines_in_commands.append((0, 0, line_data))
+                
+            default['lines_in_ids'] = lines_in_commands
+            default['lines_in_ids_2'] = False 
+
+        # 4. Extract and duplicate service lines (service_lines_ids)
+        if self.service_lines_ids:
+            service_commands = []
+            for line in self.service_lines_ids:
+                line_data = line.copy_data()[0]
+                
+                # Exclude linked financial journal entries
+                line_data.pop('account_move_id', None)
+                
+                service_commands.append((0, 0, line_data))
+            default['service_lines_ids'] = service_commands
+
+        return super(ManufactureOrder, self).copy(default)
+
 
 #==============confirmation wizard====================================================================
 
@@ -431,3 +620,6 @@ class ConfirmBackToDeliveredWizard(models.TransientModel):
         pickings_to_delete.unlink()
         lines_with_picking.write({'picking_id': False})
         order.state = 'delivered'
+
+    
+    

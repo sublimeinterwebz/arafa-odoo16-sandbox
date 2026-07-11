@@ -1,4 +1,4 @@
-from odoo import models, fields, api, _ , exceptions, Command
+from odoo import models, fields, api,_ , exceptions, Command
 from datetime import date
 from dateutil.relativedelta import relativedelta
 from datetime import datetime
@@ -9,6 +9,7 @@ from odoo.tools.float_utils import float_round
 import logging
 from lxml import etree
 from odoo.tools import float_is_zero
+from odoo.tools import float_round
 
 _logger = logging.getLogger(__name__)
 
@@ -839,7 +840,7 @@ class AccountMove(models.Model):
                     # 1. Explode the kit down to its core components using a base qty of 1
                     try:
                         # explode() returns (bom, bom_lines)
-                        _, bom_lines = kit_bom.explode(product, 1.0)
+                        bom, bom_lines = kit_bom.explode(product, 1.0)
                         
                         kit_possibilities = []
                         for bom_line, bom_line_data in bom_lines:

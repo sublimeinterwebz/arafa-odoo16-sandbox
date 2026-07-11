@@ -33,6 +33,17 @@
                             </div>
                         </div>
                     </div>
+                    <!-- Service account picker -->
+                    <div class="col-12 col-lg-6">
+                        <div class="setting">
+                            <label for="external_manufacturing_service_account_id" string="Service Account"/>
+                            <field name="external_manufacturing_service_account_id" class="w-100"/>
+                            <div class="text-muted">
+                                Expense account where costs of manufacturing services are recorded.
+                            </div>
+                        </div>
+                    </div>
+                    
                 </div>
 
             </xpath>

@@ -44,6 +44,12 @@
                         class="btn-primary"
                         attrs="{'invisible': [('state', '!=', 'receipt')]}"/>
 
+                    <button name="action_distribute_costs" 
+                        string="Distribute Costs" 
+                        type="object" 
+                        class="oe_highlight" 
+                        attrs="{'invisible': [('state', '!=', 'receipt')]}"/>
+
                     <field name="state" widget="statusbar"
                         statusbar_visible="draft,delivered,in_progress,receipt,finalized"
                         attrs="{'invisible': [('state', '=', 'cancelled')]}"/>
