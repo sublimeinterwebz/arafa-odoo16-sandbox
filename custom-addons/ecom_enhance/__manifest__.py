@@ -6,7 +6,7 @@
     'summary': 'Adds More features to the e-commerce module',
     'depends': ['account', 'website_sale', 'pa_extension', 'om_account_accountant', 'base', 'website', 'product','acc_enhance'],
     'data': [
-        'security/ir.model.access.csv','views/product_product.xml','views/templates.xml',
+        'security/ir.model.access.csv','views/product_product.xml','views/templates.xml','views/res_config_settings_views.xml',
     ],
     'installable': True,
     'application': False,

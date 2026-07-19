@@ -79,4 +79,210 @@
         
     </template>
 
+
+    <!-- 1. Address Page Formatting Rules (Kept intact) -->
+    <template id="custom_address_fields" inherit_id="website_sale.address" priority="99">
+        <xpath expr="//t[@t-set='zip_city']" position="replace">
+            <t t-set="zip_city" t-value="['city']"/>
+        </xpath>
+
+        <xpath expr="//div[contains(@t-attf-class, 'div_city')]" position="replace">
+            <!-- Cleared out duplicate default fields -->
+        </xpath>
+
+        <xpath expr="//div[contains(@t-attf-class, 'div_state')]" position="after">
+            <div t-attf-class="mb-3 #{error.get('city') and 'o_has_error' or ''} col-md-12 div_city">
+                <label class="col-form-label" for="city">City</label>
+                <input type="text" name="city" t-attf-class="form-control #{error.get('city') and 'is-invalid' or ''}" t-att-value="'city' in checkout and checkout['city']" />
+            </div>
+        </xpath>
+   
+        <xpath expr="//input[@name='email']" position="attributes">
+            <attribute name="required">False</attribute>
+        </xpath>
+
+    </template>
+
+
+    <!-- 2. FIXED: Pre-Confirmation Upload inside the Payment container with Compression -->
+    <template id="payment_proof_upload_before_confirm" inherit_id="website_sale.payment" priority="30">
+        <xpath expr="//div[@id='payment_method']" position="inside">
+            
+            <div class="card mb-4 border-warning shadow-sm d-none" id="wire_transfer_upload_container">
+                <div class="card-header bg-warning text-dark d-flex align-items-center">
+                    <i class="fa fa-camera me-2"></i>
+                    <h6 class="card-title mb-0 font-weight-bold">Required: Wire Transfer Receipt</h6>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small mb-2">
+                        If you intend to pay via <b>Bank Transfer</b>, its perferable to user an instant transfer and to upload a clear image or PDF document confirming your payment as this speeds order processing and confirmation.
+                    </p>
+                    
+                    <div class="form-group mb-2">
+                        <input type="file" id="wire_proof_file" class="form-control" accept="image/*,application/pdf"/>
+                    </div>
+                    
+                    <div id="upload_status" class="small font-weight-bold">
+                        <span class="text-muted"><i class="fa fa-info-circle"></i> Waiting for file selection...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Intercept, Toggling, and Compression Scripts -->
+            <script type="text/javascript">
+                document.addEventListener('DOMContentLoaded', function () {
+                    var fileInput = document.getElementById('wire_proof_file');
+                    var statusDiv = document.getElementById('upload_status');
+                    var uploadContainer = document.getElementById('wire_transfer_upload_container');
+                    var isUploaded = false;
+
+                    // Helper Function: Check if the selected method is STRICTLY Wire Transfer
+                    function updateVisibility() {
+                        var checkedRadio = document.querySelector('input[name="o_payment_radio"]:checked');
+                        var isWireTransfer = false;
+                        
+                        if (checkedRadio) {
+                            var container = checkedRadio.closest('label') || checkedRadio.closest('.o_payment_option_card') || checkedRadio.parentElement;
+                            var labelText = container ? container.textContent.toLowerCase() : '';
+                            var providerCode = checkedRadio.getAttribute('data-provider') || checkedRadio.getAttribute('data-provider-code') || '';
+                            
+                            if (providerCode === 'custom' || providerCode === 'transfer' || checkedRadio.id.indexOf('custom') !== -1 || checkedRadio.id.indexOf('transfer') !== -1) {
+                                if (labelText.indexOf('wire') !== -1 || labelText.indexOf('transfer') !== -1) {
+                                    if (labelText.indexOf('shop') === -1 &amp;&amp; labelText.indexOf('cash') === -1) {
+                                        isWireTransfer = true;
+                                    }
+                                }
+                            }
+                        }
+
+                        if (isWireTransfer) {
+                            uploadContainer.classList.remove('d-none');
+                        } else {
+                            uploadContainer.classList.add('d-none');
+                        }
+                        return isWireTransfer;
+                    }
+
+                    setTimeout(updateVisibility, 500);
+
+                    var paymentMethodContainer = document.getElementById('payment_method');
+                    if (paymentMethodContainer) {
+                        paymentMethodContainer.addEventListener('click', function () {
+                            setTimeout(updateVisibility, 50);
+                        });
+                        paymentMethodContainer.addEventListener('change', function () {
+                            updateVisibility();
+                        });
+                    }
+
+                    // Helper function to handle AJAX Transmission
+                    function uploadToServer(fileName, base64Data) {
+                        fetch('/shop/payment/upload_proof_ajax', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                jsonrpc: "2.0",
+                                method: "call",
+                                params: {
+                                    file_name: fileName,
+                                    file_content: base64Data
+                                }
+                            })
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.result &amp;&amp; data.result.success) {
+                                isUploaded = true;
+                                statusDiv.innerHTML = '<span class="text-success"><i class="fa fa-check-circle"></i> Verification receipt attached successfully!</span>';
+                            } else {
+                                statusDiv.innerHTML = '<span class="text-danger"><i class="fa fa-times-circle"></i> Transmission failed. Please try again.</span>';
+                                fileInput.value = '';
+                                isUploaded = false;
+                            }
+                        })
+                        .catch(error => {
+                            statusDiv.innerHTML = '<span class="text-danger"><i class="fa fa-times-circle"></i> Network connection error occurred.</span>';
+                            fileInput.value = '';
+                            isUploaded = false;
+                        });
+                    }
+
+                    // Handle File Upload AJAX with Image Compression
+                    if (fileInput) {
+                        fileInput.addEventListener('change', function () {
+                            var file = fileInput.files[0];
+                            if (!file) return;
+
+                            statusDiv.innerHTML = '<span class="text-info"><i class="fa fa-spinner fa-spin"></i> Processing and optimizing file...</span>';
+                            
+                            var reader = new FileReader();
+                            reader.onload = function (e) {
+                                var base64Content = e.target.result;
+                                
+                                // Apply compression ONLY if it's an image
+                                if (file.type.startsWith('image/')) {
+                                    var img = new Image();
+                                    img.src = base64Content;
+                                    
+                                    img.onload = function() {
+                                        var canvas = document.createElement('canvas');
+                                        var MAX_SIZE = 1024;
+                                        var width = img.width;
+                                        var height = img.height;
+
+                                        if (width > height &amp;&amp; width > MAX_SIZE) {
+                                            height *= MAX_SIZE / width;
+                                            width = MAX_SIZE;
+                                        } else if (height > MAX_SIZE) {
+                                            width *= MAX_SIZE / height;
+                                            height = MAX_SIZE;
+                                        }
+
+                                        canvas.width = width;
+                                        canvas.height = height;
+                                        var ctx = canvas.getContext("2d");
+                                        ctx.drawImage(img, 0, 0, width, height);
+
+                                        var compressedBase64 = canvas.toDataURL("image/jpeg", 0.6);
+                                        console.log("Image optimized: Server saved from heavy load.");
+                                        
+                                        // Send compressed image
+                                        uploadToServer(file.name, compressedBase64);
+                                    };
+                                    
+                                    img.onerror = function() {
+                                        console.error("Failed to load image for compression. Uploading original.");
+                                        uploadToServer(file.name, base64Content);
+                                    };
+                                } else {
+                                    // Bypass compression for PDFs
+                                    console.log("Non-image file detected. Bypassing optimization.");
+                                    uploadToServer(file.name, base64Content);
+                                }
+                            };
+                            reader.readAsDataURL(file);
+                        });
+                    }
+
+                    // Intercept Payment Submit Button
+                    document.addEventListener('click', function (event) {
+                        var target = event.target;
+                        
+                        if (target &amp;&amp; (target.classList.contains('o_payment_submit_button') || target.closest('.o_payment_submit_button') || target.id === 'o_payment_form_submit')) {
+                            var isWireActive = updateVisibility();
+
+                            if (isWireActive &amp;&amp; !isUploaded) {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                alert('Verification Intercept: Please select and upload your bank transfer receipt photo before confirming your order execution.');
+                                fileInput.focus();
+                                fileInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }
+                        }
+                    }, true);
+                });
+            </script>
+        </xpath>
+    </template>
+
 </odoo>

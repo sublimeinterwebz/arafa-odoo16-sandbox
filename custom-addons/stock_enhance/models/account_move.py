@@ -158,7 +158,7 @@ class InvoiceStockMove(models.Model):
                             final_moves += new_move
                             
                         # Delete the original draft move for the kit
-                        move.unlink()
+                        move.sudo().unlink()
                     else:
                         final_moves += move
                 
