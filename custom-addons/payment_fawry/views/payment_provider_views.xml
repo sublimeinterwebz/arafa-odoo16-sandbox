@@ -5,11 +5,37 @@
         <field name="model">payment.provider</field>
         <field name="inherit_id" ref="payment.payment_provider_form"/>
         <field name="arch" type="xml">
-            <!-- Target the group 'provider_credentials' inside the Credentials notebook page -->
+            
+            <!-- 1. Inject the standard Publish/Unpublish button box at the top of the form sheet -->
+            <xpath expr="//field[@name='image_128']" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_toggle_is_published" type="object" class="oe_stat_button" icon="fa-globe">
+                        <field name="is_published" widget="website_publish_button"/>
+                    </button>
+                </div>
+            </xpath>
+
+            <!-- 2. Target the group 'provider_credentials' inside the Credentials notebook page -->
             <xpath expr="//group[@name='provider_credentials']" position="inside">
                 <field name="fawry_merchant_code" attrs="{'required': [('code', '=', 'fawry')]}"/>
-                <field name="fawry_security_key" attrs="{'required': [('code', '=', 'fawry')]}" password="True"/>
+                <field name="fawry_secret_key" attrs="{'required': [('code', '=', 'fawry')]}" password="True"/>
             </xpath>
+            
         </field>
     </record>
+
+
+    <template id="fawry_payment_error_checkout" inherit_id="payment.checkout" name="Fawry Payment Error Notice">
+        <!-- Target the parent container of the payment options list -->
+        <xpath expr="//input[@name='o_payment_radio']/ancestor::form" position="before">
+            <t t-if="request.params.get('fawry_error')">
+                <div class="mb-3 d-flex align-items-center" 
+                     style="color: #dc3545; background: transparent; border: none; padding: 0; font-family: inherit; font-size: 1rem; font-weight: 500;">
+                    <i class="fa fa-exclamation-circle me-2" style="font-size: 1.1rem;"></i>
+                    <span t-esc="request.params.get('fawry_error')"/>
+                </div>
+            </t>
+        </xpath>
+    </template>
+
 </odoo>

@@ -6,6 +6,14 @@
         <field name="model">payment.provider</field>
         <field name="inherit_id" ref="account_payment.payment_provider_form"/>
         <field name="arch" type="xml">
+
+
+            <field name="state" position="after">
+                <field name="require_proof_of_payment" 
+                    attrs="{'invisible': [('code', '!=', 'cash_on_delivery')]}"/>
+                <field name="state_of_payment" 
+                    attrs="{'invisible': [('code', '!=', 'cash_on_delivery')]}"/>
+            </field>
             <field name="journal_id" position="replace">
                 <field name="journal_id"
                     context="{'default_type': 'bank'}"

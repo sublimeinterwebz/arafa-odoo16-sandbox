@@ -12,7 +12,7 @@ class PaymentProvider(models.Model):
         help="The merchant code provided by Fawry.",
         required_if_provider='fawry'
     )
-    fawry_security_key = fields.Char(
+    fawry_secret_key = fields.Char(
         string="Security Key",
         help="The security key for hashing requests.",
         required_if_provider='fawry',

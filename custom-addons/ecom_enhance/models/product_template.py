@@ -62,3 +62,36 @@ class ProductTemplate(models.Model):
             )
             
         return [line for line in variant_attribute_lines if line['attribute_values']]
+
+
+    allow_sample = fields.Boolean(
+        string="Allow Sample Ordering", 
+        default=False,
+        help="Check this to allow customers to order swatches/samples of this fabric."
+    )
+
+    sample_price = fields.Float(
+        string="Sample Price", 
+        default=50.0,  # Set your default swatch price here
+        help="Price charged for a swatch of this specific fabric."
+    )
+
+    sample_product_id = fields.Many2one(
+        'product.product',
+        string="Linked Sample Product",
+        help="Select the generic 'Fabric Swatch' product used for cart additions."
+    )
+
+    # Secure computed field to bypass public user permission restrictions (like mrp.bom)
+    show_sample_button = fields.Boolean(
+        compute='_compute_show_sample_button',
+        string="Show Sample Button"
+    )
+
+    @api.depends('allow_sample', 'product_variant_ids', 'product_variant_ids.qty_available')
+    def _compute_show_sample_button(self):
+        for template in self:
+            # .sudo() prevents any 403 Access Errors for public website visitors
+            variant = template.product_variant_id
+            has_stock = variant and variant.sudo().qty_available > 0
+            template.show_sample_button = bool(template.allow_sample and has_stock)

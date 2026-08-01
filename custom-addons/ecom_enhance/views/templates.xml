@@ -11,16 +11,21 @@
         
     </template>
 
-    <template id="cart_lines_inherit_product_discount" inherit_id="website_sale.cart_lines">
+    <template id="cart_lines_inherit_product_discount_and_swatch" inherit_id="website_sale.cart_lines">
         <!-- Target the product name table cell -->
         <xpath expr="//td[hasclass('td-product_name')]" position="inside">
             
-            <!-- Safe dictionary lookup to fetch the raw field value -->
+            <!-- 1. Display specific fabric description underneath in a smaller font for swatches -->
+            <div t-if="line.is_fabric_swatch" class="text-muted small mt-1">
+                <i class="fa fa-scissors me-1"/> <t t-out="line.name"/>
+            </div>
+
+            <!-- 2. Safe dictionary lookup to fetch the raw discount field value -->
             <t t-set="discount_val" t-value="None"/>
             <t t-if="'product_discount' in line.product_id._fields" t-set="discount_val" t-value="line.product_id.product_discount"/>
             <t t-elif="'product_discount' in line._fields" t-set="discount_val" t-value="line.product_discount"/>
 
-            <!-- Only display the badge if the discount is set and explicitly greater than zero -->
+            <!-- 3. Only display the discount badge if the discount is set and explicitly greater than zero -->
             <div t-if="discount_val and float(discount_val) &gt; 0" class="mt-1">
                 <span class="badge bg-danger-light text-danger border border-danger" style="font-size: 0.8rem; padding: 0.25em 0.5em; font-weight: 500;">
                     <i class="fa fa-tags me-1"/> Discount: <t t-out="int(discount_val)"/>%
@@ -29,7 +34,7 @@
 
         </xpath>
     </template>
-
+    
     <template id="total_inherit_discount_and_taxes" inherit_id="website_sale.total">
             
         <!-- 1. Hide the Taxes row automatically if the tax amount evaluates to 0 -->
@@ -80,6 +85,7 @@
     </template>
 
 
+
     <!-- 1. Address Page Formatting Rules (Kept intact) -->
     <template id="custom_address_fields" inherit_id="website_sale.address" priority="99">
         <xpath expr="//t[@t-set='zip_city']" position="replace">
@@ -103,6 +109,9 @@
 
     </template>
 
+    <!-- 2. FIXED: Pre-Confirmation Upload inside the Payment container 
+
+-->
 
     <!-- 2. FIXED: Pre-Confirmation Upload inside the Payment container with Compression -->
     <template id="payment_proof_upload_before_confirm" inherit_id="website_sale.payment" priority="30">
@@ -282,6 +291,26 @@
                     }, true);
                 });
             </script>
+        </xpath>
+    </template>
+
+    <template id="product_sample_button" inherit_id="website_sale.product" priority="25">
+        <xpath expr="//div[@id='add_to_cart_wrap']" position="after">
+            
+            <!-- Clean check against our backend computed field -->
+            <t t-if="product.show_sample_button and product.product_variant_id">
+                <div class="w-100 mt-2">
+                    <button type="button" 
+                            id="order_sample_btn" 
+                            class="btn btn-outline-primary btn-lg w-100 d-flex align-items-center justify-content-center"
+                            t-att-data-product-id="product.product_variant_id.id"
+                            t-att-data-sample-price="product.sample_price">
+                        <i class="fa fa-scissors me-2"></i> 
+                        Order a Sample (<t t-esc="product.sample_price" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>)
+                    </button>
+                </div>
+            </t>
+            
         </xpath>
     </template>
 

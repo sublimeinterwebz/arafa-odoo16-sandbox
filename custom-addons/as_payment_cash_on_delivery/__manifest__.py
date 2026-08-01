@@ -20,6 +20,7 @@ external payment service, and does not transmit customer data outside Odoo.
         'views/as_payment_cash_on_delivery_templates.xml',
         'views/payment_provider_views.xml',
         'data/payment_provider_data.xml',
+        'views/checkout_templates.xml',
     ],
     'images': ['static/description/banner.png'],
     'application': False,

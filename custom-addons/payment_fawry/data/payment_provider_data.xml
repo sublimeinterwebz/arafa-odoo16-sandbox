@@ -10,4 +10,14 @@
         <!-- THIS IS THE MISSING LINK -->
         <field name="redirect_form_view_id" ref="payment_fawry.redirect_form"/>
     </record>
+
+    <data>
+        <!-- Register Fawry as an Inbound Payment Method -->
+        <record id="payment_method_fawry" model="account.payment.method">
+            <field name="name">Fawry</field>
+            <field name="code">fawry</field>
+            <field name="payment_type">inbound</field>
+        </record>
+    </data>
+
 </odoo>

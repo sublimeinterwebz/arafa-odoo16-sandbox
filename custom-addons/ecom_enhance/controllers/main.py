@@ -252,3 +252,52 @@ class WebsiteSaleCustom(WebsiteSale):
         except Exception as e:
             return {'success': False, 'message': str(e)}
         
+
+    @http.route(['/shop/cart/add_sample'], type='json', auth="public", website=True)
+    def add_sample_to_cart(self, product_id, **kw):
+        order = request.website.sale_get_order(force_create=True)
+        
+        # 1. Foolproof lookup: Try finding as a product.product (variant) first
+        fabric = request.env['product.product'].sudo().browse(int(product_id))
+        
+        # If it doesn't exist as a variant, check if it's a product.template ID
+        if not fabric.exists():
+            template = request.env['product.template'].sudo().browse(int(product_id))
+            if template.exists():
+                # Grab its first available variant
+                fabric = template.product_variant_id
+
+        if not fabric.exists():
+            return {'error': 'Product not found.'}
+
+        if not fabric.allow_sample or fabric.qty_available <= 0:
+            return {'error': 'Sample not available for this item.'}
+
+        sample_product = fabric.sample_product_id or request.env['product.product'].sudo().search([('default_code', '=', 'FABRIC-SWATCH')], limit=1)
+
+        if not sample_product:
+            return {'error': 'Sample master product not configured.'}
+
+        # 2. Use display_name to capture the full variant details (color, size, etc.)
+        line_description = f"{fabric.display_name}"
+
+        # 3. Check for existing swatch line for THIS specific variant
+        existing_line = order.order_line.filtered(
+            lambda l: l.is_fabric_swatch and l.product_id.id == sample_product.id and l.name == line_description
+        )
+
+        if existing_line:
+            existing_line.sudo().write({'product_uom_qty': existing_line.product_uom_qty + 1})
+        else:
+            # 4. Create the line with correct pricing, name, and flag
+            request.env['sale.order.line'].sudo().create({
+                'order_id': order.id,
+                'product_id': sample_product.id,
+                'name': line_description,
+                'product_uom_qty': 1,
+                'price_unit': fabric.sample_price,
+                'is_fabric_swatch': True,  
+            })
+
+        return {'success': True, 'cart_quantity': order.cart_quantity}
+    

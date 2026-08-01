@@ -52,7 +52,13 @@ class StockMoveLine(models.Model):
             ('company_id', '=', self.company_id.id)
         ], limit=1)
 
-        if lot:
+        picking_code = (
+            getattr(self, 'picking_code', False) or 
+            getattr(self.picking_type_id, 'code', False) or 
+            getattr(self.picking_id.picking_type_id, 'code', False)
+        )
+
+        if lot and picking_code != 'incoming':
             # Filter quants for this product and location
             quants = lot.quant_ids.filtered(
                 lambda q: q.product_id == self.product_id and q.location_id == self.location_id
@@ -68,6 +74,20 @@ class StockMoveLine(models.Model):
             self.qty_done = total_qty
             self.reserved_uom_qty = total_qty
             
-        else:
+
+        elif picking_code == 'incoming' and not lot:
+            # Create the new lot if it doesn't exist
+            new_lot = Lot.create({
+                'name': self.lot_name_input,
+                'product_id': self.product_id.id,
+                'company_id': self.company_id.id,
+            })
+            
+            self.lot_id = new_lot.id
+            # Set default quantities for new lots if applicable
+            if self.qty_done == 0 or not self.qty_done:            
+                self.qty_done = 1.0  # Or whatever your default initial quantity should be
+
+        elif not lot and picking_code != 'incoming':
             self.lot_name_input = False
             raise UserError("Invalid Lot/Serial Number!")

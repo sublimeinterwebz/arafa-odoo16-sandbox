@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- 1. Add to Product Template (Main Product Form) -->
+    <record id="view_product_template_form_inherit_samples" model="ir.ui.view">
+        <field name="name">product.template.form.inherit.samples</field>
+        <field name="model">product.template</field>
+        <!-- This targets the website_sale injection where public_categ_ids lives -->
+        <field name="inherit_id" ref="website_sale.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='public_categ_ids']" position="after">
+                <field name="allow_sample" widget="boolean_toggle"/>
+                <field name="sample_price" attrs="{'invisible': [('allow_sample', '=', False)]}"/>
+                <field name="sample_product_id" attrs="{'invisible': [('allow_sample', '=', False)]}" context="{'default_type': 'consu'}"/>
+            </xpath>
+        </field>
+    </record>
+
+
+</odoo>

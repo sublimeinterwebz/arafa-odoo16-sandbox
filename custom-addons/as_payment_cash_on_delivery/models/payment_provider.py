@@ -11,6 +11,24 @@ class PaymentProvider(models.Model):
         ondelete={'cash_on_delivery': 'set default'},
     )
 
+    require_proof_of_payment = fields.Boolean(
+        string='Require Proof of Payment',
+        help='If enabled, the customer will be required to upload a proof of payment '
+             'document when confirming the order.',
+        default=False,
+    )
+
+    state_of_payment = fields.Selection(
+        selection=[('draft', 'Draft'), ('done', 'Posted'),],
+        required=True,
+        default='done',
+        help='State of the created Payment upon successful completion of the checkout process.'
+             'If set to "Draft", the Payment will be created in draft state and '
+             'will need to be manually posted. If set to "Posted", the Payment will '
+             'be created in posted state.',
+        string='State of created Payment',
+    )
+
     @api.depends('code')
     def _compute_view_configuration_fields(self):
         """Hide online-provider configuration that is not relevant for COD."""

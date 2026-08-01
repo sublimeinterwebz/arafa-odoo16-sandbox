@@ -11,4 +11,19 @@
         </field>
     </record>
 
+    <!-- 2. Add to Product Variant 
+    <record id="view_product_product_form_inherit_samples" model="ir.ui.view">
+        <field name="name">product.product.normal.form.view.inherit.samples</field>
+        <field name="model">product.product</field>
+        
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='public_categ_ids']" position="after">
+                <field name="allow_sample" widget="boolean_toggle"/>
+                <field name="sample_price" attrs="{'invisible': [('allow_sample', '=', False)]}"/>
+                <field name="sample_product_id" attrs="{'invisible': [('allow_sample', '=', False)]}"/>
+            </xpath>
+        </field>
+    </record>
+-->
 </odoo>
