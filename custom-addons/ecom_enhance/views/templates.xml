@@ -84,8 +84,6 @@
         
     </template>
 
-
-
     <!-- 1. Address Page Formatting Rules (Kept intact) -->
     <template id="custom_address_fields" inherit_id="website_sale.address" priority="99">
         <xpath expr="//t[@t-set='zip_city']" position="replace">
@@ -109,9 +107,6 @@
 
     </template>
 
-    <!-- 2. FIXED: Pre-Confirmation Upload inside the Payment container 
-
--->
 
     <!-- 2. FIXED: Pre-Confirmation Upload inside the Payment container with Compression -->
     <template id="payment_proof_upload_before_confirm" inherit_id="website_sale.payment" priority="30">
@@ -314,4 +309,74 @@
         </xpath>
     </template>
 
+    <template id="custom_product_share_buttons" inherit_id="website_sale.product" name="Custom Product Share Buttons">
+        <!-- Target the product action area right below the Add to Cart / Buy Now buttons -->
+        <xpath expr="//div[@id='product_option_block']" position="after">
+            <div class="mt-3 pt-3 border-top d-flex align-items-center gap-2 custom_product_share_wrapper">
+                <span class="fw-bold text-muted small me-2">Share:</span>
+                
+                <!-- Direct WhatsApp Share Button -->
+                <a t-attf-href="https://api.whatsapp.com/send?text=Check%20out%20#{quote_plus(product.name)}%20#{quote_plus(request.httprequest.url)}"
+                   target="_blank" 
+                   rel="noopener"
+                   class="btn btn-sm btn-outline-success rounded-circle d-inline-flex align-items-center justify-content-center"
+                   style="width: 36px; height: 36px;"
+                   title="Share on WhatsApp">
+                    <i class="fa fa-whatsapp fa-lg"/>
+                </a>
+
+                <!-- Native Web Share API Button (Mobile/Desktop OS Native Menu) -->
+                <button type="button" 
+                        class="btn btn-sm btn-outline-secondary rounded-circle d-inline-flex align-items-center justify-content-center"
+                        style="width: 36px; height: 36px;"
+                        title="Share Product"
+                        onclick="if (navigator.share) { navigator.share({ title: document.title, url: window.location.href }); } else { navigator.clipboard.writeText(window.location.href); alert('Product link copied to clipboard!'); }">
+                    <i class="fa fa-share-alt fa-lg"/>
+                </button>
+            </div>
+        </xpath>
+    </template>
+
+<!--
+    <template id="custom_shop_product_carousel" inherit_id="website_sale.shop_product_carousel" name="Custom Variant Carousel Filters">
+        
+        
+        <xpath expr="//div[@id='o-carousel-product']" position="before">
+            <t t-set="product_images" t-value="[img for img in product_images if img._name != 'product.image' or img.product_variant_id]"/>
+        </xpath>
+
+        
+        <xpath expr="//a[hasclass('carousel-control-prev')]/.." position="replace">
+            <t t-if="True">
+                <a class="carousel-control-prev" href="#o-carousel-product" role="button" data-bs-slide="prev">
+                    <span class="fa fa-chevron-left fa-2x oe_unmovable" role="img" aria-label="Previous" title="Previous"/>
+                </a>
+                <a class="carousel-control-next" href="#o-carousel-product" role="button" data-bs-slide="next">
+                    <span class="fa fa-chevron-right fa-2x oe_unmovable" role="img" aria-label="Next" title="Next"/>
+                </a>
+            </t>
+        </xpath>
+
+    </template>
+-->
+
+    <template id="custom_shop_product_carousel_arrows" inherit_id="website_sale.shop_product_carousel" name="Always Show Carousel Arrows">
+        <!-- 
+            Goal 1: Keep arrows visible always.
+            Replaces the conditional <t t-if="len(product_images) > 1"> wrapper with True.
+        -->
+        <xpath expr="//a[hasclass('carousel-control-prev')]/.." position="replace">
+            <t t-if="True">
+                <a class="carousel-control-prev" href="#o-carousel-product" role="button" data-bs-slide="prev">
+                    <span class="fa fa-chevron-left fa-2x oe_unmovable" role="img" aria-label="Previous" title="Previous"/>
+                </a>
+                <a class="carousel-control-next" href="#o-carousel-product" role="button" data-bs-slide="next">
+                    <span class="fa fa-chevron-right fa-2x oe_unmovable" role="img" aria-label="Next" title="Next"/>
+                </a>
+            </t>
+        </xpath>
+    </template>
+
+
+    
 </odoo>

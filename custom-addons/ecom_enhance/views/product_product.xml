@@ -11,19 +11,77 @@
         </field>
     </record>
 
-    <!-- 2. Add to Product Variant 
-    <record id="view_product_product_form_inherit_samples" model="ir.ui.view">
-        <field name="name">product.product.normal.form.view.inherit.samples</field>
+    <!-- 1. Embed the Variant Media page using Odoo's native product.image kanban view -->
+    <record id="product_variant_form_view_inherit" model="ir.ui.view">
+        <field name="name">product.product.form.variant.image</field>
         <field name="model">product.product</field>
-        
         <field name="inherit_id" ref="product.product_normal_form_view"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='public_categ_ids']" position="after">
-                <field name="allow_sample" widget="boolean_toggle"/>
-                <field name="sample_price" attrs="{'invisible': [('allow_sample', '=', False)]}"/>
-                <field name="sample_product_id" attrs="{'invisible': [('allow_sample', '=', False)]}"/>
+            <xpath expr="//notebook" position="inside">
+                <page string="Variant Media">
+                    <!-- Odoo automatically falls back to the native product.image kanban view, 
+                         which includes the preview thumbnail, name, and file size badge. -->
+                    <field name="variant_image_ids" mode="kanban"/>
+                </page>
             </xpath>
         </field>
     </record>
--->
+
+    <!-- 1. Dedicated Form View for product.image records (Popup View) -->
+    <record id="view_product_image_form_inherit_variant" model="ir.ui.view">
+        <field name="name">product.image.form.variant.image</field>
+        <field name="model">product.image</field>
+        <field name="arch" type="xml">
+            <form string="Variant Image">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="image_1920" widget="image" class="oe_avatar" options="{'size': [128, 128]}"/>
+                        <field name="product_variant_id"/>
+                        <field name="sequence"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- 2. Product Form View Inheritance -->
+    <record id="product_variant_form_view_inherit" model="ir.ui.view">
+        <field name="name">product.product.form.variant.image</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Variant Media">
+                    <!-- Added context to force the popup form view and pre-fill the variant -->
+                    <field name="variant_image_ids" mode="kanban" context="{'form_view_ref': 'ecom_enhance.view_product_image_form_inherit_variant', 'default_product_variant_id': active_id}">
+                        <kanban>
+                            <field name="id"/>
+                            <field name="name"/>
+                            <field name="image_1920"/>
+                            <field name="image_size_str"/>
+                            <templates>
+                                <t t-name="kanban-box">
+                                    <div class="oe_kanban_global_click">
+                                        <div class="o_kanban_image">
+                                            <img t-att-src="kanban_image('product.image', 'image_1920', record.id.raw_value)" alt="Variant Image" class="o_image_64_contain"/>
+                                        </div>
+                                        <div class="oe_kanban_details">
+                                            <strong class="o_kanban_record_title"><field name="name"/></strong>
+                                            <div class="mt-1" t-if="record.image_size_str.raw_value">
+                                                <span class="badge" style="background-color: #f0ad4e; color: #fff; padding: 2px 6px; font-size: 10px;">
+                                                    <field name="image_size_str"/>
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </t>
+                            </templates>
+                        </kanban>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    
 </odoo>
