@@ -337,29 +337,6 @@
         </xpath>
     </template>
 
-<!--
-    <template id="custom_shop_product_carousel" inherit_id="website_sale.shop_product_carousel" name="Custom Variant Carousel Filters">
-        
-        
-        <xpath expr="//div[@id='o-carousel-product']" position="before">
-            <t t-set="product_images" t-value="[img for img in product_images if img._name != 'product.image' or img.product_variant_id]"/>
-        </xpath>
-
-        
-        <xpath expr="//a[hasclass('carousel-control-prev')]/.." position="replace">
-            <t t-if="True">
-                <a class="carousel-control-prev" href="#o-carousel-product" role="button" data-bs-slide="prev">
-                    <span class="fa fa-chevron-left fa-2x oe_unmovable" role="img" aria-label="Previous" title="Previous"/>
-                </a>
-                <a class="carousel-control-next" href="#o-carousel-product" role="button" data-bs-slide="next">
-                    <span class="fa fa-chevron-right fa-2x oe_unmovable" role="img" aria-label="Next" title="Next"/>
-                </a>
-            </t>
-        </xpath>
-
-    </template>
--->
-
     <template id="custom_shop_product_carousel_arrows" inherit_id="website_sale.shop_product_carousel" name="Always Show Carousel Arrows">
         <!-- 
             Goal 1: Keep arrows visible always.
