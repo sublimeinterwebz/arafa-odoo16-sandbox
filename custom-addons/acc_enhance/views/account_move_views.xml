@@ -22,42 +22,7 @@
                 <attribute name="attrs">{'readonly': [('state', '=', 'posted')]}</attribute>
             </xpath>
 
-            <!--
             <xpath expr="//header/button[1]" position="before">
-                <button name="action_set_to_review"
-                    type="object"
-                    string="Submit to Pricing"
-                    class="oe_highlight"
-                    attrs="{
-                        'invisible': [
-                            '|',
-                                '|',
-                                    ('state', '!=', 'draft'),
-                                    ('selling_mode', '!=', 'wholesale'),
-                                ('move_type', '=', 'in_refund')
-                        ]
-                    }"/>
-            </xpath>
-            -->
-
-            <xpath expr="//header/button[1]" position="before">
-            <!--
-                <button name="action_post_2"
-                    type="object"
-                    string="Confirm!"
-                    class="oe_highlight"
-                    modifiers='{"invisible": [[ "state", "not in", ["draft"] ]]}'
-                    groups="!acc_enhance.group_hide_buttons"/>
-
-                
-                <button name="update_acc_move_lines"
-                    type="object"
-                    string="Set Prices"
-                    class="oe_highlight"
-                    modifiers='{"invisible": [[ "state", "not in", ["review"] ]]}'
-                    groups="acc_enhance.group_hide_buttons"/>
-                -->
-
                 <button name="action_set_to_unreview"
                     type="object"
                     string="Set to draft"
@@ -140,7 +105,8 @@
                             ]
                         }"/>
                 </div>
-
+                
+                <field name="partner_ledger_balance"/>
                 <field name="pricelist_id"
                     attrs="{
                         'readonly': [('state', '=', 'posted')],

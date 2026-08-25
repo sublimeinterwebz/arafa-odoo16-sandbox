@@ -1265,3 +1265,35 @@ class AccountMove(models.Model):
                 res['arch'] = etree.tostring(doc, encoding='unicode')
                 
         return res
+
+    partner_ledger_balance = fields.Monetary(
+        string='Partner Balance',
+        compute='_compute_partner_ledger_balance',
+        store=True, 
+        help='Calculates the current posted ledger balance.'
+    )
+
+    @api.depends('partner_id', 'company_id')
+    def _compute_partner_ledger_balance(self):
+        for move in self:
+            # Extract the real database ID to prevent silent failures in the UI onchange environment (NewId)
+            partner_id = move.partner_id._origin.id or move.partner_id.id
+            company_id = move.company_id._origin.id or move.company_id.id or self.env.company.id
+
+            if partner_id:
+                domain = [
+                    ('partner_id', '=', partner_id),
+                    ('account_id.account_type', 'in', ['asset_receivable', 'liability_payable']),
+                    ('parent_state', '=', 'posted'),
+                    ('company_id', '=', company_id)
+                ]
+                
+                result = self.env['account.move.line'].read_group(
+                    domain,
+                    ['balance:sum'],
+                    []
+                )
+                
+                move.partner_ledger_balance = result[0]['balance'] if result else 0.0
+            else:
+                move.partner_ledger_balance = 0.0

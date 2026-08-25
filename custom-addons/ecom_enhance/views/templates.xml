@@ -354,6 +354,63 @@
         </xpath>
     </template>
 
+    <!-- CSS for containing shop thumbnails -->
+    <template id="shop_image_contain_style" inherit_id="website_sale.products" name="Shop Image Contain CSS">
+        <xpath expr="//div[@id='products_grid']" position="before">
+            <style>
+                #products_grid .oe_product_image_link,
+                #products_grid .oe_product_image_link img,
+                #products_grid .card-img-top,
+                #products_grid .oe_product_image img,
+                .o_wsale_products_grid_table img,
+                .oe_product_image_link span img {
+                    object-fit: contain !important;
+                    width: 100% !important;
+                    height: 100% !important;
+                    max-height: 100% !important;
+                }
+                #products_grid .oe_product_image_link {
+                    display: flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                }
+            </style>
+        </xpath>
+    </template>
 
-    
+    <!-- Replace product_href evaluation to use the python property directly -->
+    <template id="products_item_virtual_href_fix" inherit_id="website_sale.products_item" name="Virtual Product Href Fix">
+        <xpath expr="//t[@t-set='product_href']" position="replace">
+            <t t-set="product_href" t-value="product.website_url"/>
+        </xpath>
+    </template>
+
+    <!-- Frontend Script to auto-select variant attributes using PTAV IDs 
+    <template id="product_variant_autoselect_script" inherit_id="website_sale.product" name="Auto Select Variant Script">
+        <xpath expr="//div[@id='wrap']" position="inside">
+            <script t-if="preselected_ptav_ids">
+                document.addEventListener("DOMContentLoaded", function() {
+                    const ptavIds = <t t-out="json.dumps(preselected_ptav_ids)"/>;
+                    if (ptavIds &amp;&amp; ptavIds.length > 0) {
+                        setTimeout(function() {
+                            ptavIds.forEach(function(ptavId) {
+                                const input = document.querySelector('input.js_variant_change[value="' + ptavId + '"]') ||
+                                             document.querySelector('input[data-value_id="' + ptavId + '"]') ||
+                                             document.querySelector('input[name*="attribute"][value="' + ptavId + '"]');
+                                if (input) {
+                                    input.checked = true;
+                                    if (window.jQuery) {
+                                        window.jQuery(input).trigger('change');
+                                    } else {
+                                        input.dispatchEvent(new Event('change', { bubbles: true }));
+                                    }
+                                }
+                            });
+                        }, 400);
+                    }
+                });
+            </script>
+        </xpath>
+    </template>
+    -->
 </odoo>

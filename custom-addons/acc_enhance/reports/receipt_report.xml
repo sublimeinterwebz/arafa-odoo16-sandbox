@@ -434,10 +434,18 @@
                                         <strong><t t-esc="'{:,.2f}'.format(doc.amount_total - doc.amount_residual)"/></strong>
                                     </td>
                                 </tr>
+                                
                                 <tr style="font-weight: bold; font-size: 14px;" t-if="doc.amount_residual > 0">
                                     <td style="text-align: right; padding-top: 5px;">المتبقي</td>
                                     <td style="text-align: center; padding-top: 5px;">
                                         <strong><t t-esc="'{:,.2f}'.format(doc.amount_residual)"/></strong>
+                                    </td>
+                                </tr>
+                                
+                                <tr style="font-weight: bold; font-size: 14px;" t-if="doc.partner_ledger_balance > 0">
+                                    <td style="text-align: right; padding-top: 5px;">رصيد العميل</td>
+                                    <td style="text-align: center; padding-top: 5px;">
+                                        <strong><t t-esc="'{:,.2f}'.format(doc.partner_ledger_balance)"/></strong>
                                     </td>
                                 </tr>
                             </table>
@@ -456,6 +464,23 @@
                                 Printed: <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d-%m-%Y %I:%M %p')"/>
                             </div>
 
+                        </div>
+                    </div>
+
+                    <!-- Separate Page Added Here -->
+                    <div style="page-break-before: always; direction: rtl; text-align: right; font-size: 26px !important; line-height: 1.2; color: black; width: 100%; padding-top: 30px;">
+                        <div style="text-align: center; margin-bottom: 20px;">
+                            <div style="font-size: 24px; font-weight: bold; margin-bottom: 15px;">
+                                <t t-esc="res_company.name"/>
+                            </div>
+                            <div style="font-size: 18px; font-weight: bold; margin-bottom: 15px;">
+                                <t t-esc="doc.name"/>
+                            </div>
+                            <div style="width: 100%; overflow: hidden;">
+                                <barcode 
+                                    t-field="doc.name" 
+                                    t-options="{'widget': 'barcode', 'symbology': 'Code128', 'width': 1200, 'height': 200, 'img_style': 'width: 100%; height: 80px; margin: 0 auto;'}"/>
+                            </div>
                         </div>
                     </div>
                 </t>

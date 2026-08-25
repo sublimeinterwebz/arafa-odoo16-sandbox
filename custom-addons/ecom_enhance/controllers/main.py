@@ -1,8 +1,10 @@
 import re
 import base64
 from odoo import http
-from odoo.http import request
+from odoo.http import request, route
 from odoo.addons.website_sale.controllers.main import WebsiteSale
+from odoo.addons.website_sale.controllers.main import TableCompute
+from werkzeug.datastructures import ImmutableMultiDict
 
 class WebsiteSaleCustom(WebsiteSale):
 
@@ -300,4 +302,87 @@ class WebsiteSaleCustom(WebsiteSale):
             })
 
         return {'success': True, 'cart_quantity': order.cart_quantity}
-    
+
+
+    def _prepare_product_values(self, product, category, search, **kwargs):
+        """Sanitize incoming 'attrib' query parameters to prevent IndexError when v[1] is accessed."""
+        try:
+            attrib_list = request.httprequest.args.getlist('attrib')
+            # Keep only properly formatted 'attrib' params containing 'attribute_id-value_id'
+            valid_attribs = [v for v in attrib_list if v and len(v.split('-')) == 2]
+
+            if len(valid_attribs) != len(attrib_list):
+                args = request.httprequest.args.to_dict(flat=False)
+                args['attrib'] = valid_attribs
+                request.httprequest.args = ImmutableMultiDict(args)
+        except Exception:
+            pass
+
+        return super()._prepare_product_values(product, category, search, **kwargs)
+
+#======================================================================================================
+
+
+
+    def _sanitize_attrib_params(self):
+        """Safely strip out malformed 'attrib' parameters that cause IndexError in Odoo shop."""
+        try:
+            query_string = request.httprequest.query_string.decode('utf-8')
+            if 'attrib=' in query_string:
+                attrib_list = request.httprequest.args.getlist('attrib')
+                valid_attribs = []
+                for val in attrib_list:
+                    parts = val.split('-')
+                    if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+                        valid_attribs.append(val)
+                
+                if len(valid_attribs) != len(attrib_list):
+                    args = request.httprequest.args.to_dict(flat=False)
+                    if valid_attribs:
+                        args['attrib'] = valid_attribs
+                    else:
+                        args.pop('attrib', None)
+                    request.httprequest.args = ImmutableMultiDict(args)
+        except Exception:
+            pass
+
+    @route()
+    def shop(self, page=0, category=None, search='', ppg=False, **post):
+        self._sanitize_attrib_params()
+
+        res = super().shop(page=page, category=category, search=search, ppg=ppg, **post)
+        
+        if hasattr(res, 'qcontext') and 'search_product' in res.qcontext:
+            original_products = res.qcontext['search_product']
+            expanded_products = []
+            
+            for tmpl in original_products:
+                if hasattr(tmpl, 'get_ecom_virtual_cards'):
+                    virtual_cards = tmpl.get_ecom_virtual_cards()
+                    expanded_products.extend(virtual_cards)
+                else:
+                    expanded_products.append(tmpl)
+                    
+            res.qcontext['search_product'] = expanded_products
+            
+            ppg = res.qcontext.get('ppg', 20)
+            ppr = res.qcontext.get('ppr', 4)
+            res.qcontext['bins'] = TableCompute().process(expanded_products, ppg, ppr)
+            res.qcontext['bins_count'] = len(expanded_products)
+
+            pricelist = res.qcontext.get('pricelist')
+            
+            if original_products and hasattr(original_products, '_get_sales_prices'):
+                safe_prices_dict = original_products.sudo()._get_sales_prices(pricelist)
+            else:
+                safe_prices_dict = {}
+                
+            def robust_get_prices(product):
+                target = getattr(product, 'template', product)
+                if hasattr(target, '_name') and target._name == 'product.product':
+                    target = target.product_tmpl_id
+                return safe_prices_dict.get(target.id, {})
+
+            res.qcontext['get_product_prices'] = robust_get_prices
+
+        return res

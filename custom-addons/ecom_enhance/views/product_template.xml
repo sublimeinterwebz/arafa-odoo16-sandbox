@@ -17,4 +17,19 @@
     </record>
 
 
+    <record id="product_template_attribute_line_form_inherit_ecom" model="ir.ui.view">
+        <field name="name">product.template.attribute.line.form.ecom.separate</field>
+        <field name="model">product.template</field>
+        <!-- Updated inherit_id to point to product_template_only_form_view -->
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='attribute_line_ids']/tree/field[@name='attribute_id']" position="after">
+                <field name="show_separately_on_ecom" widget="boolean_toggle"/>
+            </xpath>
+        </field>
+    </record>
+
+
+
+
 </odoo>

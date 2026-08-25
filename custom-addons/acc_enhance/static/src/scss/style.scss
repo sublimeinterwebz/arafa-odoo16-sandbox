@@ -1,0 +1,13 @@
+/* Target RTL mode specifically */
+html[dir="rtl"] {
+    /* Target the partner_ledger_balance monetary field */
+    .o_field_widget[name="partner_ledger_balance"] {
+        direction: ltr !important;
+        text-align: right !important;
+        
+        /* Ensures the currency symbol sits correctly next to digits */
+        display: inline-flex !important;
+        flex-direction: row-reverse;
+        justify-content: flex-end;
+    }
+}
