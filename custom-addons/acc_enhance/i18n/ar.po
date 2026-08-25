@@ -2505,6 +2505,12 @@ msgid "Partner Balance"
 msgstr "رصيد الشريك"
 
 #. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_wholesale_receipt_fresh_ar_pt
+msgid "Summaries Thermal Receipt Ar PT"
+msgstr "ريسيت الجملة"
+
+
+#. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
 msgid "Update Prices"
