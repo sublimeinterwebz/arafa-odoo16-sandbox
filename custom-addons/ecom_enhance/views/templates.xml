@@ -378,39 +378,11 @@
         </xpath>
     </template>
 
-    <!-- Replace product_href evaluation to use the python property directly -->
     <template id="products_item_virtual_href_fix" inherit_id="website_sale.products_item" name="Virtual Product Href Fix">
         <xpath expr="//t[@t-set='product_href']" position="replace">
             <t t-set="product_href" t-value="product.website_url"/>
         </xpath>
     </template>
 
-    <!-- Frontend Script to auto-select variant attributes using PTAV IDs 
-    <template id="product_variant_autoselect_script" inherit_id="website_sale.product" name="Auto Select Variant Script">
-        <xpath expr="//div[@id='wrap']" position="inside">
-            <script t-if="preselected_ptav_ids">
-                document.addEventListener("DOMContentLoaded", function() {
-                    const ptavIds = <t t-out="json.dumps(preselected_ptav_ids)"/>;
-                    if (ptavIds &amp;&amp; ptavIds.length > 0) {
-                        setTimeout(function() {
-                            ptavIds.forEach(function(ptavId) {
-                                const input = document.querySelector('input.js_variant_change[value="' + ptavId + '"]') ||
-                                             document.querySelector('input[data-value_id="' + ptavId + '"]') ||
-                                             document.querySelector('input[name*="attribute"][value="' + ptavId + '"]');
-                                if (input) {
-                                    input.checked = true;
-                                    if (window.jQuery) {
-                                        window.jQuery(input).trigger('change');
-                                    } else {
-                                        input.dispatchEvent(new Event('change', { bubbles: true }));
-                                    }
-                                }
-                            });
-                        }, 400);
-                    }
-                });
-            </script>
-        </xpath>
-    </template>
-    -->
+    
 </odoo>
