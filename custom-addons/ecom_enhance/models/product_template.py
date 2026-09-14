@@ -10,7 +10,7 @@ class ProductTemplate(models.Model):
             pricelist=pricelist, parent_combination=parent_combination, only_template=only_template, **kwargs
         )
         
-        # 1. YOUR ORIGINAL SECURITY LOGIC: Block hidden variants from add-to-cart
+        # 1. SECURITY LOGIC: Block hidden variants from add-to-cart
         if self.env.context.get('website_id') and res.get('product_id'):
             product = self.env['product.product'].sudo().browse(res['product_id'])
             if product.website_hidden:
@@ -19,7 +19,7 @@ class ProductTemplate(models.Model):
                     'is_combination_possible': False,
                 })
 
-        # 2. NEW PRICING LOGIC: Swap frontend display prices with unit_price and unit_price_bd
+        # 2. PRICING LOGIC: Swap frontend display prices with unit_price and unit_price_bd
         if res.get('product_id'):
             target = self.env['product.product'].sudo().browse(res['product_id'])
         else:
@@ -63,7 +63,6 @@ class ProductTemplate(models.Model):
             
         return [line for line in variant_attribute_lines if line['attribute_values']]
 
-
     allow_sample = fields.Boolean(
         string="Allow Sample Ordering", 
         default=False,
@@ -72,7 +71,7 @@ class ProductTemplate(models.Model):
 
     sample_price = fields.Float(
         string="Sample Price", 
-        default=50.0,  # Set your default swatch price here
+        default=50.0,  
         help="Price charged for a swatch of this specific fabric."
     )
 
@@ -82,7 +81,6 @@ class ProductTemplate(models.Model):
         help="Select the generic 'Fabric Swatch' product used for cart additions."
     )
 
-    # Secure computed field to bypass public user permission restrictions (like mrp.bom)
     show_sample_button = fields.Boolean(
         compute='_compute_show_sample_button',
         string="Show Sample Button"
@@ -91,49 +89,57 @@ class ProductTemplate(models.Model):
     @api.depends('allow_sample', 'product_variant_ids', 'product_variant_ids.qty_available')
     def _compute_show_sample_button(self):
         for template in self:
-            # .sudo() prevents any 403 Access Errors for public website visitors
             variant = template.product_variant_id
             has_stock = variant and variant.sudo().qty_available > 0
             template.show_sample_button = bool(template.allow_sample and has_stock)
-
     
     def get_ecom_virtual_cards(self):
-    #    Inspects attribute lines. If marked to show separately, returns virtual cards for each value.
+        """
+        Inspects attribute lines marked to show separately on eCommerce.
+        Returns virtual cards per value, picking ONLY non-hidden variants.
+        """
         self.ensure_one()
-        separate_lines = self.attribute_line_ids.filtered(lambda l: l.show_separately_on_ecom)
-        
-        if not separate_lines:
+        if len(self.product_variant_ids) <= 1:
             return [self]
-        
+
+        separate_lines = self.attribute_line_ids.filtered(
+            lambda l: getattr(l, 'show_separately_on_ecom', False) or getattr(l.attribute_id, 'show_separately_on_ecom', False)
+        )
+        if not separate_lines:
+            separate_lines = self.attribute_line_ids[:1]
+
         cards = []
-        line = separate_lines[0]
-        attribute_name = line.attribute_id.name
-        
-        for val in line.value_ids:
-            variant = self.product_variant_ids.filtered(
-                lambda v: val in v.product_template_attribute_value_ids.product_attribute_value_id
-            )
-            cards.append(VirtualProductCard(
-                template=self,
-                variant=variant[:1] if variant else False,
-                name=f"{self.name} - {val.name}",
-                attribute_value=val,
-                url_params=f"&amp;attrib={val.id}"
-            ))
-            
-        return cards
+        for line in separate_lines:
+            for val in line.value_ids:
+                # Find matching variants for this value where website_hidden is False
+                matching_variants = self.product_variant_ids.filtered(
+                    lambda v: val in v.product_template_attribute_value_ids.product_attribute_value_id
+                    and not getattr(v, 'website_hidden', False)
+                )
+
+                if not matching_variants:
+                    continue  # Skip this attribute value if all matching variants are hidden
+
+                variant = matching_variants[0]
+                cards.append(VirtualProductCard(
+                    template=self,
+                    variant=variant,
+                    name=f"{self.name} ({val.name})",
+                    attribute_value=val
+                ))
+
+        return cards if cards else [self]
     
 
 class VirtualProductCard:
-    # A proxy object that perfectly mimics an Odoo product.template recordset for QWeb rendering.
+    """A proxy object that mimics an Odoo product.template recordset for QWeb rendering."""
     
-    def __init__(self, template, variant, name, attribute_value, url_params):
+    def __init__(self, template, variant, name, attribute_value):
         self._is_virtual = True
         self.template = template
         self.variant = variant
         self._virtual_name = name
         self.attribute_value = attribute_value
-        self.url_params = url_params
 
     def __len__(self):
         return 1
@@ -151,10 +157,7 @@ class VirtualProductCard:
         return self
 
     def _get_image_holder(self):
-        """
-        Odoo 16 native QWeb calls this method to determine what object holds the image.
-        We intercept it to return the specific variant record instead of the parent template.
-        """
+        """Returns the specific variant record instead of the parent template for images."""
         return self.variant if self.variant else self.template
 
     @property
@@ -171,17 +174,14 @@ class VirtualProductCard:
 
     @property
     def website_url(self):
-        """
-        Generates URL with Odoo's native #attr= hash.
-        This leverages Odoo's built-in frontend hash parser for instant,
-        flicker-free variant pre-selection without race conditions.
-        """
+        """Generates URL with Odoo's native #attr= hash for instant variant pre-selection."""
         base_url = self.template.website_url
         target_variant = self.variant
         
         if not target_variant and self.attribute_value:
             target_variant = self.template.product_variant_ids.filtered(
                 lambda v: self.attribute_value in v.product_template_attribute_value_ids.product_attribute_value_id
+                and not getattr(v, 'website_hidden', False)
             )[:1]
 
         if target_variant:
