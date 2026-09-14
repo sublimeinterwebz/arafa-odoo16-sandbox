@@ -1,4 +1,5 @@
 from odoo import models, fields, api
+from odoo.http import request
 
 class ProductTemplate(models.Model):
     _inherit = 'product.template'
@@ -174,7 +175,7 @@ class VirtualProductCard:
 
     @property
     def website_url(self):
-        """Generates URL with Odoo's native #attr= hash for instant variant pre-selection."""
+        """Generates URL with ?select_variant=ID and #attr= hash for instant server-side pre-selection."""
         base_url = self.template.website_url
         target_variant = self.variant
         
@@ -189,9 +190,29 @@ class VirtualProductCard:
             if ptav_ids:
                 attr_hash = ",".join(map(str, ptav_ids))
                 base_url = base_url.split('#')[0]
-                return f"{base_url}#attr={attr_hash}"
+                separator = "&" if "?" in base_url else "?"
+                return f"{base_url}{separator}select_variant={target_variant.id}#attr={attr_hash}"
 
         return base_url
+
+    def _get_possible_variants(self, parent_combination=False):
+        """Filters out hidden variants and prioritizes the session-selected virtual card variant."""
+        variants = super(ProductTemplate, self)._get_possible_variants(parent_combination)
+        if self.env.context.get('website_id'):
+            variants = variants.filtered(lambda v: not v.website_hidden)
+            
+            # Prioritize preferred variant from session if clicking a virtual card
+            try:
+                if request and hasattr(request, 'session'):
+                    pref_id = request.session.get(f'preferred_variant_{self.id}')
+                    if pref_id:
+                        pref_var = variants.filtered(lambda v: v.id == pref_id)
+                        if pref_var:
+                            variants = pref_var + (variants - pref_var)
+            except Exception:
+                pass
+                
+        return variants
 
     def __getattr__(self, attr):
         if attr == '_name':

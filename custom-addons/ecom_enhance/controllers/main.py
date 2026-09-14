@@ -322,8 +322,6 @@ class WebsiteSaleCustom(WebsiteSale):
 
 #======================================================================================================
 
-
-
     def _sanitize_attrib_params(self):
         """Safely strip out malformed 'attrib' parameters that cause IndexError in Odoo shop."""
         try:
@@ -386,3 +384,16 @@ class WebsiteSaleCustom(WebsiteSale):
             res.qcontext['get_product_prices'] = robust_get_prices
 
         return res
+
+    def product(self, product, category='', search='', **kwargs):
+        """Safely captures select_variant into session for initial server-side rendering without breaking kwargs."""
+        variant_id = kwargs.pop('select_variant', None)
+        if variant_id:
+            try:
+                variant = request.env['product.product'].sudo().browse(int(variant_id))
+                if variant.exists() and variant.product_tmpl_id.id == product.id:
+                    request.session[f'preferred_variant_{product.id}'] = variant.id
+            except Exception:
+                pass
+                
+        return super().product(product, category=category, search=search, **kwargs)
