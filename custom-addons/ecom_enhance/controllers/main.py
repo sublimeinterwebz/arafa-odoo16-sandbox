@@ -384,16 +384,70 @@ class WebsiteSaleCustom(WebsiteSale):
             res.qcontext['get_product_prices'] = robust_get_prices
 
         return res
-
-    def product(self, product, category='', search='', **kwargs):
-        """Safely captures select_variant into session for initial server-side rendering without breaking kwargs."""
-        variant_id = kwargs.pop('select_variant', None)
-        if variant_id:
-            try:
-                variant = request.env['product.product'].sudo().browse(int(variant_id))
-                if variant.exists() and variant.product_tmpl_id.id == product.id:
-                    request.session[f'preferred_variant_{product.id}'] = variant.id
-            except Exception:
-                pass
+    
+    
+"""   
+    def _sanitize_attrib_params(self):
+        
+        try:
+            query_string = request.httprequest.query_string.decode('utf-8')
+            if 'attrib=' in query_string:
+                attrib_list = request.httprequest.args.getlist('attrib')
+                valid_attribs = []
+                for val in attrib_list:
+                    parts = val.split('-')
+                    if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+                        valid_attribs.append(val)
                 
-        return super().product(product, category=category, search=search, **kwargs)
+                if len(valid_attribs) != len(attrib_list):
+                    args = request.httprequest.args.to_dict(flat=False)
+                    if valid_attribs:
+                        args['attrib'] = valid_attribs
+                    else:
+                        args.pop('attrib', None)
+                    request.httprequest.args = ImmutableMultiDict(args)
+        except Exception:
+            pass
+
+    @route()
+    def shop(self, page=0, category=None, search='', ppg=False, **post):
+        self._sanitize_attrib_params()
+
+        res = super().shop(page=page, category=category, search=search, ppg=ppg, **post)
+        
+        if hasattr(res, 'qcontext') and 'search_product' in res.qcontext:
+            original_products = res.qcontext['search_product']
+            expanded_products = []
+            
+            for tmpl in original_products:
+                if hasattr(tmpl, 'get_ecom_virtual_cards'):
+                    virtual_cards = tmpl.get_ecom_virtual_cards()
+                    expanded_products.extend(virtual_cards)
+                else:
+                    expanded_products.append(tmpl)
+                    
+            res.qcontext['search_product'] = expanded_products
+            
+            ppg = res.qcontext.get('ppg', 20)
+            ppr = res.qcontext.get('ppr', 4)
+            res.qcontext['bins'] = TableCompute().process(expanded_products, ppg, ppr)
+            res.qcontext['bins_count'] = len(expanded_products)
+
+            pricelist = res.qcontext.get('pricelist')
+            
+            if original_products and hasattr(original_products, '_get_sales_prices'):
+                safe_prices_dict = original_products.sudo()._get_sales_prices(pricelist)
+            else:
+                safe_prices_dict = {}
+                
+            def robust_get_prices(product):
+                target = getattr(product, 'template', product)
+                if hasattr(target, '_name') and target._name == 'product.product':
+                    target = target.product_tmpl_id
+                return safe_prices_dict.get(target.id, {})
+
+            res.qcontext['get_product_prices'] = robust_get_prices
+
+        return res
+
+    """ 
