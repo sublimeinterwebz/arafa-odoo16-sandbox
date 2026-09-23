@@ -16,6 +16,13 @@ class ProductProduct(models.Model):
         string="Variant Media"
     )
 
+    ecomm_description = fields.Html(
+        related='product_tmpl_id.ecomm_description',
+        readonly=False,
+        string="eCommerce Description",
+        help="Custom description displayed on the website product page."
+    )
+
     def _get_images(self):
         """
         Overrides the core image fetcher so Odoo's native controller 

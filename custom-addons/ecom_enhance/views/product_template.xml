@@ -26,6 +26,14 @@
             <xpath expr="//field[@name='attribute_line_ids']/tree/field[@name='attribute_id']" position="after">
                 <field name="show_separately_on_ecom" widget="boolean_toggle"/>
             </xpath>
+
+            <xpath expr="//group[field[@name='description_sale']]" position="before">
+                <group string="ECOMMERCE DESCRIPTION" name="ecomm_description_group">
+                    <!-- Added colspan="2" to give the HTML editor full width -->
+                    <field name="ecomm_description" nolabel="1" colspan="2" placeholder="This note is displayed on the eCommerce product page..."/>
+                </group>
+            </xpath>
+            
         </field>
     </record>
 

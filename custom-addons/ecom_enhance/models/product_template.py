@@ -88,6 +88,13 @@ class ProductTemplate(models.Model):
         string="Show Sample Button"
     )
 
+    ecomm_description = fields.Html(
+        string="eCommerce Description",
+        translate=True,
+        sanitize_attributes=False,
+        help="Custom description displayed on the website product page."
+    )
+
     @api.depends('allow_sample', 'product_variant_ids', 'product_variant_ids.qty_available')
     def _compute_show_sample_button(self):
         for template in self:

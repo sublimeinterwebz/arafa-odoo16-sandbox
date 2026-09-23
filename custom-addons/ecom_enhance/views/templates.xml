@@ -384,5 +384,115 @@
         </xpath>
     </template>
 
+    <template id="cart_summary_strikethrough" inherit_id="website_sale.cart_summary">
+        <!-- Append the struck-out base price inside the price column -->
+        <xpath expr="//td[hasclass('td-price')]" position="inside">
+            <t t-if="line.discount &gt; 0">
+                <del class="text-danger ms-1" style="white-space: nowrap;">
+                    <span t-field="line.price_unit" t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"/>
+                </del>
+            </t>
+        </xpath>
+    </template>
+
+<!--
+    <template id="product_ecomm_description_inherit" inherit_id="website_sale.product">
+        
+        <xpath expr="//div[@id='product_details']" position="inside">
+            <div t-if="product.ecomm_description" class="mt-3 pt-3 border-top ecomm_description_block">
+                <div t-field="product.ecomm_description"/>
+            </div>
+        </xpath>
+    </template>
+
+
+    <template id="product_ecomm_description_inherit" inherit_id="website_sale.product">
+        <xpath expr="//div[@id='add_to_cart_wrap']" position="before">
+            
+            <div t-if="product.ecomm_description" class="mt-4 mb-3 accordion w-100 d-block" id="ecommDescAccordion" style="clear: both;">
+                
+                <div class="accordion-item border-0">
+                                      
+                    <h2 class="accordion-header border-bottom pb-1" id="headingEcommDesc">
+                        <button class="accordion-button collapsed fw-bold text-uppercase px-0 shadow-none bg-transparent" 
+                                type="button" 
+                                data-bs-toggle="collapse" 
+                                data-bs-target="#collapseEcommDesc" 
+                                aria-expanded="false" 
+                                aria-controls="collapseEcommDesc">
+                            Description
+                        </button>
+                    </h2>
+                    
+                    <div id="collapseEcommDesc" class="accordion-collapse collapse" aria-labelledby="headingEcommDesc">
+                        <div class="accordion-body px-0 py-3 text-muted">
+                            <div t-field="product.ecomm_description"/>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+            
+        </xpath>
+    </template>
+-->
+
+    <template id="product_ecomm_description_inherit" inherit_id="website_sale.product">
+        <xpath expr="//t[@t-placeholder='select']" position="after">
+            
+            <div t-if="product.ecomm_description" class="mt-4 mb-5 accordion w-100 d-block" id="ecommDescAccordion" style="clear: both;">
+                
+                <!-- CSS to hide default arrow and toggle the + and - icons -->
+                <style>
+                    #ecommDescAccordion .accordion-button::after {
+                        display: none !important;
+                    }
+                    #ecommDescAccordion .accordion-button.collapsed .fa-minus {
+                        display: none !important;
+                    }
+                    #ecommDescAccordion .accordion-button:not(.collapsed) .fa-plus {
+                        display: none !important;
+                    }
+                </style>
+
+                <div class="accordion-item border-0">
+                    <h2 class="accordion-header" id="headingEcommDesc">
+                        <!-- flex container aligns title, horizontal line, and + / - sign on the same row -->
+                        <button class="accordion-button collapsed fw-bold text-uppercase p-0 shadow-none bg-transparent d-flex align-items-center w-100" 
+                                type="button" 
+                                data-bs-toggle="collapse" 
+                                data-bs-target="#collapseEcommDesc" 
+                                aria-expanded="false" 
+                                aria-controls="collapseEcommDesc"
+                                style="font-size: 0.9rem; color: inherit;">
+                            
+                            <!-- Reduced Title -->
+                            <span class="me-2 text-nowrap">Product Description</span>
+                            
+                            <!-- Horizontal line on the exact same level -->
+                            <div class="flex-grow-1 border-top me-2"></div>
+                            
+                            <!-- Plus / Minus Toggle Icon -->
+                            <span class="text-muted fs-6">
+                                <i class="fa fa-plus"/>
+                                <i class="fa fa-minus"/>
+                            </span>
+                        </button>
+                    </h2>
+                    
+                    <!-- Unfolding Content -->
+                    <div id="collapseEcommDesc" class="accordion-collapse collapse" aria-labelledby="headingEcommDesc">
+                        <div class="accordion-body px-0 py-3 text-muted">
+                            <div t-field="product.ecomm_description"/>
+                        </div>
+                    </div>
+
+
+                </div>
+
+            </div>
+            
+        </xpath>
+    </template>
     
 </odoo>

@@ -3,23 +3,38 @@ from odoo import models, fields, api
 class SaleOrder(models.Model):
     _inherit = 'sale.order'
 
+"""
     def _cart_update(self, product_id=None, line_id=None, add_qty=0, set_qty=0, **kwargs):
-        # 1. Allow Odoo to create or update the cart line natively
         res = super(SaleOrder, self)._cart_update(
             product_id=product_id, line_id=line_id, add_qty=add_qty, set_qty=set_qty, **kwargs
         )
-        
-        # 2. Extract the affected order line record
-        order_line_id = res.get('line_id')
-        if order_line_id:
-            line = self.env['sale.order.line'].browse(order_line_id)
-            if line.exists() and line.product_id:
+        self._apply_custom_discount_policy()
+        return res
+
+    def update_prices(self):
+        #Intercepts Odoo's website checkout price refresh to preserve custom discounts.
+        res = super(SaleOrder, self).update_prices()
+        self._apply_custom_discount_policy()
+        return res
+
+    def write(self, vals):
+        res = super(SaleOrder, self).write(vals)
+        if any(key in vals for key in ['order_line', 'pricelist_id', 'partner_id', 'partner_shipping_id']):
+            if not self.env.context.get('skip_custom_pricing'):
+                self.with_context(skip_custom_pricing=True)._apply_custom_discount_policy()
+        return res
+
+
+    def _apply_custom_discount_policy(self):
+        for order in self:
+            for line in order.order_line:
+                if not line.exists() or not line.product_id:
+                    continue
                 
-                # 3. Execute your custom pricing & discount policy directly into the database
-                pricelist = self.pricelist_id
+                pricelist = order.pricelist_id
                 qty = float(line.product_uom_qty or 1.0)
                 uom = line.product_uom or line.product_id.uom_id
-                date = self.date_order or fields.Date.today()
+                date = order.date_order or fields.Date.today()
 
                 price_pl = None
                 rule_id = None
@@ -38,7 +53,6 @@ class SaleOrder(models.Model):
                 except Exception:
                     pass
 
-                # Apply prices and discounts natively to the DB record context
                 if not rule_id:
                     line.write({
                         'price_unit': line.product_id.lst_price,
@@ -65,7 +79,5 @@ class SaleOrder(models.Model):
                                 'price_unit': base_price
                             })
 
-                # 4. Force parent order to instantly update its total amounts
-                self._compute_amounts()
-
-        return res
+            order._compute_amounts()
+"""
