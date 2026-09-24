@@ -7,27 +7,37 @@ patch(ImageField.prototype, "image_compress_patch", {
     async onFileUploaded(info) {
         console.log("File Upload Triggered!", info);
 
-        // 1. Extract the Base64 data from the Odoo object
-        // Based on your log, the data is in 'info.data'
         let base64Source = info.data;
 
         if (!base64Source || typeof base64Source !== 'string') {
             console.log("No base64 data found, using default upload.");
-            return this._super ? this._super(...arguments) : null;
+            return super.onFileUploaded ? super.onFileUploaded(info) : (this._super ? this._super(...arguments) : null);
         }
 
-        console.log("Found Base64 string. Starting compression...");
+        // 1. Calculate actual file size in MB from Base64 string
+        // Base64 encoding inflates size by 4/3, so we multiply by 0.75 for true byte size
+        const sizeInBytes = base64Source.length * 0.75;
+        const sizeInMB = sizeInBytes / (1024 * 1024);
 
-        // 2. Create an image object to hold the data
+        console.log(`Uploaded image size: ~${sizeInMB.toFixed(2)} MB`);
+
+        // 2. The 2 MB Guard
+        if (sizeInMB <= 2.0) {
+            console.log("Image is under 2 MB limit. Skipping compression entirely.");
+            // Pass the original image directly to Odoo's standard uploader
+            return super.onFileUploaded 
+                ? super.onFileUploaded(info) 
+                : (this._super ? this._super(...arguments) : this.props.update(base64Source));
+        }
+
+        console.log("Image exceeds 2 MB. Starting compression...");
+
         const img = new Image();
-        
-        // Handle both raw base64 and data-urls
         img.src = base64Source.startsWith('data:') ? base64Source : `data:image/jpeg;base64,${base64Source}`;
 
         img.onload = () => {
-            // 3. Setup Canvas for resizing
             const canvas = document.createElement('canvas');
-            const MAX_SIZE = 1024; 
+            const MAX_SIZE = 1920; // Increased from 1024 to preserve eCommerce quality
             let width = img.width;
             let height = img.height;
 
@@ -44,18 +54,20 @@ patch(ImageField.prototype, "image_compress_patch", {
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, width, height);
 
-            // 4. Compress to JPEG (0.6 quality = very small file)
-            const compressedBase64 = canvas.toDataURL("image/jpeg", 0.6).split(',')[1];
+            // 3. Compress to JPEG at 80% quality (0.8 instead of destructive 0.6)
+            const compressedBase64 = canvas.toDataURL("image/jpeg", 0.8).split(',')[1];
 
-            // 5. Update the Odoo field
             this.props.update(compressedBase64);
             
-            console.log("SUCCESS: Image shrunken from " + Math.round(base64Source.length / 1024) + "KB to " + Math.round(compressedBase64.length / 1024) + "KB");
+            const newSizeInKB = Math.round((compressedBase64.length * 0.75) / 1024);
+            console.log(`SUCCESS: Image shrunken from ${Math.round(sizeInBytes / 1024)} KB to ${newSizeInKB} KB`);
         };
 
         img.onerror = () => {
-            console.error("Failed to load image for compression. Falling back.");
-            if (this._super) this._super(...arguments);
+            console.error("Failed to load image for compression. Falling back to default.");
+            return super.onFileUploaded 
+                ? super.onFileUploaded(info) 
+                : (this._super ? this._super(...arguments) : null);
         };
     }
 });

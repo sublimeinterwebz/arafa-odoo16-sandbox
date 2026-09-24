@@ -494,5 +494,32 @@
             
         </xpath>
     </template>
+
+    <record id="product_display_full_res_image" model="ir.ui.view">
+        <field name="name">website_sale.product.full_res</field>
+        <field name="inherit_id" ref="website_sale.shop_product_carousel"/>
+        <field name="priority" eval="20"/>
+        <field name="arch" type="xml">
+            <!-- Force product gallery to render image_1920 -->
+            <xpath expr="//span[@t-field='product.image_1024']" position="attributes">
+                <attribute name="t-field">product.image_1920</attribute>
+            </xpath>
+            <xpath expr="//span[@t-field='image.image_1024']" position="attributes" optional="show">
+                <attribute name="t-field">image.image_1920</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <template id="product_full_res_image_inherit" inherit_id="website_sale.shop_product_carousel">
+        <!-- Replaces main carousel image field with master image_1920 -->
+        <xpath expr="//span[@t-field='product.image_1024']" position="attributes" optional="show">
+            <attribute name="t-field">product.image_1920</attribute>
+        </xpath>
+
+        <!-- Replaces extra product gallery/variant images with master image_1920 -->
+        <xpath expr="//span[@t-field='image.image_1024']" position="attributes" optional="show">
+            <attribute name="t-field">image.image_1920</attribute>
+        </xpath>
+    </template>
     
 </odoo>
