@@ -1,4 +1,5 @@
 from odoo import models, fields, api
+import random
 
 class ProductTemplate(models.Model):
     _inherit = 'product.template'
@@ -131,6 +132,83 @@ class ProductTemplate(models.Model):
             ))
             
         return cards
+
+
+    @api.model
+    def get_random_virtual_carousel_items(self, limit=12, category_id=None):
+        """Fetch random templates/variants and resolve images using optimized smaller image fields (image_512)."""
+        domain = [('website_published', '=', True)]
+        if category_id:
+            domain.append(('public_categ_ids', 'in', [int(category_id)]))
+        
+        templates = self.search(domain)
+        if not templates:
+            return []
+        
+        sample_size = min(len(templates), limit * 2)
+        selected_templates = random.sample(list(templates), sample_size)
+        
+        website = self.env['website'].get_current_website()
+        pricelist = website.get_current_pricelist()
+        currency = website.currency_id
+
+        all_cards = []
+        for tmpl in selected_templates:
+            cards = tmpl.get_ecom_virtual_cards() if hasattr(tmpl, 'get_ecom_virtual_cards') else [tmpl]
+            if not cards:
+                cards = [tmpl]
+            
+            for card in cards:
+                is_virtual = getattr(card, '_is_virtual', False)
+                
+                if is_virtual:
+                    variant = card.variant
+                    template = card.template
+                    target_rec = variant if variant else template
+                    
+                    if variant and getattr(variant, 'image_512', False):
+                        img_url = f"/web/image/product.product/{variant.id}/image_512"
+                    elif template and getattr(template, 'image_512', False):
+                        img_url = f"/web/image/product.template/{template.id}/image_512"
+                    elif template and template.product_variant_id and getattr(template.product_variant_id, 'image_512', False):
+                        img_url = f"/web/image/product.product/{template.product_variant_id.id}/image_512"
+                    else:
+                        img_url = f"/web/image/product.template/{template.id}/image_512"
+                else:
+                    is_variant = getattr(card, '_name', '') == 'product.product'
+                    target_rec = card
+                    
+                    if is_variant:
+                        if getattr(card, 'image_512', False):
+                            img_url = f"/web/image/product.product/{card.id}/image_512"
+                        elif card.product_tmpl_id and getattr(card.product_tmpl_id, 'image_512', False):
+                            img_url = f"/web/image/product.template/{card.product_tmpl_id.id}/image_512"
+                        else:
+                            img_url = f"/web/image/product.product/{card.id}/image_512"
+                    else:
+                        if getattr(card, 'image_512', False):
+                            img_url = f"/web/image/product.template/{card.id}/image_512"
+                        elif card.product_variant_id and getattr(card.product_variant_id, 'image_512', False):
+                            img_url = f"/web/image/product.product/{card.product_variant_id.id}/image_512"
+                        else:
+                            img_url = f"/web/image/product.template/{card.id}/image_512"
+
+                try:
+                    price = pricelist._get_product_price(target_rec, 1.0) if pricelist else getattr(target_rec, 'lst_price', 0.0)
+                except Exception:
+                    price = getattr(target_rec, 'lst_price', 0.0)
+
+                all_cards.append({
+                    'url': getattr(card, 'website_url', target_rec.website_url if hasattr(target_rec, 'website_url') else tmpl.website_url),
+                    'name': getattr(card, 'display_name', target_rec.name),
+                    'image_url': img_url,
+                    'price': price,
+                    'currency': currency,
+                })
+
+        random.shuffle(all_cards)
+        return all_cards[:limit]
+    
     
 
 class VirtualProductCard:
@@ -177,7 +255,7 @@ class VirtualProductCard:
 
     @property
     def website_url(self):
-        """ Generates URL with Odoo's native #attr= hash for instant, flicker-free variant pre-selection. """
+        """ Generates URL with ?v=ID for server pre-rendering AND #attr= hash for JS. """
         base_url = self.template.website_url
         target_variant = self.variant
         
@@ -192,9 +270,11 @@ class VirtualProductCard:
             if ptav_ids:
                 attr_hash = ",".join(map(str, ptav_ids))
                 base_url = base_url.split('#')[0]
-                return f"{base_url}#attr={attr_hash}"
+                separator = "&" if "?" in base_url else "?"
+                return f"{base_url}{separator}v={target_variant.id}#attr={attr_hash}"
 
         return base_url
+
 
     def __getattr__(self, attr):
         if attr == '_name':
@@ -212,3 +292,5 @@ class VirtualProductCard:
             val = getattr(self.variant if self.variant else self.template, key, None)
             return val if val else self.template[key]
         return self.template[key]
+
+    

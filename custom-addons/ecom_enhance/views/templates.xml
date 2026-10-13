@@ -378,12 +378,6 @@
         </xpath>
     </template>
 
-    <template id="products_item_virtual_href_fix" inherit_id="website_sale.products_item" name="Virtual Product Href Fix">
-        <xpath expr="//t[@t-set='product_href']" position="replace">
-            <t t-set="product_href" t-value="product.website_url"/>
-        </xpath>
-    </template>
-
     <template id="cart_summary_strikethrough" inherit_id="website_sale.cart_summary">
         <!-- Append the struck-out base price inside the price column -->
         <xpath expr="//td[hasclass('td-price')]" position="inside">
@@ -394,48 +388,6 @@
             </t>
         </xpath>
     </template>
-
-<!--
-    <template id="product_ecomm_description_inherit" inherit_id="website_sale.product">
-        
-        <xpath expr="//div[@id='product_details']" position="inside">
-            <div t-if="product.ecomm_description" class="mt-3 pt-3 border-top ecomm_description_block">
-                <div t-field="product.ecomm_description"/>
-            </div>
-        </xpath>
-    </template>
-
-
-    <template id="product_ecomm_description_inherit" inherit_id="website_sale.product">
-        <xpath expr="//div[@id='add_to_cart_wrap']" position="before">
-            
-            <div t-if="product.ecomm_description" class="mt-4 mb-3 accordion w-100 d-block" id="ecommDescAccordion" style="clear: both;">
-                
-                <div class="accordion-item border-0">
-                                      
-                    <h2 class="accordion-header border-bottom pb-1" id="headingEcommDesc">
-                        <button class="accordion-button collapsed fw-bold text-uppercase px-0 shadow-none bg-transparent" 
-                                type="button" 
-                                data-bs-toggle="collapse" 
-                                data-bs-target="#collapseEcommDesc" 
-                                aria-expanded="false" 
-                                aria-controls="collapseEcommDesc">
-                            Description
-                        </button>
-                    </h2>
-                    
-                    <div id="collapseEcommDesc" class="accordion-collapse collapse" aria-labelledby="headingEcommDesc">
-                        <div class="accordion-body px-0 py-3 text-muted">
-                            <div t-field="product.ecomm_description"/>
-                        </div>
-                    </div>
-                    
-                </div>
-            </div>
-            
-        </xpath>
-    </template>
--->
 
     <template id="product_ecomm_description_inherit" inherit_id="website_sale.product">
         <xpath expr="//t[@t-placeholder='select']" position="after">
@@ -495,12 +447,22 @@
         </xpath>
     </template>
 
+
+    <template id="products_item_virtual_href_fix" inherit_id="website_sale.products_item" name="Virtual Product Href Fix">
+        <xpath expr="//t[@t-set='product_href']" position="replace">
+            <t t-set="product_href" t-value="product.website_url"/>
+        </xpath>
+    </template>
+
+   
+
+<!--
     <record id="product_display_full_res_image" model="ir.ui.view">
         <field name="name">website_sale.product.full_res</field>
         <field name="inherit_id" ref="website_sale.shop_product_carousel"/>
         <field name="priority" eval="20"/>
         <field name="arch" type="xml">
-            <!-- Force product gallery to render image_1920 -->
+            
             <xpath expr="//span[@t-field='product.image_1024']" position="attributes">
                 <attribute name="t-field">product.image_1920</attribute>
             </xpath>
@@ -511,15 +473,15 @@
     </record>
 
     <template id="product_full_res_image_inherit" inherit_id="website_sale.shop_product_carousel">
-        <!-- Replaces main carousel image field with master image_1920 -->
+        
         <xpath expr="//span[@t-field='product.image_1024']" position="attributes" optional="show">
             <attribute name="t-field">product.image_1920</attribute>
         </xpath>
 
-        <!-- Replaces extra product gallery/variant images with master image_1920 -->
+        
         <xpath expr="//span[@t-field='image.image_1024']" position="attributes" optional="show">
             <attribute name="t-field">image.image_1920</attribute>
         </xpath>
     </template>
-    
+    -->
 </odoo>

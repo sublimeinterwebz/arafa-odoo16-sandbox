@@ -15,6 +15,8 @@
                 </div>
             </xpath>
 
+            
+
             <!-- 2. Target the group 'provider_credentials' inside the Credentials notebook page -->
             <xpath expr="//group[@name='provider_credentials']" position="inside">
                 <field name="fawry_merchant_code" attrs="{'required': [('code', '=', 'fawry')]}"/>

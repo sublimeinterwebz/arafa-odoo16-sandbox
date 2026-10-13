@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- 1. The QWeb Template -->
+    <template id="s_random_virtual_carousel_template" name="Virtual Carousel">
+        <section class="s_random_virtual_carousel py-4" 
+                 data-snippet="ecom_enhance.s_random_virtual_carousel_template" 
+                 data-name="Virtual Carousel">
+            <div class="container pb-4">
+                <h3 class="mb-4 text-center">Featured Selections</h3>
+                
+                <div class="js_random_carousel_container d-flex flex-nowrap overflow-auto gap-3 pb-3" style="scroll-snap-type: x mandatory; min-height: 280px;">
+                    <div class="text-center py-5 w-100 text-muted">Loading featured selections...</div>
+                </div>
+            </div>
+
+            <!-- Simplified HTTP Fetch script -->
+            <script type="text/javascript">
+                document.addEventListener("DOMContentLoaded", function () {
+                    fetch('/ecom_enhance/random_carousel_data?limit=10')
+                    .then(response => response.json())
+                    .then(result => {
+                        if (!result || result.length === 0) return;
+                        
+                        const container = document.querySelector('.js_random_carousel_container');
+                        if (!container) return;
+                        
+                        container.innerHTML = '';
+                        result.forEach(item => {
+                            const priceText = item.currency_position === 'before' 
+                                ? `${item.currency_symbol} ${item.price.toFixed(2)}` 
+                                : `${item.price.toFixed(2)} ${item.currency_symbol}`;
+
+                            const cardHtml = `
+                                <div class="card flex-shrink-0 shadow-sm" style="width: 18rem; scroll-snap-align: start;">
+                                    <a href="${item.url}" class="d-block bg-light p-2 text-center">
+                                        <img src="${item.image_url}" 
+                                             class="card-img-top" 
+                                             style="object-fit: contain; height: 180px; width: 100%;" 
+                                             alt="Product image"
+                                             loading="lazy"/>
+                                    </a>
+                                    <div class="card-body d-flex flex-column p-3">
+                                        <h6 class="card-title text-truncate mb-2">
+                                            <a href="${item.url}" class="text-dark text-decoration-none">${item.name}</a>
+                                        </h6>
+                                        <div class="mt-auto fw-bold text-primary">
+                                            <span>${priceText}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                            container.insertAdjacentHTML('beforeend', cardHtml);
+                        });
+                    }).catch(err => console.error("Error loading random carousel:", err));
+                });
+            </script>
+        </section>
+    </template>
+
+    <!-- 2. Registration in the sidebar -->
+    <template id="custom_random_carousel_snippet_registration" inherit_id="website.snippets" name="Virtual Carousel Registration">
+        <xpath expr="//div[@id='snippet_structure']//div[@class='o_panel_body']" position="inside">
+            <t t-snippet="ecom_enhance.s_random_virtual_carousel_template" 
+               string="Virtual Carousel"
+               t-thumbnail="/website/static/src/img/snippets_thumbs/s_carousel.svg"/>
+        </xpath>
+    </template>
+
+</odoo>
