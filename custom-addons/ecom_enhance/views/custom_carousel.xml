@@ -16,17 +16,22 @@
 
             <!-- Simplified HTTP Fetch script -->
             <script type="text/javascript">
+                <![CDATA[
                 document.addEventListener("DOMContentLoaded", function () {
-                    fetch('/ecom_enhance/random_carousel_data?limit=10')
-                    .then(response => response.json())
-                    .then(result => {
-                        if (!result || result.length === 0) return;
-                        
-                        const container = document.querySelector('.js_random_carousel_container');
+                    const section = document.querySelector('.s_random_virtual_carousel');
+                    if (!section) return;
+
+                    const cacheKey = 'adv_carousel_v5_data';
+                    const cachedData = localStorage.getItem(cacheKey);
+
+                    function renderCarousel(result) {
+                        const container = section.querySelector('.js_random_carousel_container');
                         if (!container) return;
                         
                         container.innerHTML = '';
                         result.forEach(item => {
+                            console.log("Rendering item:", item.name, "Image URL:", item.image_url);
+
                             const priceText = item.currency_position === 'before' 
                                 ? `${item.currency_symbol} ${item.price.toFixed(2)}` 
                                 : `${item.price.toFixed(2)} ${item.currency_symbol}`;
@@ -37,7 +42,7 @@
                                         <img src="${item.image_url}" 
                                              class="card-img-top" 
                                              style="object-fit: contain; height: 180px; width: 100%;" 
-                                             alt="Product image"
+                                             alt="${item.name}"
                                              loading="lazy"/>
                                     </a>
                                     <div class="card-body d-flex flex-column p-3">
@@ -52,8 +57,18 @@
                             `;
                             container.insertAdjacentHTML('beforeend', cardHtml);
                         });
-                    }).catch(err => console.error("Error loading random carousel:", err));
+                    }
+
+                    // Bypass cache during testing to ensure fresh data
+                    fetch('/ecom_enhance/random_carousel_data?limit=10')
+                    .then(response => response.json())
+                    .then(result => {
+                        if (!result || result.length === 0) return;
+                        localStorage.setItem(cacheKey, JSON.stringify(result));
+                        renderCarousel(result);
+                    }).catch(err => console.error("Error loading carousel data:", err));
                 });
+                ]]>
             </script>
         </section>
     </template>

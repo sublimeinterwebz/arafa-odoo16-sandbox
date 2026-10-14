@@ -136,7 +136,7 @@ class ProductTemplate(models.Model):
 
     @api.model
     def get_random_virtual_carousel_items(self, limit=12, category_id=None):
-        """Fetch random templates/variants and resolve images using optimized smaller image fields (image_512)."""
+        """Fetch random templates/variants with rock-solid image fallbacks and safe URLs."""
         domain = [('website_published', '=', True)]
         if category_id:
             domain.append(('public_categ_ids', 'in', [int(category_id)]))
@@ -162,18 +162,22 @@ class ProductTemplate(models.Model):
                 is_virtual = getattr(card, '_is_virtual', False)
                 
                 if is_virtual:
-                    variant = card.variant
-                    template = card.template
+                    variant = getattr(card, 'variant', None)
+                    template = getattr(card, 'template', tmpl)
                     target_rec = variant if variant else template
                     
                     if variant and getattr(variant, 'image_512', False):
                         img_url = f"/web/image/product.product/{variant.id}/image_512"
+                    elif variant and getattr(variant, 'image_1920', False):
+                        img_url = f"/web/image/product.product/{variant.id}/image_1920"
                     elif template and getattr(template, 'image_512', False):
                         img_url = f"/web/image/product.template/{template.id}/image_512"
+                    elif template and getattr(template, 'image_1920', False):
+                        img_url = f"/web/image/product.template/{template.id}/image_1920"
                     elif template and template.product_variant_id and getattr(template.product_variant_id, 'image_512', False):
                         img_url = f"/web/image/product.product/{template.product_variant_id.id}/image_512"
                     else:
-                        img_url = f"/web/image/product.template/{template.id}/image_512"
+                        img_url = f"/web/image/product.template/{template.id}/image_1920"
                 else:
                     is_variant = getattr(card, '_name', '') == 'product.product'
                     target_rec = card
@@ -181,25 +185,35 @@ class ProductTemplate(models.Model):
                     if is_variant:
                         if getattr(card, 'image_512', False):
                             img_url = f"/web/image/product.product/{card.id}/image_512"
+                        elif getattr(card, 'image_1920', False):
+                            img_url = f"/web/image/product.product/{card.id}/image_1920"
                         elif card.product_tmpl_id and getattr(card.product_tmpl_id, 'image_512', False):
                             img_url = f"/web/image/product.template/{card.product_tmpl_id.id}/image_512"
                         else:
-                            img_url = f"/web/image/product.product/{card.id}/image_512"
+                            img_url = f"/web/image/product.product/{card.id}/image_1920"
                     else:
                         if getattr(card, 'image_512', False):
                             img_url = f"/web/image/product.template/{card.id}/image_512"
+                        elif getattr(card, 'image_1920', False):
+                            img_url = f"/web/image/product.template/{card.id}/image_1920"
                         elif card.product_variant_id and getattr(card.product_variant_id, 'image_512', False):
                             img_url = f"/web/image/product.product/{card.product_variant_id.id}/image_512"
                         else:
-                            img_url = f"/web/image/product.template/{card.id}/image_512"
+                            img_url = f"/web/image/product.template/{card.id}/image_1920"
 
                 try:
                     price = pricelist._get_product_price(target_rec, 1.0) if pricelist else getattr(target_rec, 'lst_price', 0.0)
                 except Exception:
                     price = getattr(target_rec, 'lst_price', 0.0)
 
+                # Safe non-empty URL evaluation
+                card_url = getattr(card, 'website_url', False)
+                rec_url = target_rec.website_url if target_rec and hasattr(target_rec, 'website_url') else False
+                tmpl_url = tmpl.website_url if tmpl and hasattr(tmpl, 'website_url') else False
+                final_url = card_url or rec_url or tmpl_url or '/shop'
+
                 all_cards.append({
-                    'url': getattr(card, 'website_url', target_rec.website_url if hasattr(target_rec, 'website_url') else tmpl.website_url),
+                    'url': final_url,
                     'name': getattr(card, 'display_name', target_rec.name),
                     'image_url': img_url,
                     'price': price,
