@@ -3,19 +3,19 @@
 
     <!-- 1. The QWeb Template -->
     <template id="s_random_virtual_carousel_template" name="Virtual Carousel">
-        <section class="s_random_virtual_carousel s_cat_all s_tag_all py-4" 
+        <section class="s_random_virtual_carousel s_card_detailed s_cat_all s_tag_all py-4" 
                  data-snippet="ecom_enhance.s_random_virtual_carousel_template" 
                  data-name="Virtual Carousel"
                  data-limit="10">
             <div class="container pb-4">
                 <h3 class="mb-4 text-center">Featured Selections</h3>
                 
-                <div class="js_random_carousel_container d-flex flex-nowrap overflow-auto gap-3 pb-3" style="scroll-snap-type: x mandatory; min-height: 280px;">
+                <div class="js_random_carousel_container d-flex flex-nowrap overflow-auto gap-3 pb-3" style="scroll-snap-type: x mandatory; min-height: 380px;">
                     <div class="text-center py-5 w-100 text-muted">Loading featured selections...</div>
                 </div>
             </div>
 
-            <!-- Dynamic Fetch Script reading class-based filters -->
+            <!-- Dynamic Fetch Script -->
             <script type="text/javascript">
                 <![CDATA[
                 (function () {
@@ -26,9 +26,10 @@
                         sections.forEach(section => {
                             const limit = 10;
                             
-                            // Extract Category and Tag IDs from persistent CSS classes
                             let categoryId = '';
                             let tagId = '';
+                            let isCompact = section.classList.contains('s_card_compact');
+
                             section.classList.forEach(cls => {
                                 if (cls.indexOf('s_cat_') === 0 && cls !== 's_cat_all') {
                                     categoryId = cls.replace('s_cat_', '');
@@ -44,36 +45,67 @@
                             function renderCarousel(result) {
                                 container.innerHTML = '';
                                 result.forEach(item => {
-                                    const formatPrice = (val) => {
-                                        return item.currency_position === 'before' 
-                                            ? `${item.currency_symbol} ${val.toFixed(2)}` 
-                                            : `${val.toFixed(2)} ${item.currency_symbol}`;
-                                    };
+                                    const formattedPrice = item.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                                    const formattedListPrice = item.list_price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
                                     const priceHtml = item.has_discount 
-                                        ? `<span class="text-muted text-decoration-line-through me-2 small">${formatPrice(item.list_price)}</span>
-                                           <span class="fw-bold text-danger">${formatPrice(item.price)}</span>`
-                                        : `<span class="fw-bold text-primary">${formatPrice(item.price)}</span>`;
+                                        ? `<span class="fw-bold" data-oe-type="monetary"><span class="oe_currency_value">${formattedPrice}</span>&nbsp;${item.currency_symbol}</span>
+                                           <del class="text-danger ms-1 h6" style="white-space: nowrap;" data-oe-type="monetary"><span class="oe_currency_value">${formattedListPrice}</span>&nbsp;${item.currency_symbol}</del>`
+                                        : `<span class="fw-bold" data-oe-type="monetary"><span class="oe_currency_value">${formattedPrice}</span>&nbsp;${item.currency_symbol}</span>`;
 
-                                    const cardHtml = `
-                                        <div class="card flex-shrink-0 shadow-sm" style="width: 18rem; scroll-snap-align: start;">
-                                            <a href="${item.url}" class="d-block bg-light p-2 text-center">
-                                                <img src="${item.image_url}" 
-                                                     class="card-img-top" 
-                                                     style="object-fit: contain; height: 180px; width: 100%;" 
-                                                     alt="${item.name}"
-                                                     loading="lazy"/>
-                                            </a>
-                                            <div class="card-body d-flex flex-column p-3">
-                                                <h6 class="card-title text-truncate mb-2">
-                                                    <a href="${item.url}" class="text-dark text-decoration-none">${item.name}</a>
-                                                </h6>
-                                                <div class="mt-auto">
-                                                    ${priceHtml}
+                                    let cardHtml = '';
+
+                                    if (isCompact) {
+                                        // =============================================================
+                                        // COMPACT VIEW: Explicit font-weight: 700 !important
+                                        // =============================================================
+                                        cardHtml = `
+                                            <div class="d-flex flex-grow-0 flex-shrink-0" style="width: 18rem; scroll-snap-align: start; padding-top: 75px;">
+                                                <div class="o_carousel_product_card card w-100 position-relative shadow-sm" style="margin-top: 15px; overflow: visible;">
+                                                    <input type="hidden" name="product-id" data-product-id="${item.id}">
+                                                    <a class="o_carousel_product_img_link position-absolute start-0 end-0 mx-auto d-block text-center" href="${item.url}" style="top: -95px; height: 180px; width: 85%; z-index: 2;">
+                                                        <img class="card-img-top w-100 h-100" loading="lazy" src="${item.image_url}" alt="${item.name}" style="object-fit: contain;">
+                                                    </a>
+                                                    <div class="o_carousel_product_card_body card-body d-flex flex-column justify-content-between text-center pb-3 px-3" style="margin-top: 90px;">
+                                                        <div class="card-title h5 text-center mb-2" style="white-space: normal; word-break: break-word;">
+                                                            <a href="${item.url}" class="text-dark text-decoration-none fw-semibold h5 mb-0">${item.name}</a>
+                                                        </div>
+                                                        <div class="text-center my-2">
+                                                            <div class="h5 mb-1">${priceHtml}</div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="o_carousel_product_card_footer d-flex align-items-center justify-content-center pb-3 px-3">
+                                                        <a class="btn btn-primary d-block w-100" href="${item.url}">
+                                                            View Product
+                                                        </a>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    `;
+                                        `;
+                                    } else {
+                                        // =============================================================
+                                        // DETAILED VIEW: Space Between Title and Price Removed
+                                        // =============================================================
+                                        cardHtml = `
+                                            <div class="d-flex flex-grow-0 flex-shrink-0" style="width: 18rem; scroll-snap-align: start;">
+                                                <div class="o_carousel_product_card card w-100 shadow-sm" style="height: 320px;">
+                                                    <input type="hidden" name="product-id" data-product-id="${item.id}">
+                                                    <a class="o_carousel_product_img_link position-absolute mx-auto d-block w-100 text-center" href="${item.url}" style="height: 180px;">
+                                                        <img class="card-img-top" loading="lazy" src="${item.image_url}" alt="${item.name}" style="object-fit: contain; height: 180px; width: 100%;">
+                                                    </a>
+                                                    <div class="o_carousel_product_card_body card-body d-flex flex-column justify-content-end p-3" style="margin-top: 180px;">
+                                                        <div class="text-center mb-1" style="white-space: normal; word-break: break-word;">
+                                                            <a href="${item.url}" class="text-dark text-decoration-none fw-semibold h5 mb-0">${item.name}</a>
+                                                        </div>
+                                                        <div class="text-center mt-1">
+                                                            <div class="h5 mb-0">${priceHtml}</div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        `;
+                                    }
+
                                     container.insertAdjacentHTML('beforeend', cardHtml);
                                 });
                             }
@@ -114,6 +146,10 @@
     <template id="s_random_virtual_carousel_options" inherit_id="website.snippet_options">
         <xpath expr="." position="inside">
             <div data-js="RandomCarouselOptions" data-selector=".s_random_virtual_carousel">
+                <we-select string="Template">
+                    <we-button data-select-class="s_card_detailed">Detailed Card</we-button>
+                    <we-button data-select-class="s_card_compact">Compact Card</we-button>
+                </we-select>
                 <we-select string="Category">
                     <we-button data-select-class="s_cat_all">All Categories</we-button>
                     <t t-foreach="request.env['product.public.category'].search([])" t-as="cat">
