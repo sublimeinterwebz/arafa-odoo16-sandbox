@@ -386,13 +386,20 @@ class WebsiteSaleCustom(WebsiteSale):
 
         return res
 
+
 class RandomCarouselController(http.Controller):
 
     @http.route('/ecom_enhance/random_carousel_data', type='http', auth='public', website=True, csrf=False)
-    def get_random_carousel_data(self, limit=10, category_id=None, **kwargs):
-        """HTTP endpoint returning fresh random cards as clean JSON."""
+    def get_random_carousel_data(self, limit=10, category_id=None, tag_id=None, **kwargs):
+        """HTTP endpoint returning dynamic random cards filtered by category or tag."""
         ProductTemplate = request.env['product.template'].sudo()
-        cards = ProductTemplate.get_random_virtual_carousel_items(limit=int(limit), category_id=category_id)
+        
+        cat_id = int(category_id) if category_id and str(category_id) not in ['None', ''] else None
+        t_id = int(tag_id) if tag_id and str(tag_id) not in ['None', ''] else None
+        
+        cards = ProductTemplate.get_random_virtual_carousel_items(
+            limit=int(limit), category_id=cat_id, tag_id=t_id
+        )
         
         formatted_cards = []
         for card in cards:
@@ -402,8 +409,38 @@ class RandomCarouselController(http.Controller):
                 'name': card.get('name', ''),
                 'image_url': card.get('image_url', ''),
                 'price': card.get('price', 0.0),
+                'list_price': card.get('list_price', 0.0),
+                'has_discount': card.get('has_discount', False),
                 'currency_symbol': currency.symbol if currency else 'LE',
                 'currency_position': currency.position if currency else 'after',
             })
             
         return request.make_json_response(formatted_cards)
+
+
+"""
+class RandomCarouselController(http.Controller):
+
+    @http.route('/ecom_enhance/random_carousel_data', type='http', auth='public', website=True, csrf=False)
+    def get_random_carousel_data(self, limit=10, category_id=None, **kwargs):
+        ProductTemplate = request.env['product.template'].sudo()
+        cat_id = int(category_id) if category_id and category_id != 'None' else None
+        cards = ProductTemplate.get_random_virtual_carousel_items(limit=int(limit), category_id=cat_id)
+        
+        formatted_cards = []
+        for card in cards:
+            currency = card.get('currency')
+            formatted_cards.append({
+                'url': card.get('url', '#'),
+                'name': card.get('name', ''),
+                'image_url': card.get('image_url', ''),
+                'price': card.get('price', 0.0),
+                'list_price': card.get('list_price', 0.0),
+                'has_discount': card.get('has_discount', False),
+                'currency_symbol': currency.symbol if currency else 'LE',
+                'currency_position': currency.position if currency else 'after',
+            })
+            
+        return request.make_json_response(formatted_cards)
+
+"""

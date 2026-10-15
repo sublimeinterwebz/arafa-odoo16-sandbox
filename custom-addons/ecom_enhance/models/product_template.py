@@ -135,8 +135,144 @@ class ProductTemplate(models.Model):
 
 
     @api.model
-    def get_random_virtual_carousel_items(self, limit=12, category_id=None):
-        """Fetch random templates/variants with rock-solid image fallbacks and safe URLs."""
+    def get_random_virtual_carousel_items(self, limit=12, category_id=None, tag_id=None):
+        """Fetch random items filtered optionally by category and tag."""
+        domain = [('website_published', '=', True)]
+        
+        if category_id and str(category_id) not in ['None', '']:
+            try:
+                domain.append(('public_categ_ids', 'in', [int(category_id)]))
+            except (ValueError, TypeError):
+                pass
+
+        if tag_id and str(tag_id) not in ['None', '']:
+            try:
+                tag_field = 'public_tag_ids' if 'public_tag_ids' in self._fields else 'product_tag_ids'
+                if tag_field in self._fields:
+                    domain.append((tag_field, 'in', [int(tag_id)]))
+            except (ValueError, TypeError):
+                pass
+        
+        templates = self.search(domain)
+        if not templates:
+            return []
+        
+        sample_size = min(len(templates), limit * 2)
+        selected_templates = random.sample(list(templates), sample_size)
+        
+        website = self.env['website'].get_current_website()
+        pricelist = website.get_current_pricelist()
+        currency = website.currency_id
+
+        all_cards = []
+        for tmpl in selected_templates:
+            cards = tmpl.get_ecom_virtual_cards() if hasattr(tmpl, 'get_ecom_virtual_cards') else [tmpl]
+            if not cards:
+                cards = [tmpl]
+            
+            for card in cards:
+                is_virtual = getattr(card, '_is_virtual', False)
+                
+                if is_virtual:
+                    variant = getattr(card, 'variant', None)
+                    template = getattr(card, 'template', tmpl)
+                    target_rec = variant if variant else template
+                    
+                    if variant and getattr(variant, 'image_512', False):
+                        img_url = f"/web/image/product.product/{variant.id}/image_512"
+                    elif variant and getattr(variant, 'image_1920', False):
+                        img_url = f"/web/image/product.product/{variant.id}/image_1920"
+                    elif template and getattr(template, 'image_512', False):
+                        img_url = f"/web/image/product.template/{template.id}/image_512"
+                    elif template and getattr(template, 'image_1920', False):
+                        img_url = f"/web/image/product.template/{template.id}/image_1920"
+                    elif template and template.product_variant_id and getattr(template.product_variant_id, 'image_512', False):
+                        img_url = f"/web/image/product.product/{template.product_variant_id.id}/image_512"
+                    else:
+                        img_url = f"/web/image/product.template/{template.id}/image_1920"
+                else:
+                    is_variant = getattr(card, '_name', '') == 'product.product'
+                    target_rec = card
+                    
+                    if is_variant:
+                        if getattr(card, 'image_512', False):
+                            img_url = f"/web/image/product.product/{card.id}/image_512"
+                        elif getattr(card, 'image_1920', False):
+                            img_url = f"/web/image/product.product/{card.id}/image_1920"
+                        elif card.product_tmpl_id and getattr(card.product_tmpl_id, 'image_512', False):
+                            img_url = f"/web/image/product.template/{card.product_tmpl_id.id}/image_512"
+                        else:
+                            img_url = f"/web/image/product.product/{card.id}/image_1920"
+                    else:
+                        if getattr(card, 'image_512', False):
+                            img_url = f"/web/image/product.template/{card.id}/image_512"
+                        elif getattr(card, 'image_1920', False):
+                            img_url = f"/web/image/product.template/{card.id}/image_1920"
+                        elif card.product_variant_id and getattr(card.product_variant_id, 'image_512', False):
+                            img_url = f"/web/image/product.product/{card.product_variant_id.id}/image_512"
+                        else:
+                            img_url = f"/web/image/product.template/{card.id}/image_1920"
+
+                # Price and discount resolution
+                price = 0.0
+                list_price = 0.0
+                has_discount = False
+
+                try:
+                    base_tmpl = target_rec.product_tmpl_id if target_rec._name == 'product.product' else target_rec
+                    prod_id = target_rec.id if target_rec._name == 'product.product' else False
+
+                    if base_tmpl and hasattr(base_tmpl, '_get_combination_info'):
+                        combo = base_tmpl._get_combination_info(product_id=prod_id, pricelist=pricelist)
+                        price = combo.get('price', 0.0)
+                        list_price = combo.get('list_price', 0.0)
+                        has_discount = combo.get('has_discount', False) or (list_price > price)
+                    else:
+                        price = pricelist._get_product_price(target_rec, 1.0) if pricelist else getattr(target_rec, 'lst_price', 0.0)
+                        list_price = getattr(target_rec, 'lst_price', 0.0)
+                        has_discount = list_price > price
+                except Exception:
+                    price = getattr(target_rec, 'lst_price', 0.0)
+                    list_price = price
+                    has_discount = False
+
+                if hasattr(target_rec, 'product_discount') and target_rec.product_discount:
+                    has_discount = True
+
+                card_url = getattr(card, 'website_url', False)
+                rec_url = target_rec.website_url if target_rec and hasattr(target_rec, 'website_url') else False
+                tmpl_url = tmpl.website_url if tmpl and hasattr(tmpl, 'website_url') else False
+                final_url = card_url or rec_url or tmpl_url or '/shop'
+
+                all_cards.append({
+                    'url': final_url,
+                    'name': getattr(card, 'display_name', target_rec.name),
+                    'image_url': img_url,
+                    'price': price,
+                    'list_price': list_price,
+                    'has_discount': has_discount,
+                    'currency': currency,
+                })
+
+        random.shuffle(all_cards)
+        return all_cards[:limit]
+    
+
+    @api.model
+    def get_carousel_filter_options(self):
+        """Fetch categories and tags for website builder customizer sidebar."""
+        categories = self.env['product.public.category'].search([]).read(['id', 'name'])
+        tags = []
+        tag_model = 'product.tag' if 'product.tag' in self.env else ('product.public.tag' if 'product.public.tag' in self.env else False)
+        if tag_model:
+            tags = self.env[tag_model].search([]).read(['id', 'name'])
+        return {'categories': categories, 'tags': tags}
+
+#=====================Milestone#==========================================================================================
+
+    @api.model
+    def get_random_virtual_carousel_items_old(self, limit=12, category_id=None):
+        """Fetch random items and correctly resolve variant combination pricing and discounts."""
         domain = [('website_published', '=', True)]
         if category_id:
             domain.append(('public_categ_ids', 'in', [int(category_id)]))
@@ -201,12 +337,33 @@ class ProductTemplate(models.Model):
                         else:
                             img_url = f"/web/image/product.template/{card.id}/image_1920"
 
+                # Proper combination pricing for variants and templates
+                price = 0.0
+                list_price = 0.0
+                has_discount = False
+
                 try:
-                    price = pricelist._get_product_price(target_rec, 1.0) if pricelist else getattr(target_rec, 'lst_price', 0.0)
+                    # Identify base template and product_id for combination info lookup
+                    base_tmpl = target_rec.product_tmpl_id if target_rec._name == 'product.product' else target_rec
+                    prod_id = target_rec.id if target_rec._name == 'product.product' else False
+
+                    if base_tmpl and hasattr(base_tmpl, '_get_combination_info'):
+                        combo = base_tmpl._get_combination_info(product_id=prod_id, pricelist=pricelist)
+                        price = combo.get('price', 0.0)
+                        list_price = combo.get('list_price', 0.0)
+                        has_discount = combo.get('has_discount', False) or (list_price > price)
+                    else:
+                        price = pricelist._get_product_price(target_rec, 1.0) if pricelist else getattr(target_rec, 'lst_price', 0.0)
+                        list_price = getattr(target_rec, 'lst_price', 0.0)
+                        has_discount = list_price > price
                 except Exception:
                     price = getattr(target_rec, 'lst_price', 0.0)
+                    list_price = price
+                    has_discount = False
 
-                # Safe non-empty URL evaluation
+                if hasattr(target_rec, 'product_discount') and target_rec.product_discount:
+                    has_discount = True
+
                 card_url = getattr(card, 'website_url', False)
                 rec_url = target_rec.website_url if target_rec and hasattr(target_rec, 'website_url') else False
                 tmpl_url = tmpl.website_url if tmpl and hasattr(tmpl, 'website_url') else False
@@ -217,13 +374,15 @@ class ProductTemplate(models.Model):
                     'name': getattr(card, 'display_name', target_rec.name),
                     'image_url': img_url,
                     'price': price,
+                    'list_price': list_price,
+                    'has_discount': has_discount,
                     'currency': currency,
                 })
 
         random.shuffle(all_cards)
         return all_cards[:limit]
     
-    
+#===============================================================================================    
 
 class VirtualProductCard:
     """ A proxy object that perfectly mimics an Odoo product.template recordset for QWeb rendering. """

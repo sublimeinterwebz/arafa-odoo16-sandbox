@@ -3,9 +3,10 @@
 
     <!-- 1. The QWeb Template -->
     <template id="s_random_virtual_carousel_template" name="Virtual Carousel">
-        <section class="s_random_virtual_carousel py-4" 
+        <section class="s_random_virtual_carousel s_cat_all s_tag_all py-4" 
                  data-snippet="ecom_enhance.s_random_virtual_carousel_template" 
-                 data-name="Virtual Carousel">
+                 data-name="Virtual Carousel"
+                 data-limit="10">
             <div class="container pb-4">
                 <h3 class="mb-4 text-center">Featured Selections</h3>
                 
@@ -14,60 +15,88 @@
                 </div>
             </div>
 
-            <!-- Simplified HTTP Fetch script -->
+            <!-- Dynamic Fetch Script reading class-based filters -->
             <script type="text/javascript">
                 <![CDATA[
-                document.addEventListener("DOMContentLoaded", function () {
-                    const section = document.querySelector('.s_random_virtual_carousel');
-                    if (!section) return;
+                (function () {
+                    window.initRandomCarousels = function (targetSection) {
+                        const sections = targetSection ? [targetSection] : document.querySelectorAll('.s_random_virtual_carousel');
+                        if (!sections.length) return;
 
-                    const cacheKey = 'adv_carousel_v5_data';
-                    const cachedData = localStorage.getItem(cacheKey);
+                        sections.forEach(section => {
+                            const limit = 10;
+                            
+                            // Extract Category and Tag IDs from persistent CSS classes
+                            let categoryId = '';
+                            let tagId = '';
+                            section.classList.forEach(cls => {
+                                if (cls.indexOf('s_cat_') === 0 && cls !== 's_cat_all') {
+                                    categoryId = cls.replace('s_cat_', '');
+                                }
+                                if (cls.indexOf('s_tag_') === 0 && cls !== 's_tag_all') {
+                                    tagId = cls.replace('s_tag_', '');
+                                }
+                            });
 
-                    function renderCarousel(result) {
-                        const container = section.querySelector('.js_random_carousel_container');
-                        if (!container) return;
-                        
-                        container.innerHTML = '';
-                        result.forEach(item => {
-                            console.log("Rendering item:", item.name, "Image URL:", item.image_url);
+                            const container = section.querySelector('.js_random_carousel_container');
+                            if (!container) return;
 
-                            const priceText = item.currency_position === 'before' 
-                                ? `${item.currency_symbol} ${item.price.toFixed(2)}` 
-                                : `${item.price.toFixed(2)} ${item.currency_symbol}`;
+                            function renderCarousel(result) {
+                                container.innerHTML = '';
+                                result.forEach(item => {
+                                    const formatPrice = (val) => {
+                                        return item.currency_position === 'before' 
+                                            ? `${item.currency_symbol} ${val.toFixed(2)}` 
+                                            : `${val.toFixed(2)} ${item.currency_symbol}`;
+                                    };
 
-                            const cardHtml = `
-                                <div class="card flex-shrink-0 shadow-sm" style="width: 18rem; scroll-snap-align: start;">
-                                    <a href="${item.url}" class="d-block bg-light p-2 text-center">
-                                        <img src="${item.image_url}" 
-                                             class="card-img-top" 
-                                             style="object-fit: contain; height: 180px; width: 100%;" 
-                                             alt="${item.name}"
-                                             loading="lazy"/>
-                                    </a>
-                                    <div class="card-body d-flex flex-column p-3">
-                                        <h6 class="card-title text-truncate mb-2">
-                                            <a href="${item.url}" class="text-dark text-decoration-none">${item.name}</a>
-                                        </h6>
-                                        <div class="mt-auto fw-bold text-primary">
-                                            <span>${priceText}</span>
+                                    const priceHtml = item.has_discount 
+                                        ? `<span class="text-muted text-decoration-line-through me-2 small">${formatPrice(item.list_price)}</span>
+                                           <span class="fw-bold text-danger">${formatPrice(item.price)}</span>`
+                                        : `<span class="fw-bold text-primary">${formatPrice(item.price)}</span>`;
+
+                                    const cardHtml = `
+                                        <div class="card flex-shrink-0 shadow-sm" style="width: 18rem; scroll-snap-align: start;">
+                                            <a href="${item.url}" class="d-block bg-light p-2 text-center">
+                                                <img src="${item.image_url}" 
+                                                     class="card-img-top" 
+                                                     style="object-fit: contain; height: 180px; width: 100%;" 
+                                                     alt="${item.name}"
+                                                     loading="lazy"/>
+                                            </a>
+                                            <div class="card-body d-flex flex-column p-3">
+                                                <h6 class="card-title text-truncate mb-2">
+                                                    <a href="${item.url}" class="text-dark text-decoration-none">${item.name}</a>
+                                                </h6>
+                                                <div class="mt-auto">
+                                                    ${priceHtml}
+                                                </div>
+                                            </div>
                                         </div>
-                                    </div>
-                                </div>
-                            `;
-                            container.insertAdjacentHTML('beforeend', cardHtml);
-                        });
-                    }
+                                    `;
+                                    container.insertAdjacentHTML('beforeend', cardHtml);
+                                });
+                            }
 
-                    // Bypass cache during testing to ensure fresh data
-                    fetch('/ecom_enhance/random_carousel_data?limit=10')
-                    .then(response => response.json())
-                    .then(result => {
-                        if (!result || result.length === 0) return;
-                        localStorage.setItem(cacheKey, JSON.stringify(result));
-                        renderCarousel(result);
-                    }).catch(err => console.error("Error loading carousel data:", err));
-                });
+                            fetch(`/ecom_enhance/random_carousel_data?limit=${limit}&category_id=${categoryId}&tag_id=${tagId}`)
+                            .then(response => response.json())
+                            .then(result => {
+                                if (!result || result.length === 0) {
+                                    container.innerHTML = '<div class="text-center py-4 w-100 text-muted">No products found for this filter.</div>';
+                                    return;
+                                }
+                                renderCarousel(result);
+                            }).catch(err => {
+                                console.error("Error loading carousel data:", err);
+                                container.innerHTML = '<div class="text-center py-4 w-100 text-muted">Failed to load items.</div>';
+                            });
+                        });
+                    };
+
+                    document.addEventListener("DOMContentLoaded", function () {
+                        window.initRandomCarousels();
+                    });
+                })();
                 ]]>
             </script>
         </section>
@@ -79,6 +108,29 @@
             <t t-snippet="ecom_enhance.s_random_virtual_carousel_template" 
                string="Virtual Carousel"
                t-thumbnail="/website/static/src/img/snippets_thumbs/s_carousel.svg"/>
+        </xpath>
+    </template>
+
+    <template id="s_random_virtual_carousel_options" inherit_id="website.snippet_options">
+        <xpath expr="." position="inside">
+            <div data-js="RandomCarouselOptions" data-selector=".s_random_virtual_carousel">
+                <we-select string="Category">
+                    <we-button data-select-class="s_cat_all">All Categories</we-button>
+                    <t t-foreach="request.env['product.public.category'].search([])" t-as="cat">
+                        <we-button t-att-data-select-class="'s_cat_' + str(cat.id)">
+                            <t t-esc="cat.name"/>
+                        </we-button>
+                    </t>
+                </we-select>
+                <we-select string="Tag">
+                    <we-button data-select-class="s_tag_all">All Tags</we-button>
+                    <t t-foreach="request.env['product.tag'].search([]) if 'product.tag' in request.env else (request.env['product.public.tag'].search([]) if 'product.public.tag' in request.env else [])" t-as="tag">
+                        <we-button t-att-data-select-class="'s_tag_' + str(tag.id)">
+                            <t t-esc="tag.name"/>
+                        </we-button>
+                    </t>
+                </we-select>
+            </div>
         </xpath>
     </template>
 
