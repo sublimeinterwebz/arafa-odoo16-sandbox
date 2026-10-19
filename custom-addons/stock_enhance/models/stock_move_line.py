@@ -7,9 +7,9 @@ class StockMoveLine(models.Model):
     _inherit = 'stock.move.line'
 
     lot_id = fields.Many2one(
-    'stock.lot', 'Barcode',
-    domain="[('product_id', '=', product_id), ('company_id', '=', company_id), ('quantity', '>', 0)]",
-    check_company=True
+        'stock.lot', 'Barcode',
+        domain="[('product_id', '=', product_id), ('company_id', '=', company_id), ('quantity', '>', 0)]",
+        check_company=True
     )
 
     lot_name = fields.Char(
@@ -25,6 +25,38 @@ class StockMoveLine(models.Model):
     def _generate_lot_name_sequence(self):
         """Generates the next sequence for stock.lot.serial."""
         return self.env['ir.sequence'].next_by_code('stock.lot.serial')
+
+    @api.onchange('lot_name')
+    def _onchange_lot_name_mapping(self):
+        """Automatically clean and translate Arabic keyboard input on lot/serial creation."""
+        if self.lot_name:
+            cleaned_name = self._map_arabic_to_qwerty(self.lot_name)
+            if cleaned_name != self.lot_name:
+                self.lot_name = cleaned_name
+
+    def _map_arabic_to_qwerty(self, barcode_input):
+        """Translates Arabic keyboard layout characters back to US QWERTY equivalents."""
+        if not barcode_input:
+            return barcode_input
+            
+        ar_to_en_map = {
+            # Base Layer
+            'ذ': '`', 'ض': 'q', 'ص': 'w', 'ث': 'e', 'ق': 'r', 'ف': 't', 
+            'غ': 'y', 'ع': 'u', 'ه': 'i', 'خ': 'o', 'ح': 'p', 'ج': '[', 'د': ']',
+            'ش': 'a', 'س': 's', 'ي': 'd', 'ب': 'f', 'ل': 'g', 
+            'ا': 'h', 'ت': 'j', 'ن': 'k', 'م': 'l', 'ك': ';', 'ط': "'",
+            'ئ': 'z', 'ء': 'x', 'ؤ': 'c', 'ر': 'v', 'لا': 'b', 
+            'ى': 'n', 'ة': 'm', 'و': ',', 'ز': '.', 'ظ': '/',
+
+            # Shift Layer
+            'َ': 'Q', 'ً': 'W', 'ُ': 'E', 'ٌ': 'R', 'إ': 'Y', 'أ': 'H', 'آ': 'N', 
+            '\'': 'M', '’': 'M', '÷': 'I', '×': 'O', '؛': 'P', '،': 'K', 
+            'ْ': 'X', '}': 'C', '{': 'V', '~': 'Z', 'ِ': 'A', 'ٍ': 'S', 'ـ': 'J', 
+        }
+        
+        translated_chars = [ar_to_en_map.get(char, char) for char in barcode_input]
+        return "".join(translated_chars)
+
 
     @api.depends('qty_done')
     def _compute_lot_name(self):

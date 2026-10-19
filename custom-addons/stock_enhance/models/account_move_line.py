@@ -9,11 +9,68 @@ class SupplierInvoiceLine(models.Model):
 
     barcode_lookup = fields.Char(string="Barcode", help="Scan a product barcode to add it to the invoice lines.")
 
+    def _map_arabic_to_qwerty(self, barcode_input):
+        """
+        Translates characters typed on an Arabic keyboard layout (both base and Shift layers) 
+        back to their US QWERTY English equivalents.
+        """
+        if not barcode_input:
+            return barcode_input
+            
+        ar_to_en_map = {
+            # --- BASE LAYER (Unshifted) ---
+            'ذ': '`', 
+            'ض': 'q', 'ص': 'w', 'ث': 'e', 'ق': 'r', 'ف': 't', 
+            'غ': 'y', 'ع': 'u', 'ه': 'i', 'خ': 'o', 'ح': 'p',
+            'ج': '[', 'د': ']',
+            
+            'ش': 'a', 'س': 's', 'ي': 'd', 'ب': 'f', 'ل': 'g', 
+            'ا': 'h', 'ت': 'j', 'ن': 'k', 'م': 'l',
+            'ك': ';', 'ط': "'",
+            
+            'ئ': 'z', 'ء': 'x', 'ؤ': 'c', 'ر': 'v', 'لا': 'b', 
+            'ى': 'n', 'ة': 'm',
+            'و': ',', 'ز': '.', 'ظ': '/',
+
+            # --- SHIFT LAYER (Shift + Key -> Uppercase / Symbols) ---
+            'َ': 'Q',   
+            'ً': 'W',   
+            'ُ': 'E',   
+            'ٌ': 'R',   
+            'إ': 'Y',   
+            'أ': 'H',   
+            'آ': 'N',   
+            '\'': 'M',  
+            '’': 'M',  # Typographic apostrophe (Shift + M variant)
+            '÷': 'I',   
+            '×': 'O',   
+            '؛': 'P',   
+            '،': 'K',   
+            'ْ': 'X',   
+            '}': 'C',   
+            '{': 'V',   
+            '~': 'Z',   
+            'ِ': 'A',   
+            'ٍ': 'S',   
+            'ـ': 'J',   
+        }
+        
+        # Map each character; if not found in the dictionary, keep it as-is
+        translated_chars = [ar_to_en_map.get(char, char) for char in barcode_input]
+
+        return "".join(translated_chars)
+
+
     @api.onchange('barcode_lookup')
     def _onchange_barcode_lookup(self):
         if self.move_id.move_type == 'out_invoice':
 
             if self.barcode_lookup:
+
+                cleaned_barcode = self._map_arabic_to_qwerty(self.barcode_lookup)
+                if cleaned_barcode != self.barcode_lookup:
+                    self.barcode_lookup = cleaned_barcode
+                    
                 # Access picking_type_id from the related account.move model
                 picking_location = self.move_id.picking_type_id.default_location_src_id
                 if not picking_location:
@@ -25,7 +82,8 @@ class SupplierInvoiceLine(models.Model):
                     }
 
                 # First, try to find the product by barcode
-                product = self.env['product.product'].search([('barcode', '=', self.barcode_lookup)], limit=1)
+                #product = self.env['product.product'].search([('barcode', '=', self.barcode_lookup)], limit=1)
+                product = self.env['product.product'].search([('barcode', '=', cleaned_barcode)], limit=1)
 
                 # If no product found by barcode, try to find by lot/serial number
                 lot = None
@@ -43,7 +101,8 @@ class SupplierInvoiceLine(models.Model):
                     is_kit = bool(kit_bom)
 
                 if not product:
-                    lot = self.env['stock.lot'].search([('name', '=', self.barcode_lookup)], limit=1)
+                    #lot = self.env['stock.lot'].search([('name', '=', self.barcode_lookup)], limit=1)
+                    lot = self.env['stock.lot'].search([('name', '=', cleaned_barcode)], limit=1)
                     if lot:
                         product = lot.product_id
 
@@ -136,7 +195,8 @@ class SupplierInvoiceLine(models.Model):
         elif self.move_id.move_type == 'in_invoice':
             if self.barcode_lookup:
                 # First, try to find the product by barcode
-                product = self.env['product.product'].search([('barcode', '=', self.barcode_lookup)], limit=1)
+                #product = self.env['product.product'].search([('barcode', '=', self.barcode_lookup)], limit=1)
+                product = self.env['product.product'].search([('barcode', '=', cleaned_barcode)], limit=1)
                 
                 if product:
                     self.product_id = product.id
@@ -347,8 +407,9 @@ class SupplierInvoiceLine(models.Model):
                 product_in_location = line.product_id.with_context(location=picking_location.id)
                 available_qty = product_in_location.qty_available
             else:
+                cleaned_barcode = self._map_arabic_to_qwerty(line.barcode_lookup)
                 # Standard product logic
-                lot = self.env['stock.lot'].search([('name', '=', line.barcode_lookup)], limit=1)
+                lot = self.env['stock.lot'].search([('name', '=', cleaned_barcode)], limit=1)
 
                 if lot and line.product_id.tracking != 'none':
                     available_qty = self.env['stock.quant']._get_available_quantity(
@@ -438,7 +499,8 @@ class SupplierInvoiceLine(models.Model):
                 available_qty = product_in_location.qty_available
             else:
                 # Standard product logic (Your existing code)
-                lot = self.env['stock.lot'].search([('name', '=', line.barcode_lookup)], limit=1)
+                cleaned_barcode = self._map_arabic_to_qwerty(line.barcode_lookup)
+                lot = self.env['stock.lot'].search([('name', '=', cleaned_barcode)], limit=1)
 
                 if lot and line.product_id.tracking != 'none':
                     available_qty = self.env['stock.quant']._get_available_quantity(
