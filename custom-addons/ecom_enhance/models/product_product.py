@@ -36,4 +36,22 @@ class ProductProduct(models.Model):
             
         return images
 
+#==============================================================================================================================================
+  
+    ecommerce_price = fields.Float(
+        string="Ecommerce Selling Price",
+        related="product_tmpl_id.ecommerce_price",
+        store=True,
+        readonly=False
+    )
 
+    ecommerce_discount = fields.Float(
+        string="Ecommerce Discount (%)",
+        related="product_tmpl_id.ecommerce_discount",
+        store=True,
+        readonly=False
+    )
+
+    
+
+    

@@ -13,6 +13,10 @@
                 <field name="sample_price" attrs="{'invisible': [('allow_sample', '=', False)]}"/>
                 <field name="sample_product_id" attrs="{'invisible': [('allow_sample', '=', False)]}" context="{'default_type': 'consu'}"/>
             </xpath>
+            <xpath expr="//field[@name='website_sequence']" position="before">
+                <field name="ecommerce_price"/>
+                <field name="ecommerce_discount"/>
+            </xpath>
         </field>
     </record>
 

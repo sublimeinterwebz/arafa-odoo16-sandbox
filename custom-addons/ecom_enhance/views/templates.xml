@@ -20,10 +20,10 @@
                 <i class="fa fa-scissors me-1"/> <t t-out="line.name"/>
             </div>
 
-            <!-- 2. Safe dictionary lookup to fetch the raw discount field value -->
+            <!-- 2. Safe dictionary lookup to fetch your custom 'ecommerce_discount' field value -->
             <t t-set="discount_val" t-value="None"/>
-            <t t-if="'product_discount' in line.product_id._fields" t-set="discount_val" t-value="line.product_id.product_discount"/>
-            <t t-elif="'product_discount' in line._fields" t-set="discount_val" t-value="line.product_discount"/>
+            <t t-if="'ecommerce_discount' in line.product_id._fields" t-set="discount_val" t-value="line.product_id.ecommerce_discount"/>
+            <t t-elif="'ecommerce_discount' in line.product_id.product_tmpl_id._fields" t-set="discount_val" t-value="line.product_id.product_tmpl_id.ecommerce_discount"/>
 
             <!-- 3. Only display the discount badge if the discount is set and explicitly greater than zero -->
             <div t-if="discount_val and float(discount_val) &gt; 0" class="mt-1">
@@ -36,10 +36,10 @@
     </template>
     
     <template id="total_inherit_discount_and_taxes" inherit_id="website_sale.total">
-            
+        
         <!-- 1. Hide the Taxes row automatically if the tax amount evaluates to 0 -->
         <xpath expr="//tr[@id='order_total_taxes']" position="attributes">
-            <attribute name="t-if">website_sale_order.amount_tax &gt; 0</attribute>
+            <attribute name="t-if">website_sale_order.amount_tax > 0</attribute>
         </xpath>
 
         <!-- 2. Intercept Subtotal row to calculate discount first, then update layout -->
@@ -48,20 +48,11 @@
             <!-- Initialize the calculator variable -->
             <t t-set="total_discount_amount" t-value="0.0"/>
             
-            <!-- Loop through the cart items to add up the cash differences -->
+            <!-- Loop through the SO lines and calculate savings directly from SO fields -->
             <t t-foreach="website_sale_order.website_order_line" t-as="l">
-                <!-- Fallback Path A: Calculating the literal gap between unit_price_bd and unit_price -->
-                <t t-if="'unit_price_bd' in l.product_id._fields and 'unit_price' in l.product_id._fields and l.product_id.unit_price_bd &gt; l.product_id.unit_price" 
-                t-set="total_discount_amount" 
-                t-value="total_discount_amount + ((l.product_id.unit_price_bd - l.product_id.unit_price) * l.product_uom_qty)"/>
-                
-                <!-- Fallback Path B: Extracting cash value if using the product_discount percentage field -->
-                <t t-elif="'product_discount' in l.product_id._fields and l.product_id.product_discount &gt; 0" 
-                t-set="total_discount_amount" 
-                t-value="total_discount_amount + (l.price_reduce_taxexcl * (l.product_id.product_discount / (100.0 - l.product_id.product_discount)) * l.product_uom_qty)"/>
-                <t t-elif="'product_discount' in l._fields and l.product_discount &gt; 0" 
-                t-set="total_discount_amount" 
-                t-value="total_discount_amount + (l.price_reduce_taxexcl * (l.product_discount / (100.0 - l.product_discount)) * l.product_uom_qty)"/>
+                <t t-if="l.discount and l.discount > 0">
+                    <t t-set="total_discount_amount" t-value="total_discount_amount + ((l.price_unit * l.product_uom_qty) * (l.discount / 100.0) * l.tq)"/>
+                </t>
             </t>
 
             <!-- Render modified Subtotal row (Native Untaxed + Total Discount Amount) -->
@@ -73,6 +64,56 @@
             </tr>
 
             <!-- Render row ONLY if total savings are greater than zero -->
+            <tr t-if="total_discount_amount > 0" id="order_total_custom_discount" class="text-danger">
+                <td class="text-end border-0">Total Discount:</td>
+                <td class="text-xl-end border-0" style="white-space: nowrap;">
+                    <span t-out="total_discount_amount" t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"/>
+                </td>
+            </tr>
+            
+        </xpath>
+        
+    </template>
+
+    <!--
+    <template id="total_inherit_discount_and_taxes" inherit_id="website_sale.total">
+            
+        
+        <xpath expr="//tr[@id='order_total_taxes']" position="attributes">
+            <attribute name="t-if">website_sale_order.amount_tax &gt; 0</attribute>
+        </xpath>
+
+        
+        <xpath expr="//tr[@id='order_total_untaxed']" position="replace">
+            
+            
+            <t t-set="total_discount_amount" t-value="0.0"/>
+            
+            
+            <t t-foreach="website_sale_order.website_order_line" t-as="l">
+                
+                <t t-if="'unit_price_bd' in l.product_id._fields and 'unit_price' in l.product_id._fields and l.product_id.unit_price_bd &gt; l.product_id.unit_price" 
+                t-set="total_discount_amount" 
+                t-value="total_discount_amount + ((l.product_id.unit_price_bd - l.product_id.unit_price) * l.product_uom_qty)"/>
+                
+                
+                <t t-elif="'product_discount' in l.product_id._fields and l.product_id.product_discount &gt; 0" 
+                t-set="total_discount_amount" 
+                t-value="total_discount_amount + (l.price_reduce_taxexcl * (l.product_id.product_discount / (100.0 - l.product_id.product_discount)) * l.product_uom_qty)"/>
+                <t t-elif="'product_discount' in l._fields and l.product_discount &gt; 0" 
+                t-set="total_discount_amount" 
+                t-value="total_discount_amount + (l.price_reduce_taxexcl * (l.product_discount / (100.0 - l.product_discount)) * l.product_uom_qty)"/>
+            </t>
+
+            
+            <tr id="order_total_untaxed">
+                <td class="text-end border-0">Subtotal:</td>
+                <td class="text-xl-end border-0">
+                    <span t-out="website_sale_order.amount_untaxed + total_discount_amount" t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"/>
+                </td>
+            </tr>
+
+            
             <tr t-if="total_discount_amount &gt; 0" id="order_total_custom_discount" class="text-danger">
                 <td class="text-end border-0">Total Discount:</td>
                 <td class="text-xl-end border-0" style="white-space: nowrap;">
@@ -83,6 +124,7 @@
         </xpath>
         
     </template>
+    -->
 
     <!-- 1. Address Page Formatting Rules (Kept intact) -->
     <template id="custom_address_fields" inherit_id="website_sale.address" priority="99">
@@ -379,13 +421,20 @@
     </template>
 
     <template id="cart_summary_strikethrough" inherit_id="website_sale.cart_summary">
-        <!-- Append the struck-out base price inside the price column -->
-        <xpath expr="//td[hasclass('td-price')]" position="inside">
-            <t t-if="line.discount &gt; 0">
-                <del class="text-danger ms-1" style="white-space: nowrap;">
-                    <span t-field="line.price_unit" t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"/>
-                </del>
-            </t>
+        <!-- Replace the entire price cell to multiply both the discounted price and strikethrough by custom 'tq' -->
+        <xpath expr="//td[hasclass('td-price')]" position="replace">
+            <td class="text-end td-price">
+                <!-- Main Discounted Price multiplied by custom 'tq' -->
+                <span t-out="line.price_reduce * (line.tq or line.product_uom_qty or 1.0)" t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"/>
+                
+                <!-- Strikethrough Base Price multiplied by custom 'tq' -->
+                <t t-if="line.discount > 0">
+                    <br/>
+                    <del class="text-danger" style="white-space: nowrap;">
+                        <span t-out="line.price_unit * (line.tq or line.product_uom_qty or 1.0)" t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"/>
+                    </del>
+                </t>
+            </td>
         </xpath>
     </template>
 
@@ -454,7 +503,34 @@
         </xpath>
     </template>
 
-   
+
+    <template id="products_item_custom_pricing_uom" inherit_id="website_sale.products_item">
+        <xpath expr="//div[hasclass('product_price')]" position="replace">
+            <div class="product_price mb-2">
+                <!-- 1. Custom Ecommerce Pricing Logic -->
+                <t t-if="product.ecommerce_discount and product.ecommerce_discount > 0">
+                    <span class="text-danger fw-bold me-1">
+                        <span t-out="product.ecommerce_price * (1.0 - (product.ecommerce_discount / 100.0))" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                    </span>
+                    <del class="text-muted small" style="white-space: nowrap;">
+                        <span t-out="product.ecommerce_price" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                    </del>
+                </t>
+                <t t-else="">
+                    <span class="fw-bold">
+                        <span t-out="product.ecommerce_price" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                    </span>
+                </t>
+
+                <!-- 2. Conditional UoM Suffix if UoM category is Area -->
+                <t t-if="product.uom_id and product.uom_id.category_id and 'surface' in product.uom_id.category_id.name.lower()">
+                    <span class="text-muted small ms-1">
+                        / <span t-out="product.uom_id.name"/>
+                    </span>
+                </t>
+            </div>
+        </xpath>
+    </template>
 
 <!--
     <record id="product_display_full_res_image" model="ir.ui.view">

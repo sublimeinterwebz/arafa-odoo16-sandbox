@@ -8,6 +8,7 @@
             <xpath expr="//field[@name='public_categ_ids']" position="after">
                 <field name="website_hidden"/>
             </xpath>
+        
             
             <xpath expr="//group[field[@name='description_sale']]" position="before">
                 <group string="ECOMMERCE DESCRIPTION" name="ecomm_description_group">

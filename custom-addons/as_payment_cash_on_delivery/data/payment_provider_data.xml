@@ -11,4 +11,14 @@
         <field name="done_msg"><![CDATA[<p>Your order has been confirmed. Cash on Delivery has been registered.</p>]]></field>
     </record>
 
+    <record id="payment_provider_ipn" model="payment.provider">
+        <field name="name">IPN Transfers</field>
+        <field name="sequence">36</field>
+        <field name="display_as">IPN Transfers</field>
+        <field name="code">ipn</field>
+        <field name="redirect_form_view_id" ref="redirect_form"/>
+        <field name="pre_msg"><![CDATA[<p>Pay via Instant IPN Transfers.</p>]]></field>
+        <field name="done_msg"><![CDATA[<p>Your order has been confirmed. IPN Transfer registered.</p>]]></field>
+    </record>
+
 </odoo>

@@ -1,4 +1,5 @@
 from odoo import models, fields, api
+from collections import defaultdict
 
 class SaleOrder(models.Model):
     _inherit = 'sale.order'
@@ -29,3 +30,57 @@ class SaleOrder(models.Model):
             action['res_id'] = self.transaction_ids.id
             
         return action
+
+
+
+    def _discountable_order(self, reward):
+        self.ensure_one()
+        assert reward.discount_applicability == 'order'
+
+        discountable = 0
+        discountable_per_tax = defaultdict(int)
+        lines = self.order_line if reward.program_id.is_payment_program else (self.order_line - self._get_no_effect_on_threshold_lines())
+        
+        for line in lines:
+            if not line.product_uom_qty or not line.price_unit:
+                continue
+            
+            # 1. Scale the tax quantity by your custom 'tq' field so taxes match your subtotal
+            effective_qty = line.product_uom_qty * (line.tq or 1.0)
+            
+            discounted_price_unit = line.price_unit * (1 - (line.discount or 0.0) / 100.0)
+            tax_data = line.tax_id.compute_all(
+                discounted_price_unit,
+                quantity=effective_qty,
+                product=line.product_id,
+                partner=line.order_partner_id,
+            )
+            
+            taxes = line.tax_id.filtered(lambda t: t.amount_type != 'fixed')
+            discountable += tax_data['total_excluded'] + sum(
+                tax['amount'] for tax in tax_data['taxes']
+                if (
+                    tax['id'] in taxes.ids
+                    or (tax['group'] and tax['group'] in taxes)
+                )
+            )
+            
+            # 2. Use your custom price_subtotal which includes tq
+            line_price = line.price_subtotal
+            
+            discountable_per_tax[taxes] += line_price - sum(
+                tax['amount'] for tax in tax_data['taxes']
+                if (
+                    tax['price_include']
+                    and tax['id'] not in taxes.ids
+                    and (not tax['group'] or tax['group'] not in taxes)
+                )
+            )
+            
+        return discountable, discountable_per_tax
+
+    def _discountable_specific(self, reward):
+        # If your specific product discounts also need to respect tq, 
+        # ensure remaining_amount_per_line uses line.price_total (which relies on price_subtotal)
+        discountable, discountable_per_tax = super()._discountable_specific(reward)
+        return discountable, discountable_per_tax

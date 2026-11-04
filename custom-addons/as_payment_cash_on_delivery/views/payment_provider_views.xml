@@ -1,54 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <record id="payment_provider_account_form" model="ir.ui.view">
-        <field name="name">Cash on Delivery Provider Account Form</field>
+    <record id="payment_provider_form_make_code_editable_cod" model="ir.ui.view">
+        <field name="name">payment.provider.form.make.code.editable.cod</field>
+        <field name="model">payment.provider</field>
+        <field name="inherit_id" ref="payment.payment_provider_form"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='code']" position="attributes">
+                <attribute name="readonly">0</attribute>
+                <attribute name="attrs">{}</attribute>
+                <attribute name="force_save">1</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="payment_provider_account_form_cod" model="ir.ui.view">
+        <field name="name">Cash on Delivery &amp; IPN Provider Account Form</field>
         <field name="model">payment.provider</field>
         <field name="inherit_id" ref="account_payment.payment_provider_form"/>
+        <field name="priority">100</field>
         <field name="arch" type="xml">
 
-            <xpath expr="//group[@name='payment_state']/field[@name='code']" position="attributes">
-                <!-- Example: Make the visible field completely invisible -->
-                <attribute name="invisible">1</attribute>
-                
-                <!-- OR Example: Remove the readonly restriction -->
-                <!-- <attribute name="readonly">0</attribute> -->
+            <xpath expr="//field[@name='code']" position="attributes">
+                <attribute name="readonly">0</attribute>
+                <attribute name="attrs">{}</attribute>
+                <attribute name="force_save">1</attribute>
             </xpath>
-            
-             <field name="state" position="before">
-                <field name="code" readonly="0" />
-            </field>
-            
-            <field name="state" position="after">
-                <field name="require_proof_of_payment" 
-                       attrs="{'invisible': [('code', 'not in', ['ipn', 'cash_on_delivery'])]}"/>
-                <field name="state_of_payment" 
-                       attrs="{'invisible': [('code', 'not in', ['ipn', 'cash_on_delivery'])]}"/>
-            </field>
 
+            <field name="state" position="after">
+                <field name="ipn_identifier" 
+                    attrs="{'invisible': [('code', '!=', 'ipn')]}"/>
+                <field name="require_proof_of_payment" 
+                    attrs="{'invisible': [('code', 'not in', ['cash_on_delivery', 'ipn'])]}"/>
+                <field name="state_of_payment" 
+                    attrs="{'invisible': [('code', 'not in', ['cash_on_delivery', 'ipn'])]}"/>
+            </field>
             <field name="journal_id" position="replace">
                 <field name="journal_id"
                     context="{'default_type': 'bank'}"
                     domain="[('type', '=', 'bank'), ('company_id', '=', company_id)]"
-                    attrs="{'invisible': [('code', 'in', ['ipn', 'cash_on_delivery'])], 'required': [('state', '!=', 'disabled'), ('code', 'not in', ['none', 'custom', 'cash_on_delivery','ipn'])]}"/>
+                    attrs="{'invisible': [('code', 'in', ['cash_on_delivery', 'ipn'])], 'required': [('state', '!=', 'disabled'), ('code', 'not in', ['none', 'custom', 'cash_on_delivery', 'ipn'])]}"/>
                 <field name="journal_id"
                     context="{'default_type': 'cash'}"
                     domain="[('type', 'in', ['bank', 'cash']), ('company_id', '=', company_id)]"
-                    attrs="{'invisible': [('code', 'not in', ['ipn', 'cash_on_delivery'])], 'required': [('state', '!=', 'disabled'), ('code', 'in', ['cash_on_delivery','ipn'])]}"/>
+                    attrs="{'invisible': [('code', 'not in', ['cash_on_delivery', 'ipn'])], 'required': [('state', '!=', 'disabled'), ('code', 'in', ['cash_on_delivery', 'ipn'])]}"/>
             </field>
-
-            <field name="payment_icon_ids" position="replace">
-                <field name="payment_icon_ids"
-                    attrs="{'invisible': [('code', 'in', ['ipn', 'cash_on_delivery'])]}"/>
-            </field>
-
-            <xpath expr="//page[@name='credentials']" position="attributes">
-                <attribute name="attrs">{'invisible': [('code', '!=', 'fawry')]}</attribute>
-            </xpath>
-                
-
         </field>
     </record>
 
-   
 </odoo>

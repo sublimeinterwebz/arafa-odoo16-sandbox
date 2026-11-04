@@ -3,8 +3,9 @@ import random
 
 class ProductTemplate(models.Model):
     _inherit = 'product.template'
-
-    def _get_combination_info(self, combination=False, product_id=False, add_qty=1, pricelist=False, parent_combination=False, only_template=False, **kwargs):
+        
+    
+    def _get_combination_info_old(self, combination=False, product_id=False, add_qty=1, pricelist=False, parent_combination=False, only_template=False, **kwargs):
         """ Overriding to block hidden variants AND swap prices for custom strikethrough logic """
         res = super(ProductTemplate, self)._get_combination_info(
             combination=combination, product_id=product_id, add_qty=add_qty, 
@@ -268,119 +269,83 @@ class ProductTemplate(models.Model):
             tags = self.env[tag_model].search([]).read(['id', 'name'])
         return {'categories': categories, 'tags': tags}
 
-#=====================Milestone#==========================================================================================
+#==============================================================================================================================================
 
-    @api.model
-    def get_random_virtual_carousel_items_old(self, limit=12, category_id=None):
-        """Fetch random items and correctly resolve variant combination pricing and discounts."""
-        domain = [('website_published', '=', True)]
-        if category_id:
-            domain.append(('public_categ_ids', 'in', [int(category_id)]))
-        
-        templates = self.search(domain)
-        if not templates:
-            return []
-        
-        sample_size = min(len(templates), limit * 2)
-        selected_templates = random.sample(list(templates), sample_size)
-        
-        website = self.env['website'].get_current_website()
-        pricelist = website.get_current_pricelist()
-        currency = website.currency_id
+    ecommerce_price = fields.Float(
+        string="Ecommerce Selling Price", 
+        digits='Product Price',
+        default=lambda self: self.env['ir.property']._get('list_price', 'product.template') or 0.0,
+        help="Custom price exclusively used for the website frontend."
+    )
+    
+    ecommerce_discount = fields.Float(
+        string="Ecommerce Discount (%)", 
+        digits='Product Price',
+        help="Custom discount percentage exclusively used for the website frontend."
+    )
 
-        all_cards = []
-        for tmpl in selected_templates:
-            cards = tmpl.get_ecom_virtual_cards() if hasattr(tmpl, 'get_ecom_virtual_cards') else [tmpl]
-            if not cards:
-                cards = [tmpl]
-            
-            for card in cards:
-                is_virtual = getattr(card, '_is_virtual', False)
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if 'ecommerce_price' not in vals or not vals['ecommerce_price']:
+                vals['ecommerce_price'] = vals.get('list_price', 0.0)
+            if 'ecommerce_discount' not in vals:
+                vals['ecommerce_discount'] = vals.get('product_discount', 0.0)
+        return super().create(vals_list)
+
+    def write(self, vals):
+        # Smart Net Price Evaluation: update ecom fields only if new standard net price is greater
+        if 'list_price' in vals or 'product_discount' in vals:
+            for template in self:
+                new_list_price = vals.get('list_price', template.list_price)
+                new_discount = vals.get('product_discount', getattr(template, 'product_discount', 0.0))
                 
-                if is_virtual:
-                    variant = getattr(card, 'variant', None)
-                    template = getattr(card, 'template', tmpl)
-                    target_rec = variant if variant else template
-                    
-                    if variant and getattr(variant, 'image_512', False):
-                        img_url = f"/web/image/product.product/{variant.id}/image_512"
-                    elif variant and getattr(variant, 'image_1920', False):
-                        img_url = f"/web/image/product.product/{variant.id}/image_1920"
-                    elif template and getattr(template, 'image_512', False):
-                        img_url = f"/web/image/product.template/{template.id}/image_512"
-                    elif template and getattr(template, 'image_1920', False):
-                        img_url = f"/web/image/product.template/{template.id}/image_1920"
-                    elif template and template.product_variant_id and getattr(template.product_variant_id, 'image_512', False):
-                        img_url = f"/web/image/product.product/{template.product_variant_id.id}/image_512"
-                    else:
-                        img_url = f"/web/image/product.template/{template.id}/image_1920"
-                else:
-                    is_variant = getattr(card, '_name', '') == 'product.product'
-                    target_rec = card
-                    
-                    if is_variant:
-                        if getattr(card, 'image_512', False):
-                            img_url = f"/web/image/product.product/{card.id}/image_512"
-                        elif getattr(card, 'image_1920', False):
-                            img_url = f"/web/image/product.product/{card.id}/image_1920"
-                        elif card.product_tmpl_id and getattr(card.product_tmpl_id, 'image_512', False):
-                            img_url = f"/web/image/product.template/{card.product_tmpl_id.id}/image_512"
-                        else:
-                            img_url = f"/web/image/product.product/{card.id}/image_1920"
-                    else:
-                        if getattr(card, 'image_512', False):
-                            img_url = f"/web/image/product.template/{card.id}/image_512"
-                        elif getattr(card, 'image_1920', False):
-                            img_url = f"/web/image/product.template/{card.id}/image_1920"
-                        elif card.product_variant_id and getattr(card.product_variant_id, 'image_512', False):
-                            img_url = f"/web/image/product.product/{card.product_variant_id.id}/image_512"
-                        else:
-                            img_url = f"/web/image/product.template/{card.id}/image_1920"
+                new_net_price = new_list_price * (1.0 - (new_discount / 100.0))
+                existing_ecomm_net = template.ecommerce_price * (1.0 - (template.ecommerce_discount / 100.0))
+                
+                if new_net_price > existing_ecomm_net:
+                    vals['ecommerce_price'] = new_list_price
+                    vals['ecommerce_discount'] = new_discount
 
-                # Proper combination pricing for variants and templates
-                price = 0.0
-                list_price = 0.0
-                has_discount = False
+        return super().write(vals)
 
-                try:
-                    # Identify base template and product_id for combination info lookup
-                    base_tmpl = target_rec.product_tmpl_id if target_rec._name == 'product.product' else target_rec
-                    prod_id = target_rec.id if target_rec._name == 'product.product' else False
-
-                    if base_tmpl and hasattr(base_tmpl, '_get_combination_info'):
-                        combo = base_tmpl._get_combination_info(product_id=prod_id, pricelist=pricelist)
-                        price = combo.get('price', 0.0)
-                        list_price = combo.get('list_price', 0.0)
-                        has_discount = combo.get('has_discount', False) or (list_price > price)
-                    else:
-                        price = pricelist._get_product_price(target_rec, 1.0) if pricelist else getattr(target_rec, 'lst_price', 0.0)
-                        list_price = getattr(target_rec, 'lst_price', 0.0)
-                        has_discount = list_price > price
-                except Exception:
-                    price = getattr(target_rec, 'lst_price', 0.0)
-                    list_price = price
-                    has_discount = False
-
-                if hasattr(target_rec, 'product_discount') and target_rec.product_discount:
-                    has_discount = True
-
-                card_url = getattr(card, 'website_url', False)
-                rec_url = target_rec.website_url if target_rec and hasattr(target_rec, 'website_url') else False
-                tmpl_url = tmpl.website_url if tmpl and hasattr(tmpl, 'website_url') else False
-                final_url = card_url or rec_url or tmpl_url or '/shop'
-
-                all_cards.append({
-                    'url': final_url,
-                    'name': getattr(card, 'display_name', target_rec.name),
-                    'image_url': img_url,
-                    'price': price,
-                    'list_price': list_price,
-                    'has_discount': has_discount,
-                    'currency': currency,
+    def _get_combination_info(self, combination=False, product_id=False, add_qty=1, pricelist=False, parent_combination=False, only_template=False, **kwargs):
+        """ Injects custom e-commerce prices and handles hidden variant blocking safely without recursion. """
+        res = super()._get_combination_info(
+            combination=combination, product_id=product_id, add_qty=add_qty, 
+            pricelist=pricelist, parent_combination=parent_combination, only_template=only_template, **kwargs
+        )
+        
+        # 1. Security: Block hidden variants from add-to-cart
+        if self.env.context.get('website_id') and res.get('product_id'):
+            product = self.env['product.product'].sudo().browse(res['product_id'])
+            if getattr(product, 'website_hidden', False):
+                res.update({
+                    'prevent_zero_price_sale': True,
+                    'is_combination_possible': False,
                 })
 
-        random.shuffle(all_cards)
-        return all_cards[:limit]
+        # 2. Frontend Pricing Override: Inject custom e-commerce price & discount
+        if self.env.context.get('website_id'):
+            target = self.env['product.product'].sudo().browse(res['product_id']) if res.get('product_id') else self
+            
+            ecom_price = getattr(target, 'ecommerce_price', 0.0) or target.list_price
+            ecom_disc = getattr(target, 'ecommerce_discount', 0.0)
+            tq = getattr(target, 'qf_value', 0.0) 
+            
+            if ecom_disc > 0.0:
+                # Calculate net selling price after discount
+                final_price = ecom_price * (1.0 - (ecom_disc / 100.0)) * tq
+                res['list_price'] = ecom_price * tq
+                res['price'] = final_price 
+                res['has_discounted_price'] = True
+            else:
+                res['list_price'] = ecom_price
+                res['price'] = ecom_price * tq
+                res['has_discounted_price'] = False
+
+        return res
+
     
 #===============================================================================================    
 
@@ -465,5 +430,9 @@ class VirtualProductCard:
             val = getattr(self.variant if self.variant else self.template, key, None)
             return val if val else self.template[key]
         return self.template[key]
+
+#====================================================================================================
+
+
 
     

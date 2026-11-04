@@ -1,2 +1,4 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_product_product_ecom_enhance,product.product.ecom.enhance,product.model_product_product,base.group_user,1,1,1,1
+access_product_product_ecom_enhance,product.product.ecom.enhance,product.model_product_product,base.group_user,1,0,0,0
+access_uom_category_public,uom.category.public,uom.model_uom_category,,1,0,0,0
+access_uom_uom_public,uom.uom.public,uom.model_uom_uom,,1,0,0,0

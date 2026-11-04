@@ -19,7 +19,7 @@ class CashOnDeliveryController(http.Controller):
 
     @http.route(_process_url, type='http', auth='public', methods=['POST'])
     def cash_on_delivery_process_transaction(self, **post):
-        _logger.info("Handling Cash on Delivery processing with data:\n%s", pprint.pformat(post))
+        _logger.info("Handling payment processing with data:\n%s", pprint.pformat(post))
 
         reference = post.get('reference')
         if not reference:
@@ -27,7 +27,7 @@ class CashOnDeliveryController(http.Controller):
 
         tx_sudo = request.env['payment.transaction'].sudo().search([
             ('reference', '=', reference),
-            ('provider_code', '=', 'cash_on_delivery'),
+            ('provider_code', 'in', ('cash_on_delivery', 'ipn')),
         ], limit=1)
         if not tx_sudo:
             raise NotFound()
@@ -35,13 +35,13 @@ class CashOnDeliveryController(http.Controller):
         monitored_tx_ids = request.session.get(PaymentPostProcessing.MONITORED_TX_IDS_KEY, [])
         if tx_sudo.id not in monitored_tx_ids:
             _logger.warning(
-                "Rejected Cash on Delivery processing for transaction %s outside session.",
+                "Rejected payment processing for transaction %s outside session.",
                 reference,
             )
             raise Forbidden()
 
         request.env['payment.transaction'].sudo()._handle_notification_data(
-            'cash_on_delivery',
+            tx_sudo.provider_code,
             {'reference': reference, 'event': 'done'},
         )
         return request.redirect('/payment/status')
@@ -54,7 +54,6 @@ class CashOnDeliveryController(http.Controller):
             if not order:
                 return {'success': False, 'error': 'No active sale order found.'}
 
-            # Strip base64 metadata header if present
             if ',' in file_content:
                 file_content = file_content.split(',')[1]
 

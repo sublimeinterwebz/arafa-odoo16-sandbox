@@ -1,11 +1,195 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
+    <!-- Redirect Form Template -->
     <template id="redirect_form">
         <form t-att-action="api_url" method="post">
             <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
             <input type="hidden" name="reference" t-att-value="reference"/>
         </form>
+    </template>
+
+    <!-- Checkout Proof Upload Template -->
+    <template id="cod_proof_upload_before_confirm" inherit_id="website_sale.payment_footer" priority="30">
+        <xpath expr="//a[contains(@href, '/shop/cart')]/.." position="before">
+            <t t-set="cod_ipn_providers" t-value="providers and providers.filtered(lambda p: p.code in ('cash_on_delivery', 'ipn'))"/>
+            
+            <t t-if="cod_ipn_providers">
+                <!-- Pass each provider's require_proof_of_payment setting to JavaScript -->
+                <script type="text/javascript">
+                    window.codProofSettings = {
+                        <t t-foreach="cod_ipn_providers" t-as="p">
+                            "<t t-esc="p.id"/>": {
+                                "required": <t t-esc="str(bool(p.require_proof_of_payment)).lower()"/>,
+                                "code": "<t t-esc="p.code"/>"
+                            },
+                            "<t t-esc="p.code"/>": {
+                                "required": <t t-esc="str(bool(p.require_proof_of_payment)).lower()"/>,
+                                "id": "<t t-esc="p.id"/>"
+                            },
+                        </t>
+                    };
+                </script>
+
+                <div class="card mb-4 border-warning shadow-sm d-none" id="cod_proof_upload_container">
+                    <div class="card-header bg-warning text-dark d-flex align-items-center" id="cod_card_header">
+                        <i class="fa fa-camera me-2"></i>
+                        <h6 class="card-title mb-0 font-weight-bold" id="cod_header_title">
+                            Proof of Payment
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-2" id="cod_helper_text">
+                            Please upload a clear image or PDF document confirming your payment receipt/proof.
+                        </p>
+                        
+                        <div class="form-group mb-2">
+                            <input type="file" id="cod_proof_file" class="form-control" accept="image/*,application/pdf"/>
+                        </div>
+                        
+                        <div id="cod_upload_status" class="small font-weight-bold">
+                            <span class="text-info"><i class="fa fa-info-circle"></i> Please attach your payment proof.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- JavaScript wrapped inside CDATA to prevent XML syntax parsing errors -->
+                <script type="text/javascript">
+                    <![CDATA[
+                    document.addEventListener('DOMContentLoaded', function () {
+                        var fileInput = document.getElementById('cod_proof_file');
+                        var statusDiv = document.getElementById('cod_upload_status');
+                        var uploadContainer = document.getElementById('cod_proof_upload_container');
+                        var cardHeader = document.getElementById('cod_card_header');
+                        var headerTitle = document.getElementById('cod_header_title');
+                        var helperText = document.getElementById('cod_helper_text');
+
+                        var isProofUploaded = false;
+                        var isProofRequired = false;
+
+                        function getSelectedProviderInfo() {
+                            var checkedRadio = document.querySelector('input[name="o_payment_radio"]:checked');
+                            if (!checkedRadio) return null;
+
+                            var providerId = checkedRadio.value;
+                            var providerCode = checkedRadio.getAttribute('data-provider') || checkedRadio.getAttribute('data-provider-code') || '';
+                            
+                            var container = checkedRadio.closest('label') || checkedRadio.closest('.o_payment_option_card') || checkedRadio.parentElement;
+                            var labelText = container ? container.textContent.toLowerCase() : '';
+                            
+                            var isCODOrIPN = (providerCode === 'cash_on_delivery' || providerCode === 'ipn' || checkedRadio.id.indexOf('cash_on_delivery') !== -1 || checkedRadio.id.indexOf('ipn') !== -1 || labelText.indexOf('cash') !== -1 || labelText.indexOf('cod') !== -1 || labelText.indexOf('ipn') !== -1 || labelText.indexOf('instant') !== -1);
+                            
+                            if (!isCODOrIPN) return null;
+
+                            var settings = window.codProofSettings || {};
+                            var providerSetting = settings[providerId] || settings[providerCode] || { required: false };
+
+                            return {
+                                required: providerSetting.required === true
+                            };
+                        }
+
+                        function checkAndToggleState() {
+                            var info = getSelectedProviderInfo();
+
+                            if (info && info.required) {
+                                // Required: show container and update banner to indicate requirement
+                                uploadContainer.classList.remove('d-none');
+                                isProofRequired = true;
+
+                                cardHeader.className = "card-header bg-danger text-white d-flex align-items-center";
+                                headerTitle.innerHTML = '<i class="fa fa-exclamation-circle me-2"></i> Proof of Payment (Required)';
+                                helperText.innerHTML = 'This payment method requires proof of payment. You must upload a receipt or confirmation document before proceeding.';
+                                
+                                if (!isProofUploaded) {
+                                    statusDiv.innerHTML = '<span class="text-danger"><i class="fa fa-exclamation-triangle"></i> Upload is mandatory for this payment method.</span>';
+                                }
+                            } else {
+                                // Not required or not COD/IPN: hide completely
+                                uploadContainer.classList.add('d-none');
+                                isProofRequired = false;
+                            }
+                        }
+
+                        setTimeout(checkAndToggleState, 300);
+                        setTimeout(checkAndToggleState, 1000);
+
+                        var paymentMethodContainer = document.getElementById('payment_method') || document.querySelector('.o_payment_form');
+                        if (paymentMethodContainer) {
+                            paymentMethodContainer.addEventListener('click', function () {
+                                setTimeout(checkAndToggleState, 50);
+                            });
+                            paymentMethodContainer.addEventListener('change', checkAndToggleState);
+                        }
+
+                        function uploadToServer(fileName, base64Data) {
+                            fetch('/shop/payment/upload_proof_ajax', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    jsonrpc: "2.0",
+                                    method: "call",
+                                    params: {
+                                        file_name: fileName,
+                                        file_content: base64Data
+                                    }
+                                })
+                            })
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.result && data.result.success) {
+                                    isProofUploaded = true;
+                                    statusDiv.innerHTML = '<span class="text-success"><i class="fa fa-check-circle"></i> Receipt attached successfully! You can now proceed.</span>';
+                                } else {
+                                    isProofUploaded = false;
+                                    statusDiv.innerHTML = '<span class="text-danger"><i class="fa fa-exclamation-triangle"></i> Upload failed. Please try again.</span>';
+                                }
+                            })
+                            .catch(error => {
+                                isProofUploaded = false;
+                                statusDiv.innerHTML = '<span class="text-danger"><i class="fa fa-exclamation-triangle"></i> Network upload error. Please try again.</span>';
+                            });
+                        }
+
+                        if (fileInput) {
+                            fileInput.addEventListener('change', function () {
+                                var file = fileInput.files[0];
+                                if (!file) {
+                                    isProofUploaded = false;
+                                    return;
+                                }
+
+                                statusDiv.innerHTML = '<span class="text-info"><i class="fa fa-spinner fa-spin"></i> Processing & uploading receipt...</span>';
+                                
+                                var reader = new FileReader();
+                                reader.onload = function (e) {
+                                    var base64Content = e.target.result;
+                                    uploadToServer(file.name, base64Content);
+                                };
+                                reader.readAsDataURL(file);
+                            });
+                        }
+
+                        // Intercept checkout submission / Pay Now button click
+                        document.addEventListener('click', function (e) {
+                            var target = e.target.closest('#o_payment_form_pay, button[name="o_payment_submit_button"], .o_payment_submit_button, button[type="submit"]');
+                            if (target) {
+                                checkAndToggleState();
+                                if (isProofRequired && !isProofUploaded) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    uploadContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                    uploadContainer.classList.add('border-danger');
+                                    statusDiv.innerHTML = '<span class="text-danger font-weight-bold"><i class="fa fa-exclamation-triangle"></i> Proof of payment is required! Please upload your receipt before continuing.</span>';
+                                    return false;
+                                }
+                            }
+                        }, true);
+                    });
+                    ]]>
+                </script>
+            </t>
+        </xpath>
     </template>
 
 </odoo>
