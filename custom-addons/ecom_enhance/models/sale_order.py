@@ -1,5 +1,9 @@
 from odoo import models, fields, api
 from collections import defaultdict
+import base64
+import logging
+
+_logger = logging.getLogger(__name__)
 
 class SaleOrder(models.Model):
     _inherit = 'sale.order'
@@ -84,3 +88,50 @@ class SaleOrder(models.Model):
         # ensure remaining_amount_per_line uses line.price_total (which relies on price_subtotal)
         discountable, discountable_per_tax = super()._discountable_specific(reward)
         return discountable, discountable_per_tax
+
+
+    def _action_confirm(self):
+        res = super()._action_confirm()
+        for order in self:
+            try:
+                company_emails = order.company_id.order_notification_emails
+                if not company_emails:
+                    continue
+
+                template = self.env.ref('ecom_enhance.mail_template_sale_order_admin_notification', raise_if_not_found=False)
+                if not template:
+                    continue
+
+                attachment_ids = []
+                try:
+                    # Generate true PDF via Odoo's QWeb report engine using the exact XML ID
+                    pdf_content, _ = self.env['ir.actions.report']._render_qweb_pdf(
+                        'ecom_enhance.action_report_shipping_slip', [order.id]
+                    )
+                    
+                    attachment = self.env['ir.attachment'].create({
+                        'name': f"Shipping_Slip_{order.name}.pdf",
+                        'type': 'binary',
+                        'datas': base64.b64encode(pdf_content),
+                        'res_model': 'sale.order',
+                        'res_id': order.id,
+                        'mimetype': 'application/pdf',
+                    })
+                    attachment_ids.append((4, attachment.id))
+                except Exception as report_err:
+                    _logger.error(f"CRITICAL: Failed to generate PDF shipping slip for {order.name}: {report_err}")
+
+                email_list = [email.strip() for email in company_emails.split(',') if email.strip()]
+                for email in email_list:
+                    template.send_mail(
+                        order.id, 
+                        force_send=True, 
+                        email_values={
+                            'email_to': email, 
+                            'recipient_ids': [],
+                            'attachment_ids': attachment_ids
+                        }
+                    )
+            except Exception as e:
+                _logger.error(f"Error processing order confirmation notification for {order.name}: {str(e)}")
+        return res

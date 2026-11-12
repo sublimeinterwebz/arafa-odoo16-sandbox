@@ -22,6 +22,21 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- New Order Notification Emails Section -->
+                    <h2 class="mt32">Order Notifications</h2>
+                    <div class="row mt16 o_settings_container">
+                        <div class="col-12 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="order_notification_emails"/>
+                                <span class="text-muted d-block">Comma-separated email addresses to notify upon order confirmation.</span>
+                                <div class="content-group mt16">
+                                    <field name="order_notification_emails" class="w-100" placeholder="e.g. manager@arafamall.com, ceo@arafamall.com"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
                 </div>
             </xpath>
         </field>

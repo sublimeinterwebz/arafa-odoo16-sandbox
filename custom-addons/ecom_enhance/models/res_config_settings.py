@@ -1,5 +1,12 @@
 from odoo import fields, models, api
 
+class ResCompany(models.Model):
+    _inherit = 'res.company'
+
+    order_notification_emails = fields.Char(
+        string="Order Notification Emails",
+        help="Comma-separated email addresses for order alerts."
+    )
 
 class ResConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'
@@ -15,6 +22,13 @@ class ResConfigSettings(models.TransientModel):
         'res.country', 
         string="Default Country", 
         config_parameter='website.website_default_country_id'
+    )
+
+    order_notification_emails = fields.Char(
+        related='company_id.order_notification_emails',
+        readonly=False,
+        string="Order Notification Emails",
+        help="Comma-separated list of email addresses to notify when an order is confirmed."
     )
 
     def set_values(self):

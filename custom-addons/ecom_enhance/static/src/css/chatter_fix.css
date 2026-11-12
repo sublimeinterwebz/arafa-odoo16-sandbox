@@ -1,0 +1,22 @@
+/* Lock down Odoo 16 form view flex containers to stop JS height jitter */
+.o_form_view_container {
+    display: flex !important;
+    height: 100% !important;
+    max-height: 100vh !important;
+    overflow: hidden !important;
+}
+
+/* Force the form background and chatter to occupy fixed, non-colliding scroll zones */
+.o_form_sheet_bg {
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    height: 100% !important;
+    scrollbar-gutter: stable !important;
+}
+
+.o_chatter {
+    flex: 0 0 380px !important;
+    overflow-y: auto !important;
+    height: 100% !important;
+    scrollbar-gutter: stable !important;
+}

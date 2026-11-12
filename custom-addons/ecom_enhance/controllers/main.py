@@ -254,48 +254,121 @@ class WebsiteSaleCustom(WebsiteSale):
                     request.httprequest.args = ImmutableMultiDict(args)
         except Exception:
             pass
+    
 
     @route()
     def shop(self, page=0, category=None, search='', ppg=False, **post):
         self._sanitize_attrib_params()
 
+        # 1. Let Odoo natively handle category filtering, search, attributes, and publication rules
         res = super().shop(page=page, category=category, search=search, ppg=ppg, **post)
         
         if hasattr(res, 'qcontext') and 'search_product' in res.qcontext:
             original_products = res.qcontext['search_product']
-            expanded_products = []
-            
-            for tmpl in original_products:
-                if hasattr(tmpl, 'get_ecom_virtual_cards'):
-                    virtual_cards = tmpl.get_ecom_virtual_cards()
-                    expanded_products.extend(virtual_cards)
-                else:
-                    expanded_products.append(tmpl)
-                    
-            res.qcontext['search_product'] = expanded_products
-            
-            ppg = res.qcontext.get('ppg', 20)
-            ppr = res.qcontext.get('ppr', 4)
-            # Pass len(expanded_products) as the limit so TableCompute doesn't truncate our virtual cards
-            res.qcontext['bins'] = TableCompute().process(expanded_products, len(expanded_products), ppr)
-            res.qcontext['bins_count'] = len(expanded_products)
-
             pricelist = res.qcontext.get('pricelist')
             
-            if original_products and hasattr(original_products, '_get_sales_prices'):
-                safe_prices_dict = original_products.sudo()._get_sales_prices(pricelist)
-            else:
-                safe_prices_dict = {}
-                
+            # 2. Expand only the products belonging to this category/filter into virtual cards
+            expanded_products = []
+            for tmpl in original_products:
+                try:
+                    if hasattr(tmpl, 'get_ecom_virtual_cards'):
+                        variants = tmpl.get_ecom_virtual_cards()
+                        if variants:
+                            for variant in variants:
+                                expanded_products.append(variant)
+                        else:
+                            expanded_products.append(tmpl)
+                    else:
+                        expanded_products.append(tmpl)
+                except Exception:
+                    expanded_products.append(tmpl)
+            
+            # 3. Pre-compute prices for all expanded items to prevent KeyError / 500 errors
+            products_prices = {}
+            for prod in expanded_products:
+                try:
+                    if getattr(prod, '_name', '') == 'product.product':
+                        combination = prod.product_template_attribute_value_ids
+                        comb_info = prod.product_tmpl_id._get_combination_info(
+                            combination=combination,
+                            product_id=prod.id,
+                            add_qty=1.0,
+                            pricelist=pricelist
+                        )
+                        products_prices[prod.id] = {
+                            'price_reduce': comb_info.get('price', prod.lst_price),
+                            'price_unit': comb_info.get('list_price', prod.lst_price),
+                            'list_price': comb_info.get('list_price', prod.lst_price),
+                        }
+                    else:
+                        comb_info = prod._get_combination_info(pricelist=pricelist)
+                        products_prices[prod.id] = {
+                            'price_reduce': comb_info.get('price', prod.list_price),
+                            'price_unit': comb_info.get('list_price', prod.list_price),
+                            'list_price': comb_info.get('list_price', prod.list_price),
+                        }
+                except Exception:
+                    price = getattr(prod, 'lst_price', getattr(prod, 'list_price', 0.0))
+                    products_prices[prod.id] = {
+                        'price_reduce': price,
+                        'price_unit': price,
+                        'list_price': price,
+                    }
+
+            res.qcontext['products_prices'] = products_prices
+
             def robust_get_prices(product):
-                target = getattr(product, 'template', product)
-                if hasattr(target, '_name') and target._name == 'product.product':
-                    target = target.product_tmpl_id
-                return safe_prices_dict.get(target.id, {})
+                p_id = getattr(product, 'id', product)
+                if hasattr(p_id, 'id'):
+                    p_id = p_id.id
+                return products_prices.get(p_id, {
+                    'price_reduce': getattr(product, 'lst_price', getattr(product, 'list_price', 0.0)),
+                    'price_unit': getattr(product, 'lst_price', getattr(product, 'list_price', 0.0)),
+                    'list_price': getattr(product, 'lst_price', getattr(product, 'list_price', 0.0)),
+                })
 
             res.qcontext['get_product_prices'] = robust_get_prices
 
+            # 4. Determine precise category pager URL (checking both argument and qcontext)
+            pager_url = "/shop"
+            active_category = category if (category and len(category) > 0) else res.qcontext.get('category')
+            
+            if active_category:
+                try:
+                    cat_slug = request.env['ir.http'].slug(active_category)
+                    pager_url = f"/shop/category/{cat_slug}"
+                except Exception:
+                    cat_id = active_category.id if hasattr(active_category, 'id') else active_category
+                    if cat_id:
+                        pager_url = f"/shop/category/{cat_id}"
+
+            # 5. Apply accurate manual pagination on the fully expanded product list
+            ppg = res.qcontext.get('ppg', 20)
+            ppr = res.qcontext.get('ppr', 4)
+            page = int(page or 0)
+            
+            total_count = len(expanded_products)
+            
+            # Combine post parameters and current request args to preserve filters/sorting across pages
+            url_args = post.copy()
+            for key, val in request.httprequest.args.items():
+                if key not in url_args:
+                    url_args[key] = val
+
+            pager = request.website.pager(url=pager_url, total=total_count, page=page, step=ppg, scope=7, url_args=url_args)
+            res.qcontext['pager'] = pager
+            
+            start = pager['offset']
+            end = start + ppg
+            page_products = expanded_products[start:end]
+            
+            res.qcontext['search_product'] = page_products
+            res.qcontext['bins'] = TableCompute().process(page_products, len(page_products), ppr)
+            res.qcontext['bins_count'] = total_count
+
         return res
+
+    
 
 
 class RandomCarouselController(http.Controller):
@@ -328,3 +401,48 @@ class RandomCarouselController(http.Controller):
             
         return request.make_json_response(formatted_cards)
 
+
+"""
+    @route()
+        def shop(self, page=0, category=None, search='', ppg=False, **post):
+            self._sanitize_attrib_params()
+    
+            res = super().shop(page=page, category=category, search=search, ppg=ppg, **post)
+            
+            if hasattr(res, 'qcontext') and 'search_product' in res.qcontext:
+                original_products = res.qcontext['search_product']
+                expanded_products = []
+                
+                for tmpl in original_products:
+                    if hasattr(tmpl, 'get_ecom_virtual_cards'):
+                        virtual_cards = tmpl.get_ecom_virtual_cards()
+                        expanded_products.extend(virtual_cards)
+                    else:
+                        expanded_products.append(tmpl)
+                        
+                res.qcontext['search_product'] = expanded_products
+                
+                ppg = res.qcontext.get('ppg', 20)
+                ppr = res.qcontext.get('ppr', 4)
+                # Pass len(expanded_products) as the limit so TableCompute doesn't truncate our virtual cards
+                res.qcontext['bins'] = TableCompute().process(expanded_products, len(expanded_products), ppr)
+                res.qcontext['bins_count'] = len(expanded_products)
+    
+                pricelist = res.qcontext.get('pricelist')
+                
+                if original_products and hasattr(original_products, '_get_sales_prices'):
+                    safe_prices_dict = original_products.sudo()._get_sales_prices(pricelist)
+                else:
+                    safe_prices_dict = {}
+                    
+                def robust_get_prices(product):
+                    target = getattr(product, 'template', product)
+                    if hasattr(target, '_name') and target._name == 'product.product':
+                        target = target.product_tmpl_id
+                    return safe_prices_dict.get(target.id, {})
+    
+                res.qcontext['get_product_prices'] = robust_get_prices
+    
+            return res
+
+"""
