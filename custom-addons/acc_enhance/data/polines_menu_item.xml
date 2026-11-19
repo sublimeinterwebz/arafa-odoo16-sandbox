@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 1. Custom Tree View with create="1" to enable Import -->
+    <record id="view_purchase_order_line_import_tree" model="ir.ui.view">
+        <field name="name">purchase.order.line.import.tree</field>
+        <field name="model">purchase.order.line</field>
+        <field name="arch" type="xml">
+            <tree string="Purchase Order Lines" create="1" edit="1">
+                <field name="order_id"/>
+                <field name="product_id"/>
+                <field name="name"/>
+                <field name="date_planned"/>
+                <field name="product_qty"/>
+                <field name="product_uom"/>
+                <field name="price_unit"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- 2. Window Action explicitly pointing to the custom tree view -->
+    <record id="action_purchase_order_line_import" model="ir.actions.act_window">
+        <field name="name">Purchase Order Lines</field>
+        <field name="res_model">purchase.order.line</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="view_purchase_order_line_import_tree"/>
+    </record>
+
+    <!-- 3. Menu Item restricted to Settings group (base.group_system) -->
+    <menuitem
+        id="menu_purchase_order_line_import"
+        name="Purchase Order Lines"
+        parent="purchase.menu_procurement_management"
+        action="action_purchase_order_line_import"
+        groups="base.group_system"
+        sequence="30"
+    />
+</odoo>
