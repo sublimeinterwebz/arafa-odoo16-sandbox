@@ -331,16 +331,34 @@
         </xpath>
     </template>
 
+    <template id="product_virtual_variant_preselect" inherit_id="website_sale.product" priority="5">
+        <xpath expr="(//t[@t-set='combination'])[1]" position="after">
+            <t t-set="_v_param" t-value="request.httprequest.args.get('v')"/>
+            <t t-if="_v_param and _v_param.isdigit()">
+                <t t-set="_target_variant" t-value="request.env['product.product'].sudo().browse(int(_v_param))"/>
+                <t t-if="_target_variant.exists() and _target_variant.product_tmpl_id.id == product.id and not _target_variant.website_hidden">
+                    <t t-set="_variant_ptavs" t-value="product.env['product.template.attribute.value'].browse(_target_variant.product_template_attribute_value_ids.ids)"/>
+                    <t t-if="_variant_ptavs and not all(p in combination for p in _variant_ptavs)">
+                        <t t-set="_forced_combination" t-value="product._get_first_possible_combination(necessary_values=_variant_ptavs)"/>
+                        <t t-if="_forced_combination">
+                            <t t-set="combination" t-value="_forced_combination"/>
+                        </t>
+                    </t>
+                </t>
+            </t>
+        </xpath>
+    </template>
+
     <template id="product_sample_button" inherit_id="website_sale.product" priority="25">
         <xpath expr="//div[@id='add_to_cart_wrap']" position="after">
             
             <!-- Clean check against our backend computed field -->
             <t t-if="product.show_sample_button and product.product_variant_id">
-                <div class="w-100 mt-2">
+                <div class="mt-2" style="width: 100%; max-width: 411px;">
                     <button type="button" 
                             id="order_sample_btn" 
                             class="btn btn-outline-primary btn-lg w-100 d-flex align-items-center justify-content-center"
-                            t-att-data-product-id="product.product_variant_id.id"
+                            t-att-data-product-id="product_variant.id if product_variant else product.product_variant_id.id"
                             t-att-data-sample-price="product.sample_price">
                         <i class="fa fa-scissors me-2"></i> 
                         Order a Sample (<t t-esc="product.sample_price" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>)

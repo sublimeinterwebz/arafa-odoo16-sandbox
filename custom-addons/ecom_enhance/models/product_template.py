@@ -42,6 +42,36 @@ class ProductTemplate(models.Model):
 
         return res
 
+    def _get_first_possible_combination(self, parent_combination=None, necessary_values=None):
+        preselect_variant_id = self.env.context.get('preselect_variant_id')
+        if preselect_variant_id and len(self) == 1:
+            variant = self.env['product.product'].sudo().browse(preselect_variant_id)
+            if (
+                variant.exists()
+                and variant.product_tmpl_id.id == self.id
+                and not getattr(variant, 'website_hidden', False)
+            ):
+                variant_ptavs = self.env['product.template.attribute.value'].browse(
+                    variant.product_template_attribute_value_ids.ids
+                )
+                if necessary_values:
+                    necessary_attrs = necessary_values.mapped('attribute_id')
+                    merged_values = variant_ptavs.filtered(
+                        lambda ptav: ptav.attribute_id not in necessary_attrs
+                    ) | necessary_values
+                else:
+                    merged_values = variant_ptavs
+                combination = super()._get_first_possible_combination(
+                    parent_combination=parent_combination,
+                    necessary_values=merged_values,
+                )
+                if combination:
+                    return combination
+        return super()._get_first_possible_combination(
+            parent_combination=parent_combination,
+            necessary_values=necessary_values,
+        )
+
     def _get_possible_variants(self, parent_combination=False):
         """ Filters out hidden variants from standard backend logic pools """
         variants = super(ProductTemplate, self)._get_possible_variants(parent_combination)
@@ -100,8 +130,7 @@ class ProductTemplate(models.Model):
     @api.depends('allow_sample', 'product_variant_ids', 'product_variant_ids.qty_available')
     def _compute_show_sample_button(self):
         for template in self:
-            variant = template.product_variant_id
-            has_stock = variant and variant.sudo().qty_available > 0
+            has_stock = any(v.qty_available > 0 for v in template.product_variant_ids.sudo())
             template.show_sample_button = bool(template.allow_sample and has_stock)
 
     def get_ecom_virtual_cards(self):

@@ -197,7 +197,7 @@ class WebsiteSaleCustom(WebsiteSale):
         # 3. Check for existing swatch line for THIS specific variant
         existing_line = order.order_line.filtered(
             lambda l: l.is_fabric_swatch and l.product_id.id == sample_product.id and l.name == line_description
-        )
+        )[:1]
 
         if existing_line:
             existing_line.sudo().write({'product_uom_qty': existing_line.product_uom_qty + 1})
@@ -229,7 +229,20 @@ class WebsiteSaleCustom(WebsiteSale):
         except Exception:
             pass
 
-        return super()._prepare_product_values(product, category, search, **kwargs)
+        values = super()._prepare_product_values(product, category, search, **kwargs)
+
+        # Pre-select clicked virtual card variant on initial server render (?v=<variant_id>)
+        raw_v = request.httprequest.args.get('v') or kwargs.get('v')
+        if raw_v and str(raw_v).isdigit() and 'product' in values:
+            variant = request.env['product.product'].sudo().browse(int(raw_v))
+            if (
+                variant.exists()
+                and variant.product_tmpl_id.id == values['product'].id
+                and not getattr(variant, 'website_hidden', False)
+            ):
+                values['product'] = values['product'].with_context(preselect_variant_id=variant.id)
+
+        return values
 
 #======================================================================================================
 
