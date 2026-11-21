@@ -6,10 +6,16 @@
         <field name="inherit_id" ref="account.view_move_form"/>
         <field name="arch" type="xml">
             
+            <!-- Ensure existing team_id (e.g. in Other Info) uses non-dashboard kanban on mobile -->
+            <xpath expr="//field[@name='team_id']" position="attributes">
+                <attribute name="context">{'kanban_view_ref': 'sales_team.crm_team_view_kanban'}</attribute>
+            </xpath>
+
             <xpath expr="//field[@name='partner_id']" position="after">
 
                 <field name="move_type" invisible="1"/>
                 <field name="team_id"
+                    context="{'kanban_view_ref': 'sales_team.crm_team_view_kanban'}"
                     attrs="{
                         'readonly': [('state', '=', 'posted')],
                         'invisible': [('move_type', '=', 'entry')]

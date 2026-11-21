@@ -40,10 +40,22 @@ class ProductTemplate(models.Model):
         help="Last net price from a posted vendor bill."
     )
 
+    hide_lots_serials = fields.Boolean(
+        string="Hide Lots/Serial Numbers",
+        compute="_compute_hide_lots_serials",
+        store=False
+    )
+
     @api.depends()
     def _compute_hide_product_cost(self):
         for move in self:
             move.hide_product_cost = self.env.user.has_group("acc_enhance.group_product_cost")
+
+    @api.depends()
+    def _compute_hide_lots_serials(self):
+        hide = self.env.user.has_group("acc_enhance.group_hide_lots_serials")
+        for template in self:
+            template.hide_lots_serials = hide
 
     @api.depends('list_price', 'product_discount')
     def _compute_discounted_price(self):

@@ -12,13 +12,15 @@
             </xpath>
 
             <xpath expr="//field[@name='partner_id']" position="after">
-                <field name="team_id" invisible="0"/>
+                <field name="team_id" invisible="0"
+                    context="{'kanban_view_ref': 'sales_team.crm_team_view_kanban'}"/>
                 <field name="employee_id" invisible="0"/>
             </xpath>
 
             <!-- Ensure team_id uses our domain -->
             <xpath expr="//field[@name='team_id']" position="attributes">
                 <attribute name="domain">[('id', 'in', allowed_team_ids)]</attribute>
+                <attribute name="context">{'kanban_view_ref': 'sales_team.crm_team_view_kanban'}</attribute>
             </xpath>
 
             <!-- Insert team_employee_ids before employee_id -->

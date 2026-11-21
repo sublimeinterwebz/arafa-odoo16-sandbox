@@ -26,6 +26,7 @@ class ResUsers(models.Model):
             'acc_enhance.group_allow_vendor_payments',
             'acc_enhance.group_allow_so_confirm',
             'acc_enhance.group_allow_merge_contacts',
+            'acc_enhance.group_hide_lots_serials',
         ]
         group_ids = []
         for xml_id in xml_ids:

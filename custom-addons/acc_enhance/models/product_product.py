@@ -52,10 +52,22 @@ class ProductProduct(models.Model):
         store=False  # not stored, recalculated every time
     )
 
+    hide_lots_serials = fields.Boolean(
+        string="Hide Lots/Serial Numbers",
+        compute="_compute_hide_lots_serials",
+        store=False
+    )
+
     @api.depends()
     def _compute_hide_product_cost(self):
         for move in self:
             move.hide_product_cost = self.env.user.has_group("acc_enhance.group_product_cost")
+
+    @api.depends()
+    def _compute_hide_lots_serials(self):
+        hide = self.env.user.has_group("acc_enhance.group_hide_lots_serials")
+        for product in self:
+            product.hide_lots_serials = hide
 
     @api.depends('qf_value', 'lst_price', 'product_discount')
     def _compute_unit_price(self):        

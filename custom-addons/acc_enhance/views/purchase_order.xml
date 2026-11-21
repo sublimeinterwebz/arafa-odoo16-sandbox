@@ -43,6 +43,64 @@
                             <field name="profit_percentage" class="text-center" readonly="1"/>
                             <field name="sale_price" string="Selling Price" readonly="1"/>
                         </tree>
+                        <kanban class="o_kanban_mobile" create="0">
+                            <field name="product_template_id"/>
+                            <field name="total_quantity"/>
+                            <field name="bprice"/>
+                            <field name="bprice_mirror"/>
+                            <field name="profit_percentage"/>
+                            <field name="sale_price"/>
+                            <templates>
+                                <t t-name="kanban-box">
+                                    <div class="oe_kanban_card oe_kanban_global_click">
+                                        <div class="row mb-1">
+                                            <div class="col-8">
+                                                <strong><t t-esc="record.product_template_id.value"/></strong>
+                                            </div>
+                                            <div class="col-4 text-end">
+                                                <span class="badge rounded-pill text-bg-info">
+                                                    Profit: <t t-esc="record.profit_percentage.value"/>
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="row small text-muted">
+                                            <div class="col-6">
+                                                <span>Qty: </span>
+                                                <strong class="text-dark"><t t-esc="record.total_quantity.value"/></strong>
+                                            </div>
+                                            <div class="col-6 text-end">
+                                                <span>Selling: </span>
+                                                <strong class="text-dark"><t t-esc="record.sale_price.value"/></strong>
+                                            </div>
+                                        </div>
+                                        <div class="row small text-muted mt-1">
+                                            <div class="col-6">
+                                                <span>Current: </span>
+                                                <strong class="text-dark"><t t-esc="record.bprice.value"/></strong>
+                                            </div>
+                                            <div class="col-6 text-end">
+                                                <span>New: </span>
+                                                <strong class="text-primary"><t t-esc="record.bprice_mirror.value"/></strong>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </t>
+                            </templates>
+                        </kanban>
+                        <form string="Pricing Line">
+                            <group>
+                                <group>
+                                    <field name="product_template_id" string="Product" readonly="1"/>
+                                    <field name="total_quantity" string="Quantity" readonly="1"/>
+                                    <field name="profit_percentage" readonly="1"/>
+                                </group>
+                                <group>
+                                    <field name="bprice" string="Current Purchase Price" readonly="1"/>
+                                    <field name="bprice_mirror" string="New Purchase Price" attrs="{'readonly': [('parent.state', '!=', 'draft')]}"/>
+                                    <field name="sale_price" string="Selling Price" readonly="1"/>
+                                </group>
+                            </group>
+                        </form>
                     </field>
                     <div style="position: relative; min-height: 50px;">
                         <!-- Container for label and field -->

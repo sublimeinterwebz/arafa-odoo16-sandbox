@@ -180,4 +180,18 @@
         web_icon="acc_enhance,static/description/search_icon.png"
         sequence="10"/>
 
+    <record id="view_product_product_form_hide_lots_button" model="ir.ui.view">
+        <field name="name">product.product.form.hide.lots.button</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="stock.product_form_view_procurement_button"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_open_product_lot']" position="before">
+                <field name="hide_lots_serials" invisible="1"/>
+            </xpath>
+            <xpath expr="//button[@name='action_open_product_lot']" position="attributes">
+                <attribute name="attrs">{'invisible': ['|', ('tracking', '=', 'none'), ('hide_lots_serials', '=', True)]}</attribute>
+            </xpath>
+        </field>
+    </record>
+
 </odoo>
