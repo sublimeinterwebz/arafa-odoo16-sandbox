@@ -1048,7 +1048,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:acc_enhance.field_account_payment__grouped_line_ids
 #: model:ir.model.fields,field_description:acc_enhance.field_purchase_order__grouped_line_ids
 msgid "Grouped Lines"
-msgstr ""
+msgstr "البنود المجمعة"
 
 #. module: acc_enhance
 #: model:ir.model,name:acc_enhance.model_purchase_order_line_grouped
@@ -2543,3 +2543,205 @@ msgstr "السعر الحالي"
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
 msgid "New Purchase Price"
 msgstr "السعر الجديد"
+
+#. module: acc_enhance
+#: model:res.groups,name:acc_enhance.group_hide_lots_serials
+#: model:ir.model.fields,field_description:acc_enhance.field_product_product__hide_lots_serials
+#: model:ir.model.fields,field_description:acc_enhance.field_product_template__hide_lots_serials
+msgid "Hide Lots/Serial Numbers"
+msgstr "إخفاء أرقام الدفعات/الأرقام التسلسلية"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_grouped_export
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_import_lines_wizard_form
+#. odoo-python
+#: code:addons/acc_enhance/models/purchase_order.py:0
+msgid "Import PO Lines"
+msgstr "استيراد بنود أمر الشراء"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_import_lines_wizard_form
+#: model:ir.model,name:acc_enhance.model_purchase_order_import_lines_wizard
+msgid "Import PO Lines from Excel"
+msgstr "استيراد بنود أمر الشراء من إكسل"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_import_lines_wizard_form
+msgid "Download Template"
+msgstr "تحميل القالب"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_import_lines_wizard_form
+msgid "Download Unmatched Products Excel"
+msgstr "تحميل ملف المنتجات غير المطابقة"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_import_lines_wizard_form
+msgid "Close"
+msgstr "إغلاق"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_import_lines_wizard__action_type
+msgid "Action"
+msgstr "الإجراء"
+
+#. module: acc_enhance
+#: model:ir.model.fields.selection,name:acc_enhance.selection__purchase_order_import_lines_wizard__action_type__download
+msgid "Download Excel Template"
+msgstr "تحميل قالب إكسل"
+
+#. module: acc_enhance
+#: model:ir.model.fields.selection,name:acc_enhance.selection__purchase_order_import_lines_wizard__action_type__upload
+msgid "Upload Filled Excel"
+msgstr "رفع ملف إكسل المعبأ"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_import_lines_wizard__excel_file
+msgid "Excel File (.xlsx / .xls)"
+msgstr "ملف إكسل (.xlsx / .xls)"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_import_lines_wizard__unmatched_summary
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_import_lines_wizard_form
+msgid "Unmatched Barcodes"
+msgstr "الباركودات غير المطابقة"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_import_lines_wizard__unmatched_count
+msgid "Unmatched Products Count"
+msgstr "عدد المنتجات غير المطابقة"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_import_lines_wizard__unmatched_products_file
+msgid "Unmatched Products Excel"
+msgstr "ملف إكسل المنتجات غير المطابقة"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
+msgid "Pricing Line"
+msgstr "بند التسعير"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
+msgid "Profit:"
+msgstr "الربح:"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
+msgid "Qty:"
+msgstr "الكمية:"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
+msgid "Selling:"
+msgstr "البيع:"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
+msgid "Current:"
+msgstr "الحالي:"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
+msgid "New:"
+msgstr "الجديد:"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_import_lines_wizard_form
+msgid "Click <strong>Download Template</strong> below to get the Excel template with the columns\n                        <code>Barcode</code>, <code>Product Name</code>, <code>Quantity</code>, and <code>Price</code>."
+msgstr "اضغط على <strong>تحميل القالب</strong> أدناه للحصول على قالب إكسل بالأعمدة <code>Barcode</code> و<code>Product Name</code> و<code>Quantity</code> و<code>Price</code>."
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_import_lines_wizard_form
+msgid "barcode(s)"
+msgstr "باركود غير مطابق"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_import_lines_wizard_form
+msgid "do not match any existing product in"
+msgstr "لا يطابق أي منتج موجود في"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_import_lines_wizard_form
+msgid "No PO lines were imported yet."
+msgstr "لم يتم استيراد أي بنود لأمر الشراء بعد."
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_import_lines_wizard_form
+msgid "Download the Excel sheet below, complete any required product details and import it into"
+msgstr "قم بتحميل ملف إكسل أدناه واستكمل بيانات المنتجات المطلوبة ثم استورده في"
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/purchase_order.py:0
+msgid "You can only import PO lines on non-confirmed Purchase Orders (RFQ / RFQ Sent)."
+msgstr "يمكنك استيراد بنود أمر الشراء فقط لأوامر الشراء غير المؤكدة (طلب عرض سعر / تم إرسال طلب عرض السعر)."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/purchase_order_import_wizard.py:0
+msgid "Please upload an Excel file first."
+msgstr "يرجى رفع ملف إكسل أولاً."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/purchase_order_import_wizard.py:0
+msgid "xlrd library is not installed on the server. Please upload a .xlsx file."
+msgstr "مكتبة xlrd غير مثبتة على الخادم. يرجى رفع ملف بصيغة .xlsx."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/purchase_order_import_wizard.py:0
+msgid "Neither openpyxl nor xlrd is installed on the server to read Excel files."
+msgstr "لم يتم تثبيت مكتبة openpyxl أو xlrd على الخادم لقراءة ملفات إكسل."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/purchase_order_import_wizard.py:0
+msgid "The uploaded Excel file has no data rows."
+msgstr "ملف إكسل المرفوع لا يحتوي على أي صفوف بيانات."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/purchase_order_import_wizard.py:0
+msgid "The Excel file must contain a \"Barcode\" column. Please download and use the template."
+msgstr "يجب أن يحتوي ملف إكسل على عمود \"Barcode\". يرجى تحميل القالب واستخدامه."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/purchase_order_import_wizard.py:0
+msgid "Row %s has an empty Barcode cell. Every row must have a Barcode."
+msgstr "الصف %s يحتوي على خلية باركود فارغة. يجب أن يحتوي كل صف على باركود."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/purchase_order_import_wizard.py:0
+msgid "No valid product rows were found in the uploaded Excel file."
+msgstr "لم يتم العثور على صفوف منتجات صالحة في ملف إكسل المرفوع."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/purchase_order_import_wizard.py:0
+msgid "You can only import PO lines while the Purchase Order is in RFQ / RFQ Sent state."
+msgstr "يمكنك استيراد بنود أمر الشراء فقط عندما يكون أمر الشراء في حالة طلب عرض سعر أو تم إرسال طلب عرض السعر."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/purchase_order_import_wizard.py:0
+msgid "No unmatched products file is available to download."
+msgstr "لا يوجد ملف منتجات غير مطابقة متاح للتحميل."
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_purchase_order_import_lines_wizard__imported_count
+msgid "Imported Lines Count"
+msgstr "عدد البنود المستوردة"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_import_lines_wizard_form
+msgid "matched PO line(s)"
+msgstr "بند أمر شراء مطابق"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_import_lines_wizard_form
+msgid "were imported successfully into this Purchase Order."
+msgstr "تم استيرادها بنجاح إلى أمر الشراء هذا."

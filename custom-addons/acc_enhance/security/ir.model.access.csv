@@ -9,3 +9,4 @@ access_gl_audit_user,access.gl.audit.user,model_gl_audit,account.group_account_u
 access_gl_audit_manager,access.gl.audit.manager,model_gl_audit,account.group_account_manager,1,0,0,0
 access_gl_audit_wizard,access.gl.audit.wizard,model_gl_audit_wizard,account.group_account_user,1,1,1,0
 access_gl_audit_wizard_manager,access.gl.audit.wizard.manager,model_gl_audit_wizard,account.group_account_manager,1,1,1,0
+access_purchase_order_import_lines_wizard,access.purchase.order.import.lines.wizard,model_purchase_order_import_lines_wizard,base.group_user,1,1,1,1

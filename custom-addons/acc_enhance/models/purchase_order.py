@@ -7,7 +7,24 @@ from odoo.exceptions import UserError
 class PurchaseOrder(models.Model):
     _inherit = 'purchase.order'
 
+    def action_open_import_po_lines_wizard(self):
+        self.ensure_one()
+        if self.state not in ('draft', 'sent'):
+            raise UserError(_('You can only import PO lines on non-confirmed Purchase Orders (RFQ / RFQ Sent).'))
+        return {
+            'name': _('Import PO Lines'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'purchase.order.import.lines.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_purchase_order_id': self.id,
+            },
+        }
+
     def action_export_grouped_products_excel(self):
+        self.ensure_one()
+        self.write({})
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         sheet = workbook.add_worksheet(_('Grouped Products'))

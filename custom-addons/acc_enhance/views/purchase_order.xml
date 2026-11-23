@@ -10,6 +10,11 @@
                         string="Pricing Excel" 
                         type="object" 
                         class="oe_highlight"/>
+                <button name="action_open_import_po_lines_wizard"
+                        string="Import PO Lines"
+                        type="object"
+                        class="btn-secondary"
+                        attrs="{'invisible': [('state', 'not in', ['draft', 'sent'])]}"/>
             </xpath>
         </field>
     </record>
@@ -31,7 +36,7 @@
                                 icon="fa-refresh"
                                 confirm="This will update all PO lines with the prices shown below. Proceed?"/>
                     </div>
-                    <field name="grouped_line_ids" mode="tree,kanban">
+                    <field name="grouped_line_ids" string="Grouped Lines" mode="tree,kanban">
                         <tree editable="bottom" create="0" attrs="{'readonly': [('parent.state', '!=', 'draft')]}">
                             <field name="product_template_id" string="Product" options="{'no_create': True}" readonly="1"/> 
                             <field name="total_quantity" string="Quantity" readonly="1"/>
