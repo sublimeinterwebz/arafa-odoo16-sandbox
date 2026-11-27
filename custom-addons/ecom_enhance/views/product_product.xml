@@ -48,6 +48,7 @@
                         <field name="image_1920" widget="image" class="oe_avatar" options="{'size': [128, 128]}"/>
                         <field name="product_variant_id"/>
                         <field name="sequence"/>
+                        <field name="apply_to_all_variants"/>
                     </group>
                 </sheet>
             </form>

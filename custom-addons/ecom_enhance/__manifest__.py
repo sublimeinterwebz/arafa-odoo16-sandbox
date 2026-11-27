@@ -14,8 +14,12 @@
     'application': False,
     'assets': {
         'web.assets_frontend': [
-            'ecom_enhance/static/src/js/sample_button.js','ecom_enhance/static/src/js/image_compressor.js',
-            'ecom_enhance/static/src/js/variant_carousel.js','ecom_enhance/static/src/css/chatter_fix.css',
+            'ecom_enhance/static/src/js/sample_button.js',
+            'ecom_enhance/static/src/js/variant_carousel.js',
+            'ecom_enhance/static/src/css/chatter_fix.css',
+        ],
+        'web.assets_backend': [
+            'ecom_enhance/static/src/js/image_compressor.js',
         ],
     },
 }

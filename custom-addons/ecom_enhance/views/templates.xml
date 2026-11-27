@@ -50,8 +50,11 @@
             
             <!-- Loop through the SO lines and calculate savings directly from SO fields -->
             <t t-foreach="website_sale_order.website_order_line" t-as="l">
-                <t t-if="l.discount and l.discount > 0">
-                    <t t-set="total_discount_amount" t-value="total_discount_amount + ((l.price_unit * l.product_uom_qty) * (l.discount / 100.0) * l.tq)"/>
+                <t t-if="(l.is_reward_line or l.reward_id) and l.price_subtotal &lt; 0">
+                    <t t-set="total_discount_amount" t-value="total_discount_amount + abs(l.price_subtotal)"/>
+                </t>
+                <t t-elif="l.discount and l.discount > 0">
+                    <t t-set="total_discount_amount" t-value="total_discount_amount + ((l.price_unit * l.product_uom_qty) * (l.discount / 100.0) * (l.tq or 1.0))"/>
                 </t>
             </t>
 
@@ -442,15 +445,21 @@
         <!-- Replace the entire price cell to multiply both the discounted price and strikethrough by custom 'tq' -->
         <xpath expr="//td[hasclass('td-price')]" position="replace">
             <td class="text-end td-price">
-                <!-- Main Discounted Price multiplied by custom 'tq' -->
-                <span t-out="line.price_reduce * (line.tq or line.product_uom_qty or 1.0)" t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"/>
-                
-                <!-- Strikethrough Base Price multiplied by custom 'tq' -->
-                <t t-if="line.discount > 0">
-                    <br/>
-                    <del class="text-danger" style="white-space: nowrap;">
-                        <span t-out="line.price_unit * (line.tq or line.product_uom_qty or 1.0)" t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"/>
-                    </del>
+                <!-- Reward / coupon lines display their exact subtotal directly -->
+                <t t-if="line.is_reward_line or line.reward_id">
+                    <span t-out="line.price_subtotal" t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"/>
+                </t>
+                <t t-else="">
+                    <!-- Main Discounted Price multiplied by custom 'tq' -->
+                    <span t-out="line.price_reduce * (line.tq or line.product_uom_qty or 1.0)" t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"/>
+                    
+                    <!-- Strikethrough Base Price multiplied by custom 'tq' -->
+                    <t t-if="line.discount > 0">
+                        <br/>
+                        <del class="text-danger" style="white-space: nowrap;">
+                            <span t-out="line.price_unit * (line.tq or line.product_uom_qty or 1.0)" t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"/>
+                        </del>
+                    </t>
                 </t>
             </td>
         </xpath>

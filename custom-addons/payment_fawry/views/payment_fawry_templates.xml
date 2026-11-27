@@ -2,12 +2,8 @@
 <odoo>
     <!-- The ID must be exactly 'redirect_form' so Odoo automatically maps it to 'payment_fawry.redirect_form' -->
     <template id="redirect_form">
-        <form t-att-action="api_url" method="post">
-            <input type="hidden" name="merchantCode" t-att-value="merchant_code"/>
-            <input type="hidden" name="merchantRefNum" t-att-value="merchant_ref_num"/>
-            <input type="hidden" name="paymentAmount" t-att-value="amount"/>
-            <input type="hidden" name="signature" t-att-value="signature"/>
-            <!-- Add any other hidden fields Fawry requires for the checkout page here -->
+        <form t-att-action="api_url" method="get">
+            <input type="hidden" name="ref" t-att-value="tx_ref"/>
         </form>
     </template>
 </odoo>
