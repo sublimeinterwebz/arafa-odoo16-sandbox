@@ -1,4 +1,4 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 
 
 class ProductTemplate(models.Model):
@@ -87,6 +87,18 @@ class ProductProduct(models.Model):
         for record in self:
             record.image_variant_1920 = record.image_1920
 
-
-
-
+    def action_open_product_template(self):
+        self.ensure_one()
+        if not self.product_tmpl_id:
+            return False
+        view_id = self.env.ref('product.product_template_only_form_view').id
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Product Template'),
+            'res_model': 'product.template',
+            'view_mode': 'form',
+            'view_id': view_id,
+            'views': [(view_id, 'form')],
+            'res_id': self.product_tmpl_id.id,
+            'target': 'current',
+        }

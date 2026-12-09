@@ -6,6 +6,11 @@ class ProductImage(models.Model):
     _inherit = 'product.image'
 
     image_size_str = fields.Char(string="Image Size", compute='_compute_image_size', store=True)
+    source_url = fields.Char(
+        string="Source Image URL",
+        index=True,
+        help="Original URL used to import this image automatically (prevents duplicate imports).",
+    )
     apply_to_all_variants = fields.Boolean(
         string="Apply to All Variants",
         default=False,

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecom_product_image_import_wizard_form" model="ir.ui.view">
+        <field name="name">ecom.product.image.import.wizard.form</field>
+        <field name="model">ecom.product.image.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import Variant Images from Excel / CSV">
+                <field name="state" invisible="1"/>
+                <group attrs="{'invisible': [('state', '!=', 'upload')]}">
+                    <group string="Upload Spreadsheet">
+                        <field name="file_data" filename="file_name"/>
+                        <field name="file_name" invisible="1"/>
+                        <field name="import_mode" widget="radio"/>
+                        <field name="overwrite_existing"/>
+                    </group>
+                    <group string="Column Mapping (Case-Insensitive)">
+                        <field name="barcode_column"/>
+                        <field name="image_url_column"/>
+                        <field name="extra_urls_column"/>
+                    </group>
+                </group>
+
+                <group attrs="{'invisible': [('state', '!=', 'done')]}" string="Import Result">
+                    <field name="result_summary" nolabel="1" colspan="2"/>
+                </group>
+
+                <footer>
+                    <button name="action_import_images"
+                            string="Import Images"
+                            type="object"
+                            class="btn-primary"
+                            attrs="{'invisible': [('state', '!=', 'upload')]}"/>
+                    <button string="Close" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ecom_product_image_import_wizard" model="ir.actions.act_window">
+        <field name="name">Import Variant Images (URLs)</field>
+        <field name="res_model">ecom.product.image.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="product.model_product_product"/>
+        <field name="binding_view_types">list</field>
+    </record>
+
+    <menuitem id="menu_ecom_product_image_import"
+              name="Import Variant Images (URLs)"
+              parent="sale.product_menu_catalog"
+              action="action_ecom_product_image_import_wizard"
+              sequence="21"/>
+</odoo>

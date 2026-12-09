@@ -8,30 +8,11 @@
             <xpath expr="//field[@name='public_categ_ids']" position="after">
                 <field name="website_hidden"/>
             </xpath>
-        
-            
+
             <xpath expr="//group[field[@name='description_sale']]" position="before">
                 <group string="ECOMMERCE DESCRIPTION" name="ecomm_description_group">
-                    <!-- Added colspan="2" to give the HTML editor full width -->
                     <field name="ecomm_description" nolabel="1" colspan="2" placeholder="This note is displayed on the eCommerce product page..."/>
                 </group>
-            </xpath>
-            
-        </field>
-    </record>
-
-    <!-- 1. Embed the Variant Media page using Odoo's native product.image kanban view -->
-    <record id="product_variant_form_view_inherit" model="ir.ui.view">
-        <field name="name">product.product.form.variant.image</field>
-        <field name="model">product.product</field>
-        <field name="inherit_id" ref="product.product_normal_form_view"/>
-        <field name="arch" type="xml">
-            <xpath expr="//notebook" position="inside">
-                <page string="Variant Media">
-                    <!-- Odoo automatically falls back to the native product.image kanban view, 
-                         which includes the preview thumbnail, name, and file size badge. -->
-                    <field name="variant_image_ids" mode="kanban"/>
-                </page>
             </xpath>
         </field>
     </record>
@@ -48,6 +29,7 @@
                         <field name="image_1920" widget="image" class="oe_avatar" options="{'size': [128, 128]}"/>
                         <field name="product_variant_id"/>
                         <field name="sequence"/>
+                        <field name="source_url" readonly="1" attrs="{'invisible': [('source_url', '=', False)]}"/>
                         <field name="apply_to_all_variants"/>
                     </group>
                 </sheet>
@@ -55,7 +37,7 @@
         </field>
     </record>
 
-    <!-- 2. Product Form View Inheritance -->
+    <!-- 2. Product Form View Inheritance: Variant Media + Automated URL Import -->
     <record id="product_variant_form_view_inherit" model="ir.ui.view">
         <field name="name">product.product.form.variant.image</field>
         <field name="model">product.product</field>
@@ -63,7 +45,29 @@
         <field name="arch" type="xml">
             <xpath expr="//notebook" position="inside">
                 <page string="Variant Media">
-                    <!-- Added context to force the popup form view and pre-fill the variant -->
+                    <group string="Automated Image Import (from URLs)" name="image_url_import_group">
+                        <group>
+                            <field name="image_url" widget="url" placeholder="https://example.com/product-main.jpg"/>
+                            <field name="extra_image_urls" placeholder="Optional extra gallery URLs (one per line or comma-separated)"/>
+                            <field name="image_import_overwrite"/>
+                        </group>
+                        <group>
+                            <field name="image_import_status" widget="badge"
+                                   decoration-info="image_import_status == 'pending'"
+                                   decoration-success="image_import_status == 'done'"
+                                   decoration-danger="image_import_status == 'error'"/>
+                            <field name="image_import_error" attrs="{'invisible': [('image_import_error', '=', False)]}"/>
+                            <div class="mt-2">
+                                <button name="action_fetch_images_from_urls"
+                                        string="Fetch Images Now"
+                                        type="object"
+                                        class="btn-primary"
+                                        icon="fa-cloud-download"
+                                        attrs="{'invisible': [('image_url', '=', False), ('extra_image_urls', '=', False)]}"/>
+                            </div>
+                        </group>
+                    </group>
+
                     <field name="variant_image_ids" mode="kanban" context="{'form_view_ref': 'ecom_enhance.view_product_image_form_inherit_variant', 'default_product_variant_id': active_id}">
                         <kanban>
                             <field name="id"/>
@@ -93,5 +97,29 @@
             </xpath>
         </field>
     </record>
-    
+
+    <!-- 3. Search View Filters for Pending / Failed Image Downloads -->
+    <record id="view_product_search_inherit_image_import" model="ir.ui.view">
+        <field name="name">product.product.search.inherit.image.import</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_search_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <separator/>
+                <filter string="Pending Image Download" name="filter_image_import_pending" domain="[('image_import_status', '=', 'pending')]"/>
+                <filter string="Image Download Errors" name="filter_image_import_error" domain="[('image_import_status', '=', 'error')]"/>
+                <filter string="Has Image URL" name="filter_has_image_url" domain="[('image_url', '!=', False)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- 4. List View Server Action: Fetch Images from URLs for Selected Variants -->
+    <record id="action_server_fetch_variant_images_from_urls" model="ir.actions.server">
+        <field name="name">Fetch Images from URLs</field>
+        <field name="model_id" ref="product.model_product_product"/>
+        <field name="binding_model_id" ref="product.model_product_product"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_fetch_images_from_urls()</field>
+    </record>
 </odoo>

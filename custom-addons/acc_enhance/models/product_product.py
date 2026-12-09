@@ -141,33 +141,106 @@ class ProductProduct(models.Model):
         return product_price_unit
 
 
-    # We create a new field that is stored in the database
     full_product_name = fields.Char(
-        string="Full Product Name", 
-        compute="_compute_full_product_name", 
-        store=True
+        string="Full Product Name",
+        compute="_compute_full_product_name",
+        search="_search_full_product_name",
+        store=False,
     )
 
     @api.depends(
-        'name', 
-        'default_code', 
-        'product_template_attribute_value_ids', 
+        'name',
+        'default_code',
+        'product_template_attribute_value_ids',
         'product_template_attribute_value_ids.name',
-        'product_template_attribute_value_ids.product_attribute_value_id.name'
+        'product_template_attribute_value_ids.product_attribute_value_id.name',
     )
+    @api.depends_context('lang')
     def _compute_full_product_name(self):
         for product in self:
             # 1. Get the variant string (e.g., "Creamer")
             variant = product.product_template_attribute_value_ids._get_combination_name()
-            
+
             # 2. Basic format: Name (Variant)
-            name = variant and "%s (%s)" % (product.name, variant) or product.name
-            
+            base_name = product.name or ""
+            name = variant and "%s (%s)" % (base_name, variant) or base_name
+
             # 3. Optional: Add the Internal Reference [CODE] if you want it exactly like the UI
             if product.default_code:
                 name = "[%s] %s" % (product.default_code, name)
-            
+
             product.full_product_name = name
+
+    def _search_full_product_name(self, operator, value):
+        lang = self.env.lang or 'en_US'
+        if not value and operator in ('ilike', 'like', '=ilike', '=like'):
+            return [(1, '=', 1)]
+        if not value and operator in ('not ilike', 'not like'):
+            return [(0, '=', 1)]
+
+        sql_operators = {
+            'ilike': 'ILIKE',
+            'not ilike': 'NOT ILIKE',
+            'like': 'LIKE',
+            'not like': 'NOT LIKE',
+            '=ilike': 'ILIKE',
+            '=like': 'LIKE',
+            '=': '=',
+            '!=': '!=',
+            'in': 'IN',
+            'not in': 'NOT IN',
+        }
+        sql_op = sql_operators.get(operator)
+        if not sql_op:
+            return [('name', operator, value)]
+
+        if operator in ('ilike', 'not ilike', 'like', 'not like'):
+            param_val = '%%%s%%' % value
+        elif operator in ('in', 'not in'):
+            if not value:
+                return [(0, '=', 1)] if operator == 'in' else [(1, '=', 1)]
+            param_val = tuple(value)
+        elif value is False:
+            param_val = ''
+        else:
+            param_val = value
+
+        query = f"""
+            SELECT sub.id
+            FROM (
+                SELECT
+                    pp.id,
+                    CONCAT(
+                        CASE WHEN pp.default_code IS NOT NULL AND pp.default_code != ''
+                             THEN CONCAT('[', pp.default_code, '] ')
+                             ELSE ''
+                        END,
+                        COALESCE(pt.name->>%(lang)s, pt.name->>'en_US', ''),
+                        CASE WHEN COUNT(pav.id) > 0
+                             THEN CONCAT(
+                                 ' (',
+                                 STRING_AGG(
+                                     COALESCE(pav.name->>%(lang)s, pav.name->>'en_US', ''),
+                                     ', ' ORDER BY pa.sequence, ptav.id
+                                 ),
+                                 ')'
+                             )
+                             ELSE ''
+                        END
+                    ) AS full_name
+                FROM product_product pp
+                JOIN product_template pt ON pt.id = pp.product_tmpl_id
+                LEFT JOIN product_variant_combination pvc ON pvc.product_product_id = pp.id
+                LEFT JOIN product_template_attribute_value ptav ON ptav.id = pvc.product_template_attribute_value_id
+                LEFT JOIN product_attribute_value pav ON pav.id = ptav.product_attribute_value_id
+                LEFT JOIN product_attribute pa ON pa.id = ptav.attribute_id
+                GROUP BY pp.id, pt.id
+            ) sub
+            WHERE sub.full_name {sql_op} %(val)s
+        """
+        self.env.cr.execute(query, {'lang': lang, 'val': param_val})
+        product_ids = [row[0] for row in self.env.cr.fetchall()]
+        return [('id', 'in', product_ids)]
 
     def _compute_sales_count(self):
         if not self.user_has_groups('sales_team.group_sale_salesman'):
