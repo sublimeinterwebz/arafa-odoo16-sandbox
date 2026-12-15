@@ -1216,9 +1216,11 @@ msgid "Journal Item"
 msgstr ""
 
 #. module: acc_enhance
-#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_line_tree_cash
+#. odoo-python
+#: code:addons/acc_enhance/models/date_filter.py:0
+#, python-format
 msgid "Journal Items"
-msgstr ""
+msgstr "عناصر اليومية"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_line_filter_extension
@@ -2745,3 +2747,8 @@ msgstr "بند أمر شراء مطابق"
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_import_lines_wizard_form
 msgid "were imported successfully into this Purchase Order."
 msgstr "تم استيرادها بنجاح إلى أمر الشراء هذا."
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_line_tree_cash
+msgid "View"
+msgstr "عرض"

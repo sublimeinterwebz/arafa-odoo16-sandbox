@@ -110,11 +110,7 @@
                     
                     <field name="unreconciled_amount_2"/>
                     
-                    <field name="currency_id"
-                        options="{'no_create': True, 'no_open': True}"
-                        required="1"
-                        attrs="{'readonly': [('state', '!=', 'draft')]}"
-                        groups="base.group_multi_currency"/>
+                    <field name="currency_id" invisible="1"/>
                 </div>
                 <field name="returned_amount" invisible="1"/>
                 <field name="is_reconciled" invisible="1"/>
@@ -142,6 +138,10 @@
 
             <xpath expr="//field[@name='payment_type']" position="attributes">
                 <attribute name="attrs">{'readonly': ['|', ('return_id', '!=', False), ('state', '!=', 'draft')]}</attribute>
+            </xpath>
+
+            <xpath expr="//div[@name='amount_div']/field[@name='currency_id']" position="attributes">
+                <attribute name="attrs">{'readonly': [('state', '!=', 'draft')], 'invisible': [('state', '!=', 'draft')]}</attribute>
             </xpath>
 
         </field>
@@ -173,7 +173,7 @@
                             attrs="{'invisible': [('state', '!=', 'draft')]}" data-hotkey="v"/>
                     <button name="action_draft" string="Reset To Draft" type="object" class="btn btn-secondary"
                             attrs="{'invisible': [('state', 'not in', ('posted', 'cancel'))]}"
-                            groups="account.group_account_invoice" data-hotkey="w"/>
+                            groups="base.group_system" data-hotkey="w"/>
                     <button name="action_cancel" string="Cancel" type="object"
                             attrs="{'invisible': [('state', '!=', 'draft')]}" data-hotkey="z"/>
                     <button name="mark_as_sent" string="Mark as Sent" type="object" data-hotkey="q"
@@ -327,7 +327,7 @@
                                 <field name="currency_id"
                                         options="{'no_create': True, 'no_open': True}"
                                         required="1"
-                                        attrs="{'readonly': [('state', '!=', 'draft')]}"
+                                        attrs="{'readonly': [('state', '!=', 'draft')], 'invisible': [('state', '!=', 'draft')]}"
                                         groups="base.group_multi_currency"/>
                             </div>
                             <field name="date"

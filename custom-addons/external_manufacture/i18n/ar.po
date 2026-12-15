@@ -1,0 +1,701 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* external_manufacture
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 16.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-09 16:25+0000\n"
+"PO-Revision-Date: 2026-12-09 16:25+0000\n"
+"Last-Translator: \n"
+"Language-Team: Arabic\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: \n"
+
+#. module: external_manufacture
+#: model:ir.model,name:external_manufacture.model_manufacture_order
+#: model:ir.actions.act_window,name:external_manufacture.action_new_external_manufacture_order
+#: model:ir.model.fields,field_description:external_manufacture.field_confirm_back_to_delivered_wizard__manufacture_order_id
+#: model:ir.model.fields,field_description:external_manufacture.field_confirm_finalize_mo_wizard__manufacture_order_id
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_in__mo_id
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_out__mo_id
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_service__mo_id
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_form_manufacture_order
+msgid "Manufacture Order"
+msgstr "أمر التصنيع"
+
+#. module: external_manufacture
+#: model:ir.actions.act_window,name:external_manufacture.action_external_manufacture_order
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_tree_manufacture_order
+msgid "Manufacture Orders"
+msgstr "أوامر التصنيع"
+
+#. module: external_manufacture
+#: model:ir.ui.menu,name:external_manufacture.menu_external_manufacture_order
+msgid "External Manufacture"
+msgstr "التصنيع الخارجي"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_res_config_settings_external_manufacturing
+msgid "External Manufacturing"
+msgstr "التصنيع الخارجي"
+
+#. module: external_manufacture
+#: model_terms:ir.actions.act_window,help:external_manufacture.action_new_external_manufacture_order
+msgid "Create your first Manufacture Order"
+msgstr "أنشئ أول أمر تصنيع خارجي"
+
+#. module: external_manufacture
+#: model:ir.model,name:external_manufacture.model_manufacture_order_lines_in
+msgid "Manufactured Products"
+msgstr "المنتجات المصنعة"
+
+#. module: external_manufacture
+#: model:ir.model,name:external_manufacture.model_manufacture_order_lines_out
+msgid "Manufacture Order Lines Out"
+msgstr "بنود المواد الخام المنصرفة"
+
+#. module: external_manufacture
+#: model:ir.model,name:external_manufacture.model_manufacture_order_lines_service
+msgid "Manufacture Order Lines Service"
+msgstr "بنود خدمات التصنيع"
+
+#. module: external_manufacture
+#: model:ir.model,name:external_manufacture.model_confirm_back_to_delivered_wizard
+msgid "Confirm Revert to Delivered and Delete Pickings"
+msgstr "تأكيد الرجوع إلى حالة الصرف وحذف أذون الاستلام"
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#: model:ir.model,name:external_manufacture.model_confirm_finalize_mo_wizard
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_confirm_finalize_mo_wizard
+#, python-format
+msgid "Confirm Finalize Manufacture Order"
+msgstr "تأكيد إنهاء أمر التصنيع"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order__order_name
+msgid "Reference"
+msgstr "المرجع"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order__custom_id
+msgid "Custom ID"
+msgstr "المعرف المخصص"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order__order_date
+msgid "Order Date"
+msgstr "تاريخ الأمر"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order__description
+msgid "Description"
+msgstr "الوصف"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order__responsible_user_id
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_form_manufacture_order
+msgid "Responsible User"
+msgstr "المستخدم المسؤول"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order__state
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_in__state
+msgid "State"
+msgstr "الحالة"
+
+#. module: external_manufacture
+#: model:ir.model.fields.selection,name:external_manufacture.selection__manufacture_order__state__draft
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_form_manufacture_order
+msgid "Draft"
+msgstr "مسودة"
+
+#. module: external_manufacture
+#: model:ir.model.fields.selection,name:external_manufacture.selection__manufacture_order__state__cancelled
+msgid "Cancelled"
+msgstr "ملغي"
+
+#. module: external_manufacture
+#: model:ir.model.fields.selection,name:external_manufacture.selection__manufacture_order__state__delivered
+msgid "Out for Delivery"
+msgstr "تم الصرف للتصنيع"
+
+#. module: external_manufacture
+#: model:ir.model.fields.selection,name:external_manufacture.selection__manufacture_order__state__in_progress
+msgid "In progress"
+msgstr "قيد التنفيذ"
+
+#. module: external_manufacture
+#: model:ir.model.fields.selection,name:external_manufacture.selection__manufacture_order__state__receipt
+msgid "Recieved"
+msgstr "تم الاستلام"
+
+#. module: external_manufacture
+#: model:ir.model.fields.selection,name:external_manufacture.selection__manufacture_order__state__finalized
+msgid "Finalized"
+msgstr "منتهي"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order__material_cost
+msgid "Material Cost"
+msgstr "تكلفة المواد الخام"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order__service_cost
+msgid "Service Cost"
+msgstr "تكلفة الخدمات"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order__value_out
+#: model:ir.model.fields,field_description:external_manufacture.field_confirm_finalize_mo_wizard__value_out
+msgid "Manufactured Goods Value"
+msgstr "قيمة البضاعة المصنعة"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order__total_cost
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_in__total_cost
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_out__total_cost
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_service__total_cost
+#: model:ir.model.fields,field_description:external_manufacture.field_confirm_finalize_mo_wizard__total_cost
+msgid "Total Cost"
+msgstr "إجمالي التكلفة"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_confirm_finalize_mo_wizard__difference
+msgid "Difference"
+msgstr "الفرق"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order__lines_in_ids
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_form_manufacture_order
+msgid "Manufactured Items"
+msgstr "المنتجات المصنعة"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_form_manufacture_order
+msgid "Manufactured Items!"
+msgstr "المنتجات المصنعة"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order__lines_in_ids_2
+msgid "Lines (for edit)"
+msgstr "البنود (للتعديل)"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order__lines_out_ids
+msgid "Raw Materials"
+msgstr "المواد الخام"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order__service_lines_ids
+msgid "Manufacturing Services"
+msgstr "خدمات التصنيع"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_in__product_id
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_out__product_id
+msgid "Product Variant"
+msgstr "متغير المنتج"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_in__expected_qty
+msgid "Expected Quantity"
+msgstr "الكمية المتوقعة"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_in__received_qty
+msgid "Received Quantity"
+msgstr "الكمية المستلمة"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_in__picking_id
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_out__move_id
+msgid "Stock Picking"
+msgstr "إذن المخزن"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_in__warehouse_id
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_out__warehouse_id
+msgid "Warehouse"
+msgstr "المخزن"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_in__cost
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_out__cost
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_service__cost
+msgid "Unit Cost"
+msgstr "تكلفة الوحدة"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_in__selling_price
+msgid "Selling Price"
+msgstr "سعر البيع"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_in__qf_value
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_out__qf_value
+msgid "Quantity Factor"
+msgstr "معامل الكمية"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_out__ordered_qty
+msgid "Ordered Quantity"
+msgstr "الكمية المطلوبة"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_out__delivered_qty
+msgid "Delivered Quantity"
+msgstr "الكمية المنصرفة"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_out__date_dispatched
+msgid "Date Dispatched"
+msgstr "تاريخ الصرف"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_service__product_id
+msgid "Service Product"
+msgstr "منتج الخدمة"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_service__quantity
+msgid "Quantity"
+msgstr "الكمية"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_service__vendor_id
+msgid "Vendor"
+msgstr "المورد"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_service__account_move_id
+msgid "Vendor Bill"
+msgstr "فاتورة المورد"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_manufacture_order_lines_service__proportional_service
+msgid "Proportional Service"
+msgstr "خدمة نسبية"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_res_company__external_manufacturing_expense_account_id
+#: model:ir.model.fields,field_description:external_manufacture.field_res_config_settings__external_manufacturing_expense_account_id
+msgid "External Manufacturing Expense Account"
+msgstr "حساب مصروفات التصنيع الخارجي"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_res_company__external_manufacturing_offset_account_id
+#: model:ir.model.fields,field_description:external_manufacture.field_res_config_settings__external_manufacturing_offset_account_id
+msgid "Inventory Offset Account"
+msgstr "حساب تسوية المخزون"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_res_company__external_manufacturing_service_account_id
+#: model:ir.model.fields,field_description:external_manufacture.field_res_config_settings__external_manufacturing_service_account_id
+msgid "Manufacturing Service Account"
+msgstr "حساب خدمات التصنيع"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_stock_picking__from_emo
+msgid "MO"
+msgstr "أمر تصنيع"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_stock_picking__emo_done
+msgid "MO Done"
+msgstr "تم استلام أمر التصنيع"
+
+#. module: external_manufacture
+#: model:ir.model.fields,field_description:external_manufacture.field_stock_picking__is_receipt
+msgid "Is Receipt"
+msgstr "إذن استلام"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_form_manufacture_order
+msgid "Dispatch"
+msgstr "صرف المواد"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_form_manufacture_order
+msgid "Dispatch more"
+msgstr "صرف مواد إضافية"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_form_manufacture_order
+msgid "Mark In Progress"
+msgstr "بدء التنفيذ"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_form_manufacture_order
+msgid "Re-deliver"
+msgstr "إعادة الصرف"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_form_manufacture_order
+msgid "Reset to Draft"
+msgstr "إعادة إلى مسودة"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_form_manufacture_order
+msgid "Finalize"
+msgstr "إنهاء"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_form_manufacture_order
+msgid "Distribute Costs"
+msgstr "توزيع التكاليف"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_form_manufacture_order
+msgid "Dispatched Materials"
+msgstr "المواد المنصرفة"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_form_manufacture_order
+msgid "Manufactering Processes"
+msgstr "عمليات التصنيع"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_picking_form_custom
+msgid "Proceed"
+msgstr "متابعة"
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_confirm_back_to_delivered_wizard
+#, python-format
+msgid "Confirm Revert to Delivered"
+msgstr "تأكيد الرجوع إلى حالة الصرف"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_confirm_back_to_delivered_wizard
+msgid "<strong> This action will revert the MO to <em>Delivered</em> and delete any associated draft receipt pickings.</strong>"
+msgstr "<strong>سيؤدي هذا الإجراء إلى إرجاع أمر التصنيع إلى حالة <em>تم الصرف</em> وحذف أي أذون استلام غير مؤكدة مرتبطة به.</strong>"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_confirm_back_to_delivered_wizard
+msgid "Yes, Revert"
+msgstr "نعم، إرجاع"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_confirm_back_to_delivered_wizard
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_confirm_finalize_mo_wizard
+msgid "Cancel"
+msgstr "إلغاء"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_confirm_finalize_mo_wizard
+msgid "<strong>Warning: Manufactured Goods Value does not equal Total Cost. The difference will be posted as an expense adjustment if you proceed.</strong>"
+msgstr "<strong>تحذير: قيمة البضاعة المصنعة لا تساوي إجمالي التكلفة. سيتم ترحيل الفرق كقيد تسوية مصروفات في حال المتابعة.</strong>"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_confirm_finalize_mo_wizard
+msgid "Proceed & Finalize"
+msgstr "متابعة وإنهاء"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_res_config_settings_external_manufacturing
+msgid "Expense Account"
+msgstr "حساب المصروفات"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_res_config_settings_external_manufacturing
+msgid "Account to record manufacturing value or inventory losses  when finished goods cost less than expected."
+msgstr "حساب لتسجيل فروق قيمة التصنيع أو خسائر المخزون عندما تكون تكلفة البضاعة التامة أقل من المتوقع."
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_res_config_settings_external_manufacturing
+msgid "Offset (Asset) Account"
+msgstr "حساب التسوية (أصل)"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_res_config_settings_external_manufacturing
+msgid "Current asset account to show the value of dispatched items that are being manufactured."
+msgstr "حساب أصل متداول لإظهار قيمة المواد المنصرفة التي يجري تصنيعها."
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_res_config_settings_external_manufacturing
+msgid "Service Account"
+msgstr "حساب الخدمات"
+
+#. module: external_manufacture
+#: model_terms:ir.ui.view,arch_db:external_manufacture.view_res_config_settings_external_manufacturing
+msgid "Expense account where costs of manufacturing services are recorded."
+msgstr "حساب المصروفات الذي تُسجل فيه تكاليف خدمات التصنيع."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "No production location found. Please check your warehouse configuration."
+msgstr "لم يتم العثور على موقع إنتاج. يرجى التحقق من إعدادات المخزن."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Warehouse '%s' is missing required stock configuration."
+msgstr "المخزن '%s' يفتقد إلى إعدادات المخزون المطلوبة."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "You cannot mark as In Progress while some Material deliveries are not yet finalized."
+msgstr "لا يمكن التحويل إلى قيد التنفيذ بينما لم تكتمل بعض أذون صرف المواد بعد."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Cannot proceed to In Progress: No manufactured product lines defined."
+msgstr "لا يمكن المتابعة إلى قيد التنفيذ: لم يتم تحديد أي بنود للمنتجات المصنعة."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Warehouse must be set on all manufactured items."
+msgstr "يجب تحديد المخزن لجميع المنتجات المصنعة."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Warehouse '%s' is missing incoming route configuration."
+msgstr "المخزن '%s' يفتقد إلى إعدادات مسار الاستلام."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Only orders in progress can be reverted."
+msgstr "يمكن إرجاع الأوامر التي في حالة قيد التنفيذ فقط."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "You can only reset to Draft when the MO is in Delivered state."
+msgstr "يمكنك الإعادة إلى مسودة فقط عندما يكون أمر التصنيع في حالة تم الصرف."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Cannot reset to Draft because some delivery pickings have already been validated."
+msgstr "لا يمكن الإعادة إلى مسودة لأن بعض أذون الصرف قد تم اعتمادها بالفعل."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Only MOs in 'receipt' state can be finalized."
+msgstr "يمكن إنهاء أوامر التصنيع التي في حالة الاستلام فقط."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "No receipt pickings to validate for this MO."
+msgstr "لا توجد أذون استلام لاعتمادها لأمر التصنيع هذا."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid ""
+"The following incoming pickings must be finalized before proceeding:\n"
+"%s"
+msgstr ""
+"يجب إنهاء أذون الاستلام التالية قبل المتابعة:\n"
+"%s"
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Missing expense account for product %s."
+msgstr "حساب المصروفات مفقود للمنتج %s."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Cannot finalize: Finished goods value (%s) exceeds total manufacturing cost (%s)."
+msgstr "لا يمكن الإنهاء: قيمة البضاعة المصنعة (%s) تتجاوز إجمالي تكلفة التصنيع (%s)."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Please configure the External Manufacturing Offset account in Inventory settings."
+msgstr "يرجى تهيئة حساب تسوية التصنيع الخارجي في إعدادات المخزون."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Please configure the External Manufacturing Service account in Inventory settings."
+msgstr "يرجى تهيئة حساب خدمات التصنيع الخارجي في إعدادات المخزون."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Service Cost Allocation - MO %s"
+msgstr "توزيع تكلفة الخدمة - أمر تصنيع %s"
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Service Cost - MO %s"
+msgstr "تكلفة الخدمة - أمر تصنيع %s"
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Please configure the External Manufacturing Expense account in Inventory settings."
+msgstr "يرجى تهيئة حساب مصروفات التصنيع الخارجي في إعدادات المخزون."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Manufacturing Cost Adjustment - MO %s"
+msgstr "تسوية تكلفة التصنيع - أمر تصنيع %s"
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Manufacturing Offset - MO %s"
+msgstr "تسوية التصنيع - أمر تصنيع %s"
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "External Manufacturing Entry - MO %s"
+msgstr "قيد التصنيع الخارجي - أمر تصنيع %s"
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "<b>Manufacturing Accounting Entries Posted:</b><br/>"
+msgstr "<b>تم ترحيل قيود محاسبة التصنيع:</b><br/>"
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "• Service Cost (%.2f) posted. Debit: %s, Credit: %s.<br/>"
+msgstr "• تم ترحيل تكلفة الخدمة (%.2f). مدين: %s، دائن: %s.<br/>"
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "• Difference (%.2f) posted. Debit: %s, Credit: %s."
+msgstr "• تم ترحيل الفرق (%.2f). مدين: %s، دائن: %s."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Please configure the External Manufacturing Expense and Offset accounts in Inventory settings."
+msgstr "يرجى تهيئة حساب مصروفات وحساب تسوية التصنيع الخارجي في إعدادات المخزون."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "External Manufacturing Adjustment for MO %s"
+msgstr "تسوية التصنيع الخارجي لأمر التصنيع %s"
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Manufacturing Cost Adjustment"
+msgstr "تسوية تكلفة التصنيع"
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Manufacturing Offset"
+msgstr "تسوية التصنيع"
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "A difference of %.2f was detected and posted. Debit: %s, Credit: %s"
+msgstr "تم اكتشاف فرق بقيمة %.2f وترحيله. مدين: %s، دائن: %s"
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "You can only delete a manufacturing order in the 'draft' state."
+msgstr "يمكنك حذف أمر التصنيع في حالة المسودة فقط."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Costs can only be distributed when the order is in the 'Received' state."
+msgstr "يمكن توزيع التكاليف فقط عندما يكون الأمر في حالة تم الاستلام."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "Cannot distribute costs automatically because the Raw Materials belong to multiple different Product Templates."
+msgstr "لا يمكن توزيع التكاليف تلقائياً لأن المواد الخام تنتمي إلى أكثر من قالب منتج مختلف."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "%s (Copy)"
+msgstr "%s (نسخة)"
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/manufacture_order.py:0
+#, python-format
+msgid "No deletable pickings found. Only non-done pickings can be deleted."
+msgstr "لم يتم العثور على أذون قابلة للحذف. يمكن حذف الأذون غير المكتملة فقط."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/mo_lines_out.py:0
+#, python-format
+msgid "You cannot delete a line that is already linked to a stock move."
+msgstr "لا يمكنك حذف بند مرتبط بالفعل بحركة مخزنية."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/mo_lines_service.py:0
+#, python-format
+msgid "Please select a vendor for every manufacturing service line."
+msgstr "يرجى اختيار مورد لكل بند من بنود خدمات التصنيع."
+
+#. module: external_manufacture
+#. odoo-python
+#: code:addons/external_manufacture/models/stock_picking.py:0
+#, python-format
+msgid "No related Manufacture Order found for origin '%s'."
+msgstr "لم يتم العثور على أمر تصنيع مرتبط بالمصدر '%s'."

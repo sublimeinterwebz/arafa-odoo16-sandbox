@@ -1,4 +1,4 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 from odoo.exceptions import UserError
 
 class ManufactureOrderLinesOut(models.Model):
@@ -64,5 +64,5 @@ class ManufactureOrderLinesOut(models.Model):
     def unlink(self):
         for record in self:
             if record.move_id:
-                raise UserError("You cannot delete a line that is already linked to a stock move.")
+                raise UserError(_("You cannot delete a line that is already linked to a stock move."))
         return super(ManufactureOrderLinesOut, self).unlink()

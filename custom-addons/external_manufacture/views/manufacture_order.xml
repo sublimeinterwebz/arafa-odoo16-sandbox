@@ -109,7 +109,7 @@
                                 <tree editable="bottom" class="o_resizable">
                                     <field name="product_id"/>
                                     <field name="proportional_service"/>
-                                    <field name="vendor_id"/>
+                                    <field name="vendor_id" required="1"/>
                                     <field name="account_move_id"/>
                                     <field name="cost"/>
                                     <field name="quantity"/>
@@ -208,7 +208,7 @@
         action="external_manufacture.action_external_manufacture_order"
         sequence="50"/>
 
-<!--===================Confirmation Wizard=================================================-->
+<!--===================Confirmation Wizards=================================================-->
 
     <record id="view_confirm_back_to_delivered_wizard" model="ir.ui.view">
         <field name="name">confirm.back.to.delivered.wizard.form</field>
@@ -222,6 +222,28 @@
                 
                 <footer>
                     <button name="confirm_action" type="object" string="Yes, Revert" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_confirm_finalize_mo_wizard" model="ir.ui.view">
+        <field name="name">confirm.finalize.mo.wizard.form</field>
+        <field name="model">confirm.finalize.mo.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Confirm Finalize Manufacture Order">
+                <div class="alert alert-warning" role="alert">
+                    <strong>Warning: Manufactured Goods Value does not equal Total Cost. The difference will be posted as an expense adjustment if you proceed.</strong>
+                </div>
+                <group>
+                    <field name="manufacture_order_id" invisible="1"/>
+                    <field name="total_cost" readonly="1"/>
+                    <field name="value_out" readonly="1"/>
+                    <field name="difference" readonly="1" style="font-weight:bold;"/>
+                </group>
+                <footer>
+                    <button name="confirm_action" type="object" string="Proceed &amp; Finalize" class="btn-primary"/>
                     <button string="Cancel" special="cancel" class="btn-secondary"/>
                 </footer>
             </form>

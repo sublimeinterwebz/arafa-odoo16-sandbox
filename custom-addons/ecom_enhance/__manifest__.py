@@ -4,7 +4,7 @@
     'website': 'Under Construction',
     'version': '1.3',
     'summary': 'Adds More features to the e-commerce module, including automated product variant image import from URLs',
-    'depends': ['account', 'website_sale', 'pa_extension', 'om_account_accountant', 'base', 'website', 'product', 'acc_enhance', 'sale_loyalty'],
+    'depends': ['account', 'website_sale', 'website_sale_stock', 'pa_extension', 'om_account_accountant', 'base', 'website', 'product', 'acc_enhance', 'sale_loyalty'],
     'data': [
         'security/ir.model.access.csv',
         'data/mail_template.xml',

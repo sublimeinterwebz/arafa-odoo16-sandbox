@@ -231,16 +231,48 @@ class WebsiteSaleCustom(WebsiteSale):
 
         values = super()._prepare_product_values(product, category, search, **kwargs)
 
-        # Pre-select clicked virtual card variant on initial server render (?v=<variant_id>)
-        raw_v = request.httprequest.args.get('v') or kwargs.get('v')
-        if raw_v and str(raw_v).isdigit() and 'product' in values:
-            variant = request.env['product.product'].sudo().browse(int(raw_v))
-            if (
-                variant.exists()
-                and variant.product_tmpl_id.id == values['product'].id
-                and not getattr(variant, 'website_hidden', False)
-            ):
-                values['product'] = values['product'].with_context(preselect_variant_id=variant.id)
+        # Pre-select clicked virtual card variant (?v=<variant_id>) and pass active show_separately_on_ecom values
+        if 'product' in values:
+            tmpl = values['product']
+            separate_lines = tmpl.attribute_line_ids.filtered(
+                lambda l: getattr(l, 'show_separately_on_ecom', False)
+            )
+
+            selected_variant = request.env['product.product']
+            raw_v = request.httprequest.args.get('v') or kwargs.get('v')
+            if raw_v and str(raw_v).isdigit():
+                variant = request.env['product.product'].sudo().browse(int(raw_v))
+                if (
+                    variant.exists()
+                    and variant.product_tmpl_id.id == tmpl.id
+                    and not getattr(variant, 'website_hidden', False)
+                ):
+                    selected_variant = variant
+
+            ctx_updates = {}
+            if selected_variant:
+                ctx_updates['preselect_variant_id'] = selected_variant.id
+
+            if separate_lines:
+                if selected_variant:
+                    separate_ptavs = selected_variant.product_template_attribute_value_ids.filtered(
+                        lambda ptav: ptav.attribute_line_id.id in separate_lines.ids
+                    )
+                else:
+                    first_combo = tmpl._get_first_possible_combination()
+                    separate_ptavs = (
+                        first_combo.filtered(
+                            lambda ptav: ptav.attribute_line_id.id in separate_lines.ids
+                        )
+                        if first_combo
+                        else request.env['product.template.attribute.value']
+                    )
+
+                if separate_ptavs:
+                    ctx_updates['separate_ecom_ptav_ids'] = separate_ptavs.ids
+
+            if ctx_updates:
+                values['product'] = tmpl.with_context(**ctx_updates)
 
         return values
 
@@ -273,79 +305,30 @@ class WebsiteSaleCustom(WebsiteSale):
     def shop(self, page=0, category=None, search='', ppg=False, **post):
         self._sanitize_attrib_params()
 
-        # 1. Let Odoo natively handle category filtering, search, attributes, and publication rules
-        res = super().shop(page=page, category=category, search=search, ppg=ppg, **post)
-        
+        # 1. Always pass page=1 to super() so Odoo's template-level pagination never empties `products` on virtual-card pages 2, 3, ...
+        res = super().shop(page=1, category=category, search=search, ppg=ppg, **post)
+
         if hasattr(res, 'qcontext') and 'search_product' in res.qcontext:
             original_products = res.qcontext['search_product']
             pricelist = res.qcontext.get('pricelist')
-            
-            # 2. Expand only the products belonging to this category/filter into virtual cards
+
+            # 2. Expand matching templates into virtual cards
             expanded_products = []
             for tmpl in original_products:
                 try:
                     if hasattr(tmpl, 'get_ecom_virtual_cards'):
-                        variants = tmpl.get_ecom_virtual_cards()
-                        if variants:
-                            for variant in variants:
-                                expanded_products.append(variant)
-                        else:
-                            expanded_products.append(tmpl)
+                        cards = tmpl.get_ecom_virtual_cards()
+                        if cards:
+                            expanded_products.extend(cards)
                     else:
                         expanded_products.append(tmpl)
                 except Exception:
                     expanded_products.append(tmpl)
-            
-            # 3. Pre-compute prices for all expanded items to prevent KeyError / 500 errors
-            products_prices = {}
-            for prod in expanded_products:
-                try:
-                    if getattr(prod, '_name', '') == 'product.product':
-                        combination = prod.product_template_attribute_value_ids
-                        comb_info = prod.product_tmpl_id._get_combination_info(
-                            combination=combination,
-                            product_id=prod.id,
-                            add_qty=1.0,
-                            pricelist=pricelist
-                        )
-                        products_prices[prod.id] = {
-                            'price_reduce': comb_info.get('price', prod.lst_price),
-                            'price_unit': comb_info.get('list_price', prod.lst_price),
-                            'list_price': comb_info.get('list_price', prod.lst_price),
-                        }
-                    else:
-                        comb_info = prod._get_combination_info(pricelist=pricelist)
-                        products_prices[prod.id] = {
-                            'price_reduce': comb_info.get('price', prod.list_price),
-                            'price_unit': comb_info.get('list_price', prod.list_price),
-                            'list_price': comb_info.get('list_price', prod.list_price),
-                        }
-                except Exception:
-                    price = getattr(prod, 'lst_price', getattr(prod, 'list_price', 0.0))
-                    products_prices[prod.id] = {
-                        'price_reduce': price,
-                        'price_unit': price,
-                        'list_price': price,
-                    }
 
-            res.qcontext['products_prices'] = products_prices
-
-            def robust_get_prices(product):
-                p_id = getattr(product, 'id', product)
-                if hasattr(p_id, 'id'):
-                    p_id = p_id.id
-                return products_prices.get(p_id, {
-                    'price_reduce': getattr(product, 'lst_price', getattr(product, 'list_price', 0.0)),
-                    'price_unit': getattr(product, 'lst_price', getattr(product, 'list_price', 0.0)),
-                    'list_price': getattr(product, 'lst_price', getattr(product, 'list_price', 0.0)),
-                })
-
-            res.qcontext['get_product_prices'] = robust_get_prices
-
-            # 4. Determine precise category pager URL (checking both argument and qcontext)
+            # 3. Determine precise category pager URL (checking both argument and qcontext)
             pager_url = "/shop"
             active_category = category if (category and len(category) > 0) else res.qcontext.get('category')
-            
+
             if active_category:
                 try:
                     cat_slug = request.env['ir.http'].slug(active_category)
@@ -355,14 +338,13 @@ class WebsiteSaleCustom(WebsiteSale):
                     if cat_id:
                         pager_url = f"/shop/category/{cat_id}"
 
-            # 5. Apply accurate manual pagination on the fully expanded product list
+            # 4. Paginate BEFORE computing prices so we only compute for cards on the current page
             ppg = res.qcontext.get('ppg', 20)
             ppr = res.qcontext.get('ppr', 4)
-            page = int(page or 0)
-            
+            page = max(int(page or 1), 1)
+
             total_count = len(expanded_products)
-            
-            # Combine post parameters and current request args to preserve filters/sorting across pages
+
             url_args = post.copy()
             for key, val in request.httprequest.args.items():
                 if key not in url_args:
@@ -370,14 +352,46 @@ class WebsiteSaleCustom(WebsiteSale):
 
             pager = request.website.pager(url=pager_url, total=total_count, page=page, step=ppg, scope=7, url_args=url_args)
             res.qcontext['pager'] = pager
-            
+
             start = pager['offset']
             end = start + ppg
             page_products = expanded_products[start:end]
-            
+
+            # 5. Compute prices ONLY ONCE per unique template on the current page (avoids 20x-60x redundant _get_combination_info calls)
+            products_prices = {}
+            page_template_ids = []
+            for prod in page_products:
+                tmpl_rec = prod.template if getattr(prod, '_is_virtual', False) else prod
+                t_id = tmpl_rec.id
+                if t_id not in products_prices:
+                    page_template_ids.append(t_id)
+                    ecom_price = getattr(tmpl_rec, 'ecommerce_price', 0.0) or getattr(tmpl_rec, 'list_price', 0.0)
+                    ecom_disc = getattr(tmpl_rec, 'ecommerce_discount', 0.0) or 0.0
+                    price_reduce = ecom_price * (1.0 - (ecom_disc / 100.0)) if ecom_disc > 0 else ecom_price
+                    products_prices[t_id] = {
+                        'price_reduce': price_reduce,
+                        'price_unit': ecom_price,
+                        'list_price': ecom_price,
+                    }
+
+            res.qcontext['products_prices'] = products_prices
+
+            def robust_get_prices(product):
+                p_id = getattr(product, 'id', product)
+                if hasattr(p_id, 'id'):
+                    p_id = p_id.id
+                return products_prices.get(p_id, {
+                    'price_reduce': getattr(product, 'ecommerce_price', getattr(product, 'list_price', 0.0)),
+                    'price_unit': getattr(product, 'ecommerce_price', getattr(product, 'list_price', 0.0)),
+                    'list_price': getattr(product, 'ecommerce_price', getattr(product, 'list_price', 0.0)),
+                })
+
+            res.qcontext['get_product_prices'] = robust_get_prices
+            res.qcontext['products'] = request.env['product.template'].browse(page_template_ids)
             res.qcontext['search_product'] = page_products
             res.qcontext['bins'] = TableCompute().process(page_products, len(page_products), ppr)
             res.qcontext['bins_count'] = total_count
+            res.qcontext['search_count'] = total_count
 
         return res
 

@@ -4,3 +4,4 @@ access_manufacture_order_lines_in_user,access.manufacture.order.lines.in.user,mo
 access_manufacture_order_lines_out_user,access.manufacture.order.lines.out.user,model_manufacture_order_lines_out,base.group_user,1,1,1,1
 access_manufacture_order_lines_service_user,access.manufacture.order.lines.service.user,model_manufacture_order_lines_service,base.group_user,1,1,1,1
 access_confirm_back_to_delivered_wizard,access.confirm.back.to.delivered.wizard,model_confirm_back_to_delivered_wizard,,1,1,1,1
+access_confirm_finalize_mo_wizard,access.confirm.finalize.mo.wizard,model_confirm_finalize_mo_wizard,,1,1,1,1

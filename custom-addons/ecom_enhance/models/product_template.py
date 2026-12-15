@@ -72,6 +72,43 @@ class ProductTemplate(models.Model):
             necessary_values=necessary_values,
         )
 
+    def _is_combination_possible(self, combination, parent_combination=None, ignore_no_variant=False):
+        """Treat website_hidden variants as impossible combinations on the website."""
+        res = super()._is_combination_possible(
+            combination,
+            parent_combination=parent_combination,
+            ignore_no_variant=ignore_no_variant,
+        )
+        if res and self.env.context.get('website_id'):
+            variant = self._get_variant_for_combination(combination)
+            if variant and getattr(variant.sudo(), 'website_hidden', False):
+                return False
+        return res
+
+    def _get_attribute_exclusions(self, parent_combination=None, parent_name=None, *args, **kwargs):
+        """Include website_hidden variants in archived_combinations so JS disables unavailable multi-attribute combos."""
+        res = super()._get_attribute_exclusions(
+            parent_combination=parent_combination,
+            parent_name=parent_name,
+            *args,
+            **kwargs,
+        )
+        if self.env.context.get('website_id') and isinstance(res, dict):
+            hidden_variants = self.sudo().product_variant_ids.filtered(
+                lambda v: v.active and getattr(v, 'website_hidden', False)
+            )
+            if hidden_variants:
+                archived_combinations = list(res.get('archived_combinations') or [])
+                existing = {tuple(sorted(c)) for c in archived_combinations}
+                for variant in hidden_variants:
+                    combo = variant.product_template_attribute_value_ids.ids
+                    key = tuple(sorted(combo))
+                    if combo and key not in existing:
+                        archived_combinations.append(combo)
+                        existing.add(key)
+                res['archived_combinations'] = archived_combinations
+        return res
+
     def _get_possible_variants(self, parent_combination=False):
         """ Filters out hidden variants from standard backend logic pools """
         variants = super(ProductTemplate, self)._get_possible_variants(parent_combination)
@@ -134,33 +171,37 @@ class ProductTemplate(models.Model):
             template.show_sample_button = bool(template.allow_sample and has_stock)
 
     def get_ecom_virtual_cards(self):
-        """ Inspects attribute lines marked to show separately on ecom, fetching ONLY non-hidden variants. """
+        """Inspects attribute lines marked to show separately on ecom, fetching ONLY non-hidden variants in O(N)."""
         self.ensure_one()
         separate_lines = self.attribute_line_ids.filtered(lambda l: l.show_separately_on_ecom)
-        
+
         if not separate_lines:
             return [self]
-        
-        cards = []
+
         line = separate_lines[0]
-        attribute_name = line.attribute_id.name
-        
+        # Single-pass lookup: map product.attribute.value.id -> first non-hidden variant
+        visible_by_pav = {}
+        for variant in self.product_variant_ids:
+            if getattr(variant, 'website_hidden', False):
+                continue
+            for ptav in variant.product_template_attribute_value_ids:
+                pav_id = ptav.product_attribute_value_id.id
+                if pav_id not in visible_by_pav:
+                    visible_by_pav[pav_id] = variant
+
+        cards = []
         for val in line.value_ids:
-            # MODIFIED: Only fetch variants where website_hidden is False
-            variant = self.product_variant_ids.filtered(
-                lambda v: val in v.product_template_attribute_value_ids.product_attribute_value_id
-                and not getattr(v, 'website_hidden', False)
-            )
+            variant = visible_by_pav.get(val.id)
             if not variant:
                 continue
             cards.append(VirtualProductCard(
                 template=self,
-                variant=variant[:1],
+                variant=variant,
                 name=f"{self.name} - {val.name}",
                 attribute_value=val,
                 url_params=f"&amp;attrib={val.id}"
             ))
-            
+
         return cards
 
 
@@ -373,6 +414,13 @@ class ProductTemplate(models.Model):
                 res['price'] = ecom_price * tq
                 res['has_discounted_price'] = False
 
+            # 3. Stock Availability UoM Override: display 'units' instead of 'm²'
+            uom_name = res.get('uom_name')
+            if uom_name:
+                norm_uom = uom_name.strip().lower()
+                if norm_uom in ('m²', 'm2', 'm^2', 'sqm', 'sq m', 'sq.m', 'square meter', 'square meters'):
+                    res['uom_name'] = 'units'
+
         return res
 
     
@@ -388,6 +436,7 @@ class VirtualProductCard:
         self._virtual_name = name
         self.attribute_value = attribute_value
         self.url_params = url_params
+        self._cached_website_url = None
 
     def __len__(self):
         return 1
@@ -422,10 +471,13 @@ class VirtualProductCard:
 
     @property
     def website_url(self):
-        """ Generates URL with ?v=ID for server pre-rendering AND #attr= hash for JS. """
+        """ Generates URL with ?v=ID for server pre-rendering AND #attr= hash for JS (cached per card). """
+        if self._cached_website_url is not None:
+            return self._cached_website_url
+
         base_url = self.template.website_url
         target_variant = self.variant
-        
+
         if not target_variant and self.attribute_value:
             target_variant = self.template.product_variant_ids.filtered(
                 lambda v: self.attribute_value in v.product_template_attribute_value_ids.product_attribute_value_id
@@ -438,8 +490,10 @@ class VirtualProductCard:
                 attr_hash = ",".join(map(str, ptav_ids))
                 base_url = base_url.split('#')[0]
                 separator = "&" if "?" in base_url else "?"
-                return f"{base_url}{separator}v={target_variant.id}#attr={attr_hash}"
+                self._cached_website_url = f"{base_url}{separator}v={target_variant.id}#attr={attr_hash}"
+                return self._cached_website_url
 
+        self._cached_website_url = base_url
         return base_url
 
 

@@ -1,13 +1,13 @@
-from odoo import models, fields, api,_
+from odoo import models, fields, api, _
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
+
 
 class ManufactureOrder(models.Model):
     _name = 'manufacture.order'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _description = 'Manufacture Order'
     _rec_name = 'order_name'
-
 
     order_name = fields.Char(string="Reference", readonly=True, copy=False, index=True)
     custom_id = fields.Integer(string="Custom ID")
@@ -23,9 +23,8 @@ class ManufactureOrder(models.Model):
             ('in_progress', 'In progress'),
             ('receipt', 'Recieved'),
             ('finalized', 'Finalized')
-        ], 
-        
-        string="State", 
+        ],
+        string="State",
         default='draft'
     )
 
@@ -33,7 +32,6 @@ class ManufactureOrder(models.Model):
     service_cost = fields.Float(string="Service Cost", compute='_compute_service_cost', store=True)
     value_out = fields.Float(string="Manufactured Goods Value", compute='_compute_value', store=True)
     total_cost = fields.Float(string="Total Cost", compute="_compute_total_cost", store=True)
-    
 
     lines_in_ids = fields.One2many(
         'manufacture.order.lines.in',
@@ -64,7 +62,7 @@ class ManufactureOrder(models.Model):
         for record in self:
             record.total_cost = (
                 (record.material_cost or 0.0) +
-                (record.service_cost or 0.0) 
+                (record.service_cost or 0.0)
             )
 
     @api.model
@@ -89,14 +87,13 @@ class ManufactureOrder(models.Model):
         for record in self:
             record.value_out = sum(line.total_cost for line in record.lines_in_ids)
 
-
     def action_create_delivery(self):
         StockPicking = self.env['stock.picking']
         StockMove = self.env['stock.move']
-        
+
         production_location = self.env['stock.location'].search([('usage', '=', 'production')], limit=1)
         if not production_location:
-            raise UserError("No production location found. Please check your warehouse configuration.")
+            raise UserError(_("No production location found. Please check your warehouse configuration."))
 
         for order in self:
             lines_to_process = order.lines_out_ids.filtered(lambda l: not l.move_id and l.warehouse_id)
@@ -113,7 +110,7 @@ class ManufactureOrder(models.Model):
                 warehouse = self.env['stock.warehouse'].browse(warehouse_id)
 
                 if not warehouse.out_type_id or not warehouse.lot_stock_id:
-                    raise UserError(f"Warehouse '{warehouse.display_name}' is missing required stock configuration.")
+                    raise UserError(_("Warehouse '%s' is missing required stock configuration.") % warehouse.display_name)
 
                 picking = StockPicking.create({
                     'picking_type_id': warehouse.out_type_id.id,
@@ -148,7 +145,7 @@ class ManufactureOrder(models.Model):
         StockMove = self.env['stock.move']
         stock_location_prod = self.env['stock.location'].search([('usage', '=', 'production')], limit=1)
         if not stock_location_prod:
-            raise UserError("No production location found. Please check your warehouse configuration.")
+            raise UserError(_("No production location found. Please check your warehouse configuration."))
 
         for order in self:
             # Step 1: Check outgoing deliveries are all completed
@@ -156,11 +153,11 @@ class ManufactureOrder(models.Model):
                 lambda line: not line.move_id or line.move_id.state != 'done'
             )
             if incomplete_lines:
-                raise UserError("You cannot mark as In Progress while some Material deliveries are not yet finalized.")
+                raise UserError(_("You cannot mark as In Progress while some Material deliveries are not yet finalized."))
 
             # Step 2: Check there are incoming lines
             if not order.lines_in_ids:
-                raise UserError("Cannot proceed to In Progress: No manufactured product lines defined.")
+                raise UserError(_("Cannot proceed to In Progress: No manufactured product lines defined."))
 
             # ✅ Step 3 (moved up): Add zero-expected_qty lines to lines_in_ids for each product in lines_out_ids,
             # only if that product doesn't already exist in lines_in_ids
@@ -181,14 +178,14 @@ class ManufactureOrder(models.Model):
             lines_by_warehouse = {}
             for line in order.lines_in_ids:
                 if not line.warehouse_id:
-                    raise UserError("Warehouse must be set on all manufactured items.")
+                    raise UserError(_("Warehouse must be set on all manufactured items."))
                 lines_by_warehouse.setdefault(line.warehouse_id.id, []).append(line)
 
             for warehouse_id, lines in lines_by_warehouse.items():
                 warehouse = self.env['stock.warehouse'].browse(warehouse_id)
 
                 if not warehouse.in_type_id or not warehouse.lot_stock_id:
-                    raise UserError(f"Warehouse '{warehouse.display_name}' is missing incoming route configuration.")
+                    raise UserError(_("Warehouse '%s' is missing incoming route configuration.") % warehouse.display_name)
 
                 picking = StockPicking.create({
                     'picking_type_id': warehouse.in_type_id.id,
@@ -214,17 +211,16 @@ class ManufactureOrder(models.Model):
 
                 picking.action_confirm()
 
-
             # Step 5: Finally mark MO as in progress
             order.state = 'in_progress'
 
     def action_back_to_delivered(self):
         self.ensure_one()
         if self.state != 'in_progress':
-            raise UserError("Only orders in progress can be reverted.")
-        
+            raise UserError(_("Only orders in progress can be reverted."))
+
         return {
-            'name': 'Confirm Revert to Delivered',
+            'name': _('Confirm Revert to Delivered'),
             'type': 'ir.actions.act_window',
             'res_model': 'confirm.back.to.delivered.wizard',
             'view_mode': 'form',
@@ -234,10 +230,10 @@ class ManufactureOrder(models.Model):
 
     def action_reset_to_draft(self):
         StockPicking = self.env['stock.picking']
-        
+
         for order in self:
             if order.state != 'delivered':
-                raise UserError("You can only reset to Draft when the MO is in Delivered state.")
+                raise UserError(_("You can only reset to Draft when the MO is in Delivered state."))
 
             # Collect all pickings from lines_out_ids
             pickings = order.lines_out_ids.mapped('move_id').filtered(lambda p: p)
@@ -246,7 +242,7 @@ class ManufactureOrder(models.Model):
             validated_pickings = pickings.filtered(lambda p: p.state == 'done')
             if validated_pickings:
                 raise UserError(
-                    "Cannot reset to Draft because some delivery pickings have already been validated."
+                    _("Cannot reset to Draft because some delivery pickings have already been validated.")
                 )
 
             # Delete unvalidated pickings and unset move_id in lines
@@ -259,9 +255,30 @@ class ManufactureOrder(models.Model):
             order.state = 'draft'
 
     def action_finalize_receipt(self):
+        if not self.env.context.get('skip_cost_mismatch_warning') and len(self) == 1:
+            if self.state != 'receipt':
+                raise UserError(_("Only MOs in 'receipt' state can be finalized."))
+
+            currency = self.env.company.currency_id
+            cmp_res = float_compare(self.value_out, self.total_cost, precision_rounding=currency.rounding)
+            if cmp_res == 1:
+                raise UserError(
+                    _("Cannot finalize: Finished goods value (%s) exceeds total manufacturing cost (%s).")
+                    % (self.value_out, self.total_cost)
+                )
+            if cmp_res != 0:
+                return {
+                    'name': _('Confirm Finalize Manufacture Order'),
+                    'type': 'ir.actions.act_window',
+                    'res_model': 'confirm.finalize.mo.wizard',
+                    'view_mode': 'form',
+                    'target': 'new',
+                    'context': {'default_manufacture_order_id': self.id},
+                }
+
         for mo in self:
             if mo.state != 'receipt':
-                raise UserError("Only MOs in 'receipt' state can be finalized.")
+                raise UserError(_("Only MOs in 'receipt' state can be finalized."))
 
             # Step 1: Validate incoming pickings
             receipt_pickings = mo.lines_in_ids.mapped('picking_id').filtered(
@@ -271,11 +288,11 @@ class ManufactureOrder(models.Model):
             not_finalized_pickings = receipt_pickings.filtered(lambda p: not p.emo_done)
 
             if not receipt_pickings:
-                raise UserError("No receipt pickings to validate for this MO.")
-            
+                raise UserError(_("No receipt pickings to validate for this MO."))
+
             if not_finalized_pickings:
                 picking_names = ', '.join(not_finalized_pickings.mapped('name'))
-                raise UserError(f"The following incoming pickings must be finalized before proceeding:\n{picking_names}")
+                raise UserError(_("The following incoming pickings must be finalized before proceeding:\n%s") % picking_names)
 
             for picking in receipt_pickings:
                 picking.action_assign()
@@ -321,12 +338,12 @@ class ManufactureOrder(models.Model):
                         line.product_id.categ_id.property_account_expense_categ_id.id
                     )
                     if not expense_account:
-                        raise UserError(f"Missing expense account for product {line.product_id.display_name}.")
+                        raise UserError(_("Missing expense account for product %s.") % line.product_id.display_name)
 
                     invoice_lines.append((0, 0, {
                         'product_id': line.product_id.id,
                         'name': f"{line.product_id.display_name} (MO {mo.order_name})",
-                        'quantity': line.quantity or 1.0,  
+                        'quantity': line.quantity or 1.0,
                         'price_unit': line.cost,
                         'account_id': expense_account,
                     }))
@@ -354,8 +371,8 @@ class ManufactureOrder(models.Model):
             difference = cost - value
             service_cost = mo.service_cost
 
-            currency = self.env.company.currency_id # or mo.currency_id if your model has one
-            
+            currency = self.env.company.currency_id  # or mo.currency_id if your model has one
+
             # 1. Validation check
             if float_compare(value, cost, precision_rounding=currency.rounding) == 1:
                 raise UserError(_("Cannot finalize: Finished goods value (%s) exceeds total manufacturing cost (%s).") % (value, cost))
@@ -377,7 +394,7 @@ class ManufactureOrder(models.Model):
             if float_compare(service_cost, 0.0, precision_rounding=currency.rounding) == 1:
                 if not service_account:
                     raise UserError(_("Please configure the External Manufacturing Service account in Inventory settings."))
-                
+
                 line_ids.extend([
                     (0, 0, {
                         'name': _('Service Cost Allocation - MO %s') % mo.order_name,
@@ -397,7 +414,7 @@ class ManufactureOrder(models.Model):
             if float_compare(difference, 0.0, precision_rounding=currency.rounding) == 1:
                 if not expense_account:
                     raise UserError(_("Please configure the External Manufacturing Expense account in Inventory settings."))
-                
+
                 line_ids.extend([
                     (0, 0, {
                         'name': _('Manufacturing Cost Adjustment - MO %s') % mo.order_name,
@@ -432,16 +449,16 @@ class ManufactureOrder(models.Model):
                 if difference > 0:
                     msg_body += _("• Difference (%.2f) posted. Debit: %s, Credit: %s.") % (
                         difference, expense_account.display_name, offset_account.display_name)
-                
+
                 mo.message_post(body=msg_body)
-    
+
     def post_external_manufacturing_difference_old(self):
         for mo in self:
             cost = mo.total_cost
             value = mo.value_out
             difference = cost - value
 
-            currency = self.env.company.currency_id # or mo.currency_id if your model has one
+            currency = self.env.company.currency_id  # or mo.currency_id if your model has one
             if float_compare(value, cost, precision_rounding=currency.rounding) == 1:
                 raise UserError(_("Cannot finalize: Finished goods value (%s) exceeds total manufacturing cost (%s).") % (value, cost))
 
@@ -483,11 +500,11 @@ class ManufactureOrder(models.Model):
                         offset_account.display_name
                     )
                 )
-    
+
     def unlink(self):
         for mo in self:
             if mo.state != 'draft':
-                raise UserError("You can only delete a manufacturing order in the 'draft' state.")
+                raise UserError(_("You can only delete a manufacturing order in the 'draft' state."))
 
             # Manually unlink related child records
             mo.lines_in_ids.unlink()
@@ -508,7 +525,7 @@ class ManufactureOrder(models.Model):
 
         # 1. State Check
         if self.state != 'receipt':
-            raise UserError("Costs can only be distributed when the order is in the 'Received' state.")
+            raise UserError(_("Costs can only be distributed when the order is in the 'Received' state."))
 
         if not self.lines_in_ids:
             return
@@ -518,7 +535,7 @@ class ManufactureOrder(models.Model):
         templates = eligible_lines.mapped('product_id.product_tmpl_id')
 
         if len(templates) > 1:
-            raise UserError("Cannot distribute costs automatically because the Raw Materials belong to multiple different Product Templates.")
+            raise UserError(_("Cannot distribute costs automatically because the Raw Materials belong to multiple different Product Templates."))
 
         # Handle zero-qty lines first (reset to standard price)
         for line in zero_qty_lines:
@@ -536,14 +553,14 @@ class ManufactureOrder(models.Model):
         if total_qty > 0:
             # Calculate unit cost to distribute evenly based on total quantity
             distributed_unit_cost = total_pool / total_qty
-            
+
             for line in eligible_lines:
                 line.cost = distributed_unit_cost
 
     @api.returns('self', lambda value: value.id)
     def copy(self, default=None):
         default = dict(default or {})
-        
+
         # 1. Update reference and reset state
         default['order_name'] = _("%s (Copy)") % (self.order_name or '')
         default['state'] = 'draft'
@@ -553,73 +570,89 @@ class ManufactureOrder(models.Model):
             lines_out_commands = []
             for line in self.lines_out_ids:
                 line_data = line.copy_data()[0]
-                
+
                 # Exclude stock moves and operational receipts
                 line_data.pop('move_id', None)
                 line_data.pop('received_qty', None)  # Handles clear if fields are named 'received_qty' or 'delivered_qty'
-                line_data.pop('delivered_qty', None) # Adding delivered_qty just in case based on your model layout
-                
+                line_data.pop('delivered_qty', None)  # Adding delivered_qty just in case based on your model layout
+
                 lines_out_commands.append((0, 0, line_data))
             default['lines_out_ids'] = lines_out_commands
 
         # 3. Extract and duplicate finished goods lines (lines_in_ids)
         if self.lines_in_ids:
             lines_in_commands = []
-            
+
             # 💡 Filter out lines where expected_qty is 0 (or less)
             valid_lines = self.lines_in_ids.filtered(lambda l: l.expected_qty > 0)
-            
+
             for line in valid_lines:
                 line_data = line.copy_data()[0]
-                
+
                 # Exclude stock moves and operational receipts
                 line_data.pop('move_id', None)
                 line_data.pop('received_qty', None)
                 line_data.pop('delivered_qty', None)
-                line_data.pop('cost', None) 
-                
+                line_data.pop('cost', None)
+
                 lines_in_commands.append((0, 0, line_data))
-                
+
             default['lines_in_ids'] = lines_in_commands
-            default['lines_in_ids_2'] = False 
+            default['lines_in_ids_2'] = False
 
         # 4. Extract and duplicate service lines (service_lines_ids)
         if self.service_lines_ids:
             service_commands = []
             for line in self.service_lines_ids:
                 line_data = line.copy_data()[0]
-                
+
                 # Exclude linked financial journal entries
                 line_data.pop('account_move_id', None)
-                
+
                 service_commands.append((0, 0, line_data))
             default['service_lines_ids'] = service_commands
 
         return super(ManufactureOrder, self).copy(default)
 
 
-#==============confirmation wizard====================================================================
+# ==============confirmation wizards====================================================================
 
 class ConfirmBackToDeliveredWizard(models.TransientModel):
     _name = 'confirm.back.to.delivered.wizard'
     _description = 'Confirm Revert to Delivered and Delete Pickings'
 
-    manufacture_order_id = fields.Many2one('manufacture.order', required=True)
+    manufacture_order_id = fields.Many2one('manufacture.order', string="Manufacture Order", required=True)
 
     def confirm_action(self):
         order = self.manufacture_order_id
         if order.state != 'in_progress':
-            raise UserError("Only orders in progress can be reverted.")
+            raise UserError(_("Only orders in progress can be reverted."))
 
         lines_with_picking = order.lines_in_ids.filtered(lambda l: l.picking_id)
         pickings_to_delete = lines_with_picking.mapped('picking_id').filtered(lambda p: p.state != 'done')
 
         if not pickings_to_delete:
-            raise UserError("No deletable pickings found. Only non-done pickings can be deleted.")
+            raise UserError(_("No deletable pickings found. Only non-done pickings can be deleted."))
 
         pickings_to_delete.unlink()
         lines_with_picking.write({'picking_id': False})
         order.state = 'delivered'
 
-    
-    
+
+class ConfirmFinalizeMoWizard(models.TransientModel):
+    _name = 'confirm.finalize.mo.wizard'
+    _description = 'Confirm Finalize Manufacture Order'
+
+    manufacture_order_id = fields.Many2one('manufacture.order', string="Manufacture Order", required=True)
+    total_cost = fields.Float(related='manufacture_order_id.total_cost', string="Total Cost", readonly=True)
+    value_out = fields.Float(related='manufacture_order_id.value_out', string="Manufactured Goods Value", readonly=True)
+    difference = fields.Float(string="Difference", compute='_compute_difference', readonly=True)
+
+    @api.depends('total_cost', 'value_out')
+    def _compute_difference(self):
+        for wizard in self:
+            wizard.difference = (wizard.total_cost or 0.0) - (wizard.value_out or 0.0)
+
+    def confirm_action(self):
+        self.ensure_one()
+        return self.manufacture_order_id.with_context(skip_cost_mismatch_warning=True).action_finalize_receipt()

@@ -11,3 +11,17 @@ html[dir="rtl"] {
         justify-content: flex-end;
     }
 }
+
+/* Fix monetary field alignment in RTL (Arabic) form views */
+.o_rtl .o_form_view .o_inner_group:not(.oe_subtotal_footer) {
+    .o_cell > .o_field_monetary,
+    .o_row > .o_field_monetary {
+        width: auto !important;
+        flex: 0 1 auto !important;
+    }
+
+    .o_row > .o_field_monetary ~ .o_field_widget {
+        width: auto !important;
+        flex: 0 1 auto !important;
+    }
+}

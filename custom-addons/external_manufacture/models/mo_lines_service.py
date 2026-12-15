@@ -1,4 +1,6 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
+from odoo.exceptions import ValidationError
+
 
 class ManufactureOrderLinesService(models.Model):
     _name = 'manufacture.order.lines.service'
@@ -18,8 +20,13 @@ class ManufactureOrderLinesService(models.Model):
     total_cost = fields.Float(string="Total Cost", compute="_compute_total_cost", store=True)
     mo_id = fields.Many2one('manufacture.order', string="Manufacture Order")
 
-
     @api.depends('quantity', 'cost')
     def _compute_total_cost(self):
         for record in self:
             record.total_cost = record.quantity * record.cost
+
+    @api.constrains('vendor_id')
+    def _check_vendor_id(self):
+        for record in self:
+            if not record.vendor_id:
+                raise ValidationError(_("Please select a vendor for every manufacturing service line."))

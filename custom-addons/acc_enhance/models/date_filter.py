@@ -1,4 +1,4 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 import json
 from datetime import timedelta
 
@@ -68,7 +68,7 @@ class AccountMoveLineFilterWizard(models.TransientModel):
     
     def apply_filter_accounts(self):
         action = {
-            'name': 'Journal Items',
+            'name': 'عناصر اليومية' if (self.env.lang or '').startswith('ar') else _('Journal Items'),
             'type': 'ir.actions.act_window',
             'res_model': 'account.move.line',
             'view_mode': 'tree,form',

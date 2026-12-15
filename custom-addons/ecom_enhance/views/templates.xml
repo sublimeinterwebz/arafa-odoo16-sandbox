@@ -1,14 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <template id="custom_product_variants_inherit" inherit_id="sale.variants">
-        
-        <xpath expr="//li[hasclass('js_attribute_value')]" position="attributes">
-            <attribute name="t-attf-class">
-                js_attribute_value #{'d-none' if ptav.ptav_product_variant_ids and all(p.website_hidden for p in ptav.ptav_product_variant_ids) else ''}
-            </attribute>
+    <template id="show_single_active_variant_attribute" inherit_id="sale.variants">
+        <xpath expr="//li[contains(@t-attf-class, 'variant_attribute')]" position="attributes">
+            <attribute name="t-attf-class">variant_attribute #{'d-none' if (product.env.context.get('website_id') and ptal.show_separately_on_ecom) or not ptal.product_template_value_ids._only_active() else ''}</attribute>
         </xpath>
-        
     </template>
 
     <template id="cart_lines_inherit_product_discount_and_swatch" inherit_id="website_sale.cart_lines">
@@ -335,6 +331,10 @@
     </template>
 
     <template id="product_virtual_variant_preselect" inherit_id="website_sale.product" priority="5">
+        <!-- Disable Odoo 16 t-cache on product page so ?v=<variant_id> and website_hidden changes never serve stale cross-worker cached variants -->
+        <xpath expr="(//*[@t-cache])[1]" position="attributes">
+            <attribute name="t-cache">False</attribute>
+        </xpath>
         <xpath expr="(//t[@t-set='combination'])[1]" position="after">
             <t t-set="_v_param" t-value="request.httprequest.args.get('v')"/>
             <t t-if="_v_param and _v_param.isdigit()">
@@ -349,6 +349,13 @@
                     </t>
                 </t>
             </t>
+        </xpath>
+        <xpath expr="//h1[@itemprop='name']" position="replace">
+            <h1 itemprop="name">
+                <span t-field="product.name"/>
+                <t t-set="_sep_ptav_names" t-value="[p.name for p in combination if p.attribute_line_id.show_separately_on_ecom]"/>
+                <t t-if="_sep_ptav_names"> - <t t-out="', '.join(_sep_ptav_names)"/></t>
+            </h1>
         </xpath>
     </template>
 
@@ -414,6 +421,13 @@
                     <span class="fa fa-chevron-right fa-2x oe_unmovable" role="img" aria-label="Next" title="Next"/>
                 </a>
             </t>
+        </xpath>
+    </template>
+
+    <!-- Disable t-cache on shop grid AFTER products_fiscal_position (which matches starts-with(@t-cache, 'pricelist,products')) -->
+    <template id="shop_disable_grid_tcache" inherit_id="website_sale.products" name="Shop Disable Grid t-cache" priority="99">
+        <xpath expr="//div[hasclass('o_wsale_products_grid_table_wrapper')]" position="attributes">
+            <attribute name="t-cache">False</attribute>
         </xpath>
     </template>
 
