@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================
+         Live homepage sections, rendered from Odoo data
+         (categories, products, prices). Not editable in the editor:
+         change the products and categories in the backend instead.
+         ============================================================ -->
+
+    <!-- Product card shared by the homepage sections -->
+    <template id="product_card" name="Arafa Product Card">
+        <t t-set="_prices" t-value="product._arafa_card_prices()"/>
+        <t t-set="_unit" t-value="product._arafa_price_unit()"/>
+        <article class="o_arafa_card" t-att-data-categs="product._arafa_top_categ_ids()">
+            <a class="o_arafa_card_media" t-att-href="product.website_url">
+                <img t-att-src="website.image_url(product, 'image_512')" t-att-alt="product.name" loading="lazy"/>
+                <span t-if="_prices[1]" class="o_arafa_tag">Sale</span>
+            </a>
+            <a class="o_arafa_card_body" t-att-href="product.website_url">
+                <h3 class="o_arafa_title o_arafa_ellipsis" t-esc="product.name"/>
+                <p class="o_arafa_spec o_arafa_ellipsis" t-esc="product._arafa_card_spec()"/>
+            </a>
+            <div class="o_arafa_card_foot">
+                <span class="o_arafa_price">
+                    <span t-esc="_prices[0]" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/><span t-if="_unit" class="o_arafa_unit"> / <t t-esc="_unit"/></span>
+                    <del t-if="_prices[1]" class="o_arafa_strike" t-esc="_prices[1]" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                </span>
+                <a class="o_arafa_card_cta" t-att-href="product.website_url" t-att-aria-label="'View %s' % product.name">View</a>
+            </div>
+        </article>
+    </template>
+
+    <!-- Browse by Category: swipeable square cards -->
+    <template id="home_categories" name="Arafa Home: Categories">
+        <t t-set="_categories" t-value="website._arafa_home_categories()"/>
+        <section t-if="_categories" class="o_arafa_sec o_arafa_categories o_not_editable">
+            <div class="container">
+                <div class="o_arafa_shead">
+                    <h2 class="o_arafa_display">Browse by Category</h2>
+                    <div class="o_arafa_cnav">
+                        <button type="button" class="o_arafa_cbtn" data-dir="-1" aria-label="Previous categories"><i class="fa fa-angle-left"/></button>
+                        <button type="button" class="o_arafa_cbtn" data-dir="1" aria-label="Next categories"><i class="fa fa-angle-right"/></button>
+                    </div>
+                </div>
+                <div class="o_arafa_ccar">
+                    <a t-foreach="_categories" t-as="categ" class="o_arafa_ccard" t-att-href="'/shop/category/%s' % slug(categ)">
+                        <t t-set="_img" t-value="categ._arafa_card_image_url()"/>
+                        <img t-if="_img" t-att-src="_img" alt="" loading="lazy"/>
+                        <span t-esc="categ.name"/>
+                    </a>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <!-- Discover Our Collections: tabs + category chips + product grid -->
+    <template id="home_collections" name="Arafa Home: Collections">
+        <t t-set="_tabs" t-value="[('best', 'Best Sellers'), ('new', 'New Arrivals'), ('picks', &quot;Arafa's Picks&quot;)]"/>
+        <t t-set="_chips" t-value="website._arafa_home_categories()"/>
+        <section class="o_arafa_sec o_arafa_collections o_not_editable">
+            <div class="container">
+                <h2 class="o_arafa_display">Discover Our Collections</h2>
+                <div class="o_arafa_tabs" role="tablist">
+                    <button t-foreach="_tabs" t-as="tab" type="button" role="tab" class="o_arafa_tab o_arafa_label"
+                            t-att-data-tab="tab[0]" t-att-aria-selected="'true' if tab_first else 'false'" t-esc="tab[1]"/>
+                </div>
+                <div t-if="_chips" class="o_arafa_chips" role="group" aria-label="Filter by category">
+                    <button type="button" class="o_arafa_chip o_arafa_label" data-categ="all" aria-pressed="true">All</button>
+                    <button t-foreach="_chips" t-as="categ" type="button" class="o_arafa_chip o_arafa_label"
+                            t-att-data-categ="categ.id" aria-pressed="false" t-esc="categ.name"/>
+                </div>
+                <t t-foreach="_tabs" t-as="tab">
+                    <t t-set="_products" t-value="website._arafa_home_products(tab[0])"/>
+                    <div class="o_arafa_grid" role="tabpanel" t-att-data-panel="tab[0]" t-att-hidden="None if tab_first else 'hidden'">
+                        <t t-foreach="_products" t-as="product">
+                            <t t-call="arafa_website_design.product_card"/>
+                        </t>
+                    </div>
+                </t>
+                <p class="o_arafa_empty d-none">No pieces in this category yet. <a href="/shop">Browse the full shop</a></p>
+                <div class="o_arafa_more">
+                    <a href="/shop" class="btn btn-outline-primary">Shop All</a>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <!-- Shop The Look: products tagged "Shop the Look" (up to 3) -->
+    <template id="home_look" name="Arafa Home: Shop the Look">
+        <t t-set="_look" t-value="website._arafa_home_products('look', limit=3)"/>
+        <t t-set="_spots" t-value="[(38, 70), (20, 92), (47, 47)]"/>
+        <section t-if="_look" class="o_arafa_sec o_arafa_band o_arafa_look o_not_editable">
+            <div class="container">
+                <h2 class="o_arafa_display">Shop The Look</h2>
+                <div class="o_arafa_look_grid">
+                    <div class="o_arafa_look_media">
+                        <img src="/arafa_website_design/static/src/img/shop-the-look.jpg" alt="Styled dining corner with printed linen tablecloth, patterned carpet and tea set" loading="lazy"/>
+                        <t t-foreach="_look" t-as="product">
+                            <button type="button" class="o_arafa_hot" t-att-data-index="product_index"
+                                    t-attf-style="left: #{_spots[product_index][0]}%; top: #{_spots[product_index][1]}%;"
+                                    t-att-aria-label="'Show %s' % product.name"><span/></button>
+                        </t>
+                    </div>
+                    <div class="o_arafa_look_items">
+                        <div t-foreach="_look" t-as="product" class="o_arafa_look_item" t-att-data-index="product_index">
+                            <t t-set="_prices" t-value="product._arafa_card_prices()"/>
+                            <a t-att-href="product.website_url" class="o_arafa_look_link">
+                                <h3 class="o_arafa_title o_arafa_ellipsis" t-esc="product.name"/>
+                                <p class="o_arafa_muted o_arafa_price_line">
+                                    <span t-esc="_prices[0]" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                                    <del t-if="_prices[1]" class="o_arafa_strike" t-esc="_prices[1]" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                                </p>
+                            </a>
+                            <a t-att-href="product.website_url" class="btn btn-sm btn-outline-primary">View</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </template>
+</odoo>

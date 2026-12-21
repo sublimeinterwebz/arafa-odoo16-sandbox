@@ -1,0 +1,45 @@
+# Arafa staging server: Odoo 16 (the client's own code from this repo) +
+# PostgreSQL + Caddy for HTTPS. Separate from the client's AWS server.
+services:
+  db:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      POSTGRES_DB: postgres
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  odoo:
+    # Built from the official odoo:16 image (see Dockerfile), which supplies Python 3.10 and Odoo's system libraries;
+    # the code that runs is this repository, mounted at /opt/odoo.
+    build: .
+    image: arafa-odoo:16
+    restart: unless-stopped
+    depends_on: [db]
+    user: odoo
+    entrypoint: ["python3", "/opt/odoo/odoo-bin", "-c", "/etc/odoo/odoo.conf"]
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ../..:/opt/odoo:ro
+      - ./odoo.conf:/etc/odoo/odoo.conf:ro
+      - odoo-data:/var/lib/odoo
+    expose: ["8069", "8072"]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [odoo]
+    ports: ["80:80", "443:443"]
+    environment:
+      STAGING_DOMAIN: ${STAGING_DOMAIN:?set STAGING_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+
+volumes:
+  db-data:
+  odoo-data:
+  caddy-data:

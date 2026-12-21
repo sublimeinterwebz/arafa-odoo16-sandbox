@@ -1,0 +1,58 @@
+// Benzion Arafa design tokens (from the Stitch design system)
+$ar-primary: #543825;
+$ar-primary-c: #6E4F3A;
+$ar-secondary: #59614C;
+$ar-sec-c: #DAE3C8;
+$ar-on-sec-c: #5D6650;
+$ar-tertiary: #6A2C18;
+$ar-bg: #FFF8F5;
+$ar-s-lowest: #FFFFFF;
+$ar-s-low: #FAF2EE;
+$ar-s: #F5ECE9;
+$ar-s-high: #EFE6E3;
+$ar-s-highest: #E9E1DD;
+$ar-ink: #1E1B19;
+$ar-ink2: #50453E;
+$ar-outline: #82746D;
+$ar-line: #D4C3BB;
+$ar-inv: #34302D;
+$ar-inv-ink: #F8EFEB;
+$ar-inv-primary: #E8BEA4;
+$ar-err: #BA1A1A;
+
+$ar-serif: "Playfair Display", Georgia, serif;
+$ar-sans: Raleway, "Helvetica Neue", Arial, sans-serif;
+
+$ar-ease: cubic-bezier(.2, 0, 0, 1);
+$ar-desktop: 900px;
+
+// Uniform section rhythm (Hussain's rule): 32px mobile, 56px desktop,
+// 20px under section headings.
+$ar-sec-y: 32px;
+$ar-sec-y-lg: 56px;
+$ar-head-gap: 20px;
+
+@mixin ar-label {
+    font: 600 11px/16px $ar-sans;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+}
+@mixin ar-label-lg {
+    font: 600 13px/18px $ar-sans;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+}
+@mixin ar-ellipsis {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+@mixin ar-lining {
+    font-variant-numeric: lining-nums;
+    font-feature-settings: "lnum" 1;
+}
+@mixin ar-desktop {
+    @media (min-width: $ar-desktop) { @content; }
+}

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================
+         Static, editable blocks. They are used by the new homepage
+         and can also be dragged onto any page from the editor.
+         ============================================================ -->
+
+    <!-- Hero: full-bleed swipeable slides, dots only (no arrows, no buttons).
+         Each slide links to its category. -->
+    <template id="s_arafa_hero" name="Arafa Hero">
+        <section class="s_arafa_hero o_arafa_hero" data-snippet="s_arafa_hero" data-name="Arafa Hero" aria-label="Featured collections">
+            <div class="o_arafa_slides">
+                <a class="o_arafa_slide" href="/shop?search=Carpets">
+                    <img class="o_arafa_slide_img" src="/arafa_website_design/static/src/img/hero-living.jpg" alt="Sunlit living room anchored by a hand-woven wool rug"/>
+                    <div class="o_arafa_slide_caption">
+                        <div class="container">
+                            <span class="o_arafa_label o_arafa_slide_label">Carpets &amp; Rugs</span>
+                            <h2 class="o_arafa_slide_title">Ground every room in character</h2>
+                            <p class="o_arafa_slide_text">Discover textured weaves, rich patterns, and underfoot warmth designed to anchor your space effortlessly.</p>
+                        </div>
+                    </div>
+                </a>
+                <a class="o_arafa_slide" href="/shop?search=Upholstery">
+                    <img class="o_arafa_slide_img" src="/arafa_website_design/static/src/img/hero-upholstery.jpg" alt="Sofa upholstered in oatmeal chenille"/>
+                    <div class="o_arafa_slide_caption">
+                        <div class="container">
+                            <span class="o_arafa_label o_arafa_slide_label">Upholstery Fabrics</span>
+                            <h2 class="o_arafa_slide_title">Tailored for the way you live</h2>
+                            <p class="o_arafa_slide_text">Explore tactile chenilles, durable grains, and refined palettes crafted to bring lasting comfort to custom seating.</p>
+                        </div>
+                    </div>
+                </a>
+                <a class="o_arafa_slide" href="/shop?search=Curtains">
+                    <img class="o_arafa_slide_img" src="/arafa_website_design/static/src/img/hero-curtains.jpg" alt="Tall window dressed in sheer linen drapes"/>
+                    <div class="o_arafa_slide_caption">
+                        <div class="container">
+                            <span class="o_arafa_label o_arafa_slide_label">Curtains</span>
+                            <h2 class="o_arafa_slide_title">Shape the light, frame the mood</h2>
+                            <p class="o_arafa_slide_text">Browse flowing drapes and layered textiles that soften daylight, add privacy, and elevate every window.</p>
+                        </div>
+                    </div>
+                </a>
+                <a class="o_arafa_slide" href="/shop?search=Bed">
+                    <img class="o_arafa_slide_img" src="/arafa_website_design/static/src/img/hero-bedroom.jpg" alt="Sunlit bedroom with stonewashed linen bedding"/>
+                    <div class="o_arafa_slide_caption">
+                        <div class="container">
+                            <span class="o_arafa_label o_arafa_slide_label">Bed Linens &amp; Bathroom Essentials</span>
+                            <h2 class="o_arafa_slide_title">Everyday rituals, elevated</h2>
+                            <p class="o_arafa_slide_text">Unwind with breathable sheets and plush bath textiles made for quiet mornings and restorative nights.</p>
+                        </div>
+                    </div>
+                </a>
+                <a class="o_arafa_slide" href="/shop?search=Dining">
+                    <img class="o_arafa_slide_img" src="/arafa_website_design/static/src/img/hero-dining.jpg" alt="Dining table set with printed linen and tea glasses"/>
+                    <div class="o_arafa_slide_caption">
+                        <div class="container">
+                            <span class="o_arafa_label o_arafa_slide_label">Cook &amp; Dining Ware</span>
+                            <h2 class="o_arafa_slide_title">Gather around the table</h2>
+                            <p class="o_arafa_slide_text">Shop thoughtful tableware and kitchen essentials that turn daily meals and hosting into signature moments.</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="o_arafa_hero_controls">
+                <div class="container">
+                    <!-- Dots are drawn by arafa_home.js from the slides above -->
+                    <div class="o_arafa_dots o_not_editable" role="tablist" aria-label="Choose featured category"/>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <!-- Heritage: story block with picture and swatch call to action -->
+    <template id="s_arafa_heritage" name="Arafa Heritage">
+        <section class="s_arafa_heritage o_arafa_sec o_arafa_band" data-snippet="s_arafa_heritage" data-name="Arafa Heritage">
+            <div class="container">
+                <div class="o_arafa_heritage_grid">
+                    <div class="o_arafa_heritage_media">
+                        <img src="/arafa_website_design/static/src/img/craft-closeup.jpg" alt="Close-up of layered linen, kilim and cotton swatches" loading="lazy"/>
+                    </div>
+                    <div class="o_arafa_heritage_text">
+                        <span class="o_arafa_label o_arafa_olive">Materiality &amp; Provenance</span>
+                        <h2 class="o_arafa_display">From Al-Azhar Street to Your Home</h2>
+                        <p class="o_arafa_muted">For over a century, Benzion Arafa has anchored Egypt's historic fabric hub in Downtown Cairo and our flagship store in Menofia.</p>
+                        <a href="/contactus" class="btn btn-primary">Order Fabric Swatches</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <!-- Assurance strip: three service promises -->
+    <template id="s_arafa_assurance" name="Arafa Assurance">
+        <section class="s_arafa_assurance" data-snippet="s_arafa_assurance" data-name="Arafa Assurance">
+            <div class="container">
+                <div class="o_arafa_assure">
+                    <div class="o_arafa_assure_item">
+                        <i class="fa fa-scissors" role="img" aria-hidden="true"/>
+                        <div>
+                            <h3 class="o_arafa_title">Custom Curtain Tailoring</h3>
+                            <p>Cut and sewn to your exact window dimensions.</p>
+                        </div>
+                    </div>
+                    <div class="o_arafa_assure_item">
+                        <i class="fa fa-truck" role="img" aria-hidden="true"/>
+                        <div>
+                            <h3 class="o_arafa_title">Nationwide Delivery</h3>
+                            <p>Delivered to your door across Egypt.</p>
+                        </div>
+                    </div>
+                    <div class="o_arafa_assure_item">
+                        <i class="fa fa-building-o" role="img" aria-hidden="true"/>
+                        <div>
+                            <h3 class="o_arafa_title">Cairo &amp; Menofia Showrooms</h3>
+                            <p>Experience textures in person anytime.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <!-- Register the blocks in the editor's "Structure" panel -->
+    <template id="snippets" inherit_id="website.snippets" name="Arafa Design: Snippets">
+        <xpath expr="//div[@id='snippet_structure']//div[hasclass('o_panel_body')]" position="inside">
+            <t t-snippet="arafa_website_design.s_arafa_hero" string="Arafa Hero" t-thumbnail="/website/static/src/img/snippets_thumbs/s_carousel.svg"/>
+            <t t-snippet="arafa_website_design.s_arafa_heritage" string="Arafa Heritage" t-thumbnail="/website/static/src/img/snippets_thumbs/s_image_text.svg"/>
+            <t t-snippet="arafa_website_design.s_arafa_assurance" string="Arafa Assurance" t-thumbnail="/website/static/src/img/snippets_thumbs/s_features.svg"/>
+        </xpath>
+    </template>
+</odoo>

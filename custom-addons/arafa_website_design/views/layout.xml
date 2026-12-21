@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Brand fonts: Playfair Display (headings) and Raleway (text) -->
+    <template id="layout_fonts" inherit_id="website.layout" name="Arafa Design: Fonts">
+        <xpath expr="//head" position="inside">
+            <link rel="preconnect" href="https://fonts.googleapis.com"/>
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
+            <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..700;1,400..700&amp;family=Raleway:wght@400;500;600;700&amp;display=swap"/>
+        </xpath>
+        <xpath expr="//div[@id='wrapwrap']" position="attributes">
+            <attribute name="t-attf-class" add="o_arafa" separator=" "/>
+        </xpath>
+    </template>
+
+    <!-- Mobile header: keep the bag visible next to the menu button, as in the
+         design (Odoo otherwise folds the cart into the collapsed menu). -->
+    <template id="navbar_toggler_mobile_bag" inherit_id="website.navbar_toggler" name="Arafa Design: Mobile Bag">
+        <xpath expr="//button" position="before">
+            <ul class="navbar-nav o_arafa_mobile_bag d-lg-none ms-auto">
+                <t t-call="website_sale.header_cart_link">
+                    <t t-set="_icon" t-value="True"/>
+                    <t t-set="_item_class" t-valuef="nav-item"/>
+                    <t t-set="_link_class" t-valuef="nav-link"/>
+                </t>
+            </ul>
+        </xpath>
+    </template>
+</odoo>
