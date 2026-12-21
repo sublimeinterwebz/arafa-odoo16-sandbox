@@ -172,6 +172,12 @@
 #wrapwrap .o_arafa_bag { display: none; }
 @media (max-width: 991.98px) { #wrapwrap .o_arafa_bag { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px; margin-left: auto; border: 1px solid #D4C3BB; border-radius: 2px; background: #FAF2EE; color: #1E1B19; text-decoration: none; font-weight: 600; font-size: 13px; } #wrapwrap .o_arafa_bag .fa { font-size: 18px; } }
 #wrapwrap header .js_language_selector .btn { min-height: 0; }
+#wrapwrap .o_arafa_hero .o_arafa_slide::after { content: none; }
+#wrapwrap .o_arafa_hero .o_arafa_slide_label { display: block; color: #fff; font: 700 18px/24px Raleway, "Helvetica Neue", Arial, sans-serif; letter-spacing: 1.2px; text-shadow: 0 1px 2px rgba(30, 27, 25, 0.9), 0 0 8px rgba(30, 27, 25, 0.75), 0 0 24px rgba(30, 27, 25, 0.6); }
+@media (min-width: 900px) { #wrapwrap .o_arafa_hero .o_arafa_slide_label { font-size: 26px; line-height: 32px; letter-spacing: 2px; } }
+#wrapwrap .o_arafa_hero .o_arafa_slide_title { margin-bottom: 0; text-shadow: 0 1px 3px rgba(30, 27, 25, 0.8), 0 0 12px rgba(30, 27, 25, 0.65), 0 0 36px rgba(30, 27, 25, 0.55); }
+#wrapwrap .o_arafa_hero .o_arafa_dot { background: rgba(255, 255, 255, 0.8); box-shadow: 0 0 4px rgba(30, 27, 25, 0.7); }
+#wrapwrap .o_arafa_hero .o_arafa_dot[aria-selected="true"] { background: #fff; }
 </style>
 <div id="wrap" class="o_arafa_home">
 <div class="oe_structure">
@@ -183,7 +189,6 @@
                         <div class="container">
                             <span class="o_arafa_label o_arafa_slide_label">Carpets &amp; Rugs</span>
                             <h2 class="o_arafa_slide_title">Ground every room in character</h2>
-                            <p class="o_arafa_slide_text">Discover textured weaves, rich patterns, and underfoot warmth designed to anchor your space effortlessly.</p>
                         </div>
                     </div>
                 </a>
@@ -193,7 +198,6 @@
                         <div class="container">
                             <span class="o_arafa_label o_arafa_slide_label">Upholstery Fabrics</span>
                             <h2 class="o_arafa_slide_title">Tailored for the way you live</h2>
-                            <p class="o_arafa_slide_text">Explore tactile chenilles, durable grains, and refined palettes crafted to bring lasting comfort to custom seating.</p>
                         </div>
                     </div>
                 </a>
@@ -203,7 +207,6 @@
                         <div class="container">
                             <span class="o_arafa_label o_arafa_slide_label">Curtains</span>
                             <h2 class="o_arafa_slide_title">Shape the light, frame the mood</h2>
-                            <p class="o_arafa_slide_text">Browse flowing drapes and layered textiles that soften daylight, add privacy, and elevate every window.</p>
                         </div>
                     </div>
                 </a>
@@ -213,7 +216,6 @@
                         <div class="container">
                             <span class="o_arafa_label o_arafa_slide_label">Bed Linens &amp; Bathroom Essentials</span>
                             <h2 class="o_arafa_slide_title">Everyday rituals, elevated</h2>
-                            <p class="o_arafa_slide_text">Unwind with breathable sheets and plush bath textiles made for quiet mornings and restorative nights.</p>
                         </div>
                     </div>
                 </a>
@@ -223,7 +225,6 @@
                         <div class="container">
                             <span class="o_arafa_label o_arafa_slide_label">Cook &amp; Dining Ware</span>
                             <h2 class="o_arafa_slide_title">Gather around the table</h2>
-                            <p class="o_arafa_slide_text">Shop thoughtful tableware and kitchen essentials that turn daily meals and hosting into signature moments.</p>
                         </div>
                     </div>
                 </a>
