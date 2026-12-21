@@ -1,0 +1,247 @@
+import base64
+import json
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+import zipfile
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import prompts
+from app import App, key_from_docx, make_handler
+from odoo_client import OdooClient, OdooError
+from store import DownloadsWatcher, Store, StoreError
+
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+)
+
+
+class FakeRpc(OdooClient):
+    """The real client with Odoo's answers replaced."""
+
+    def __init__(self, login="a", key="b", rows=None):
+        super().__init__(login, key)
+        self.uid = 1
+        self.rows = rows or {}
+        self.created = []
+        self.fail_after = None
+
+    def _rpc(self, service, method, args, timeout=60):
+        if service == "common":
+            return 1 if args[2] == "k" * 40 else False
+        model, name, params = args[3], args[4], args[5]
+        if name == "create":
+            if self.fail_after is not None and len(self.created) >= self.fail_after:
+                raise OdooError("connection lost")
+            self.created.append((model, params[0]))
+            return 100 + len(self.created)
+        if name == "fields_get":
+            return {"source_url": {}}
+        if model == "product.image" and name == "search":
+            wanted = {leaf[0]: leaf[2] for leaf in params[0]}
+            return [101 + i for i, (_, v) in enumerate(self.created) if all(v.get(k) == x for k, x in wanted.items())]
+        return self.rows.get((model, name), [])
+
+
+def product(name="Palace Chenille", categories=("Home Fabrics / Upholstery",), looks=1, description=""):
+    return {
+        "id": 5, "name": name, "categories": list(categories), "internal_category": "All",
+        "description": description, "looks": [None] * looks,
+    }
+
+
+def look(label="", attributes=(), sizes=(), variants=(7,)):
+    return {"label": label, "attributes": list(attributes), "sizes": list(sizes), "variant_ids": list(variants)}
+
+
+class PromptTests(unittest.TestCase):
+    def facts(self, item, item_look):
+        return prompts.facts_for(item, item_look)
+
+    def test_shade_numbers_are_not_described_as_colours(self):
+        facts = self.facts(product(), look("7", [("Palace Colors", "7")]))
+        self.assertEqual((facts["kind"], facts["material"], facts["colour"]), ("fabric", "chenille", ""))
+        text = prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "Palace Chenille", facts, 0)
+        self.assertIn("Match the colour to the reference photo exactly", text)
+        self.assertNotIn("{", text)
+
+    def test_facts_from_real_products(self):
+        cases = [
+            ("Matte Ceramic Soap/Lotion Dispenser 19.5cm Cool Grey", "Linens & Decor / Bath", "bath", "ceramic", "cool grey"),
+            ("HF Printed Linen Table Cloth", "Linens & Decor / Table Cloths", "tablecloth", "linen", ""),
+            ("Double Bed Warm Duvet Insert", "Linens & Decor / Bed", "bedding", "", ""),
+            ("Glass Fridge Food Container", "Cook & Dine / Cook", "cook", "glass", ""),
+            ("Layal City Glass Jug", "Cook & Dine / Dine", "dine", "glass", ""),
+            ("Double Wall Glass Vacuum Thermos Jug Navy", "Cook & Dine / Drink", "drink", "glass", "navy"),
+            ("Solare", "Carpets & Rugs / Machine-Made", "carpet", "", ""),
+            ("Tabriz", "Carpets & Rugs / Handmade Carpets", "carpet_handmade", "", ""),
+        ]
+        for name, category, *expected in cases:
+            facts = self.facts(product(name, [category]), look())
+            self.assertEqual([facts["kind"], facts["material"], facts["colour"]], expected, name)
+
+    def test_size_in_metres(self):
+        facts = self.facts(product("Solare", ["Carpets & Rugs"]), look(sizes=["1.6 x 2.2"]))
+        self.assertIn("1.6 by 2.2 metres", prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "Solare", facts, 0))
+
+    def test_defaults_are_valid_and_every_scene_builds(self):
+        self.assertTrue(prompts.valid_templates(prompts.DEFAULT_TEMPLATES))
+        for kind in prompts.KIND_LABELS:
+            facts = {"kind": kind, "material": "", "colour": "", "design": "", "size": ""}
+            for scene in range(5):
+                text = prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "X", facts, scene)
+                self.assertNotIn("{", text)
+                self.assertNotIn("  ", text)
+
+
+class OdooTests(unittest.TestCase):
+    def test_only_reads_and_one_write(self):
+        with self.assertRaises(OdooError):
+            FakeRpc()._read("product.template", "write", [1], {})
+
+    def test_looks_group_sizes_of_one_colour(self):
+        rows = {
+            ("product.product", "search_read"): [
+                {"id": 1, "product_tmpl_id": [5, "x"], "product_template_attribute_value_ids": [10, 20]},
+                {"id": 2, "product_tmpl_id": [5, "x"], "product_template_attribute_value_ids": [10, 21]},
+                {"id": 3, "product_tmpl_id": [5, "x"], "product_template_attribute_value_ids": [11, 20]},
+            ],
+            ("product.product", "search"): [2],
+            ("product.template.attribute.value", "read"): [
+                {"id": 10, "name": "Paisley", "attribute_id": [1, "Design"]},
+                {"id": 11, "name": "Floral", "attribute_id": [1, "Design"]},
+                {"id": 20, "name": "\u202a1.6 x 2.2\u202c", "attribute_id": [2, "Carpet Sizes"]},
+                {"id": 21, "name": "10 Seater", "attribute_id": [3, "TC Size"]},
+            ],
+            ("product.image", "search_read"): [{"product_variant_id": [1, "x"], "product_tmpl_id": False}],
+        }
+        template = {"id": 5, "name": "Cloth", "public_categ_ids": [], "categ_id": [1, "All"],
+                    "description_sale": False, "website_published": True}
+        looks = FakeRpc(rows=rows)._with_looks([template])[0]["looks"]
+        self.assertEqual([(l["label"], l["variant_ids"], l["photo"]) for l in looks],
+                         [("Paisley", [1, 2], "variant-2"), ("Floral", [3], None)])
+        self.assertEqual(looks[0]["sizes"], ["1.6 x 2.2", "10 Seater"])
+        self.assertEqual(looks[0]["extra_images"], 1)
+
+
+class StoreTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.store = Store(self.folder.name)
+
+    def result(self, looks=2, variants=(7, 8)):
+        job = self.store.add_job(product(looks=looks), look("7", [("Colors", "7")], variants=variants), PNG)
+        return job, self.store.add_result(job["id"], PNG, "test")
+
+    def test_only_approved_photos_upload(self):
+        _, result_id = self.result()
+        client = FakeRpc()
+        with self.assertRaises(StoreError):
+            self.store.upload(client, result_id, PNG)
+        self.assertEqual(client.created, [])
+
+    def test_upload_goes_to_every_size_of_the_colour(self):
+        _, result_id = self.result()
+        self.store.update_result(result_id, {"status": "approved"})
+        client = FakeRpc()
+        self.store.upload(client, result_id, PNG)
+        self.assertEqual([m for m, _ in client.created], ["product.image"] * 2)
+        self.assertEqual([v["product_variant_id"] for _, v in client.created], [7, 8])
+        self.assertNotIn("product_tmpl_id", client.created[0][1])
+        with self.assertRaises(StoreError):
+            self.store.upload(client, result_id, PNG)
+
+    def test_retry_after_a_failure_makes_no_copies(self):
+        _, result_id = self.result()
+        self.store.update_result(result_id, {"status": "approved"})
+        client = FakeRpc()
+        client.fail_after = 1
+        with self.assertRaises(OdooError):
+            self.store.upload(client, result_id, PNG)
+        client.fail_after = None
+        self.store.result(result_id)[1]["uploaded"].clear()  # the answer never reached us
+        self.store.upload(client, result_id, PNG)
+        self.assertEqual([v["product_variant_id"] for _, v in client.created], [7, 8])
+
+    def test_single_look_goes_on_the_product(self):
+        _, result_id = self.result(looks=1)
+        self.store.update_result(result_id, {"status": "approved"})
+        client = FakeRpc()
+        self.store.upload(client, result_id, PNG)
+        self.assertEqual(client.created[0][1]["product_tmpl_id"], 5)
+
+    def test_work_survives_a_restart_and_edits_survive_templates(self):
+        job, _ = self.result()
+        self.store.update_job(job["id"], {"prompt": "mine"})
+        self.store.set_templates(json.loads(json.dumps(prompts.DEFAULT_TEMPLATES)))
+        again = Store(self.folder.name)
+        self.assertEqual(again.jobs[0]["prompt"], "mine")
+        self.assertEqual(len(again.jobs[0]["results"]), 1)
+
+    def test_rejects_files_that_are_not_photos(self):
+        job, _ = self.result()
+        with self.assertRaises(StoreError):
+            self.store.add_result(job["id"], b"<html>", "x")
+
+    def test_watcher_takes_only_new_finished_gemini_files(self):
+        with tempfile.TemporaryDirectory() as downloads:
+            folder = Path(downloads)
+            (folder / "Gemini_Generated_Image_old.png").write_bytes(PNG)
+            watcher = DownloadsWatcher(folder)
+            (folder / "Gemini_Generated_Image_new.png").write_bytes(PNG)
+            (folder / "holiday.png").write_bytes(PNG)
+            self.assertEqual(list(watcher.new_photos()), [])  # still checking its size
+            self.assertEqual([n for n, _ in watcher.new_photos()], ["Gemini_Generated_Image_new.png"])
+            self.assertEqual(list(watcher.new_photos()), [])
+
+
+class ServerTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        root = Path(self.folder.name)
+        (root / "downloads").mkdir()
+        with zipfile.ZipFile(str(root / "key.docx"), "w") as archive:
+            archive.writestr("word/document.xml", "<w:p><w:t>%s</w:t></w:p>" % ("ab" * 20))
+        self.key_file = root / "key.docx"
+        self.app = App(root / "data", root / "downloads", root / "s" / "settings.json", self.key_file, FakeRpc)
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), None)
+        self.port = self.server.server_address[1]
+        self.server.RequestHandlerClass = make_handler(self.app, self.port)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+
+    def call(self, path, data=None, **headers):
+        request = urllib.request.Request("http://127.0.0.1:%d%s" % (self.port, path), data=data, headers=headers)
+        try:
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request) as response:
+                return response.status
+        except urllib.error.HTTPError as error:
+            return error.code
+
+    def test_other_websites_are_refused(self):
+        self.assertEqual(self.call("/api/state"), 200)
+        self.assertEqual(self.call("/api/state", Host="evil.example"), 403)
+        self.assertEqual(self.call("/api/active", b"{}"), 403)
+        self.assertEqual(self.call("/api/active", b"{}", **{"X-Photo-Studio": "1", "Origin": "https://evil.example"}), 403)
+
+    def test_photo_paths_stay_in_the_folder(self):
+        self.assertEqual(self.call("/photos/..%2Fjobs.json"), 404)
+
+    def test_key_is_read_from_the_word_file_and_not_saved(self):
+        self.assertEqual(key_from_docx(self.key_file), "ab" * 20)
+        with self.assertRaises(OdooError):
+            self.app.sign_in("a@example.com", "")
+        self.app.sign_in("a@example.com", "k" * 40)
+        self.assertEqual(self.app.settings_file.stat().st_mode & 0o777, 0o600)
+
+
+if __name__ == "__main__":
+    unittest.main()

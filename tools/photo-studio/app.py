@@ -1,0 +1,280 @@
+"""Photo Studio: a small local web app. Run it with `python3 app.py`."""
+import json
+import os
+import re
+import sys
+import threading
+import webbrowser
+import zipfile
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+import prompts
+from odoo_client import ODOO_DB, ODOO_URL, OdooClient, OdooError
+from store import MAX_PHOTO_BYTES, DownloadsWatcher, Store, StoreError
+
+HERE = Path(__file__).resolve().parent
+PORT = 8765
+TYPES = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}
+
+
+def key_from_docx(path):
+    """The key is the only 40-character word in the document."""
+    try:
+        with zipfile.ZipFile(str(path)) as archive:
+            xml = archive.read("word/document.xml").decode("utf-8")
+    except (OSError, KeyError, zipfile.BadZipFile):
+        return None
+    text = re.sub(r"<[^>]+>", "", re.sub(r"</w:p>", " ", xml))
+    keys = re.findall(r"\b[0-9a-fA-F]{40}\b", text)
+    return keys[0] if len(set(keys)) == 1 else None
+
+
+class App:
+    def __init__(self, data_folder, downloads, settings_file, key_file, client_class=OdooClient):
+        self.store = Store(data_folder)
+        self.watcher = DownloadsWatcher(downloads)
+        self.settings_file = Path(settings_file)
+        self.key_file = Path(key_file)
+        self.client_class = client_class
+        self.client = None
+        self.active = None  # the job whose prompt was copied last
+        self.notice = None
+        self.thumbnails = {}
+        self.scan_lock = threading.Lock()
+        self.connect_lock = threading.Lock()
+        self.connect_error = None
+
+    # -- sign-in -----------------------------------------------------------
+
+    def settings(self):
+        try:
+            return json.loads(self.settings_file.read_text("utf-8"))
+        except (OSError, ValueError):
+            return {}
+
+    def sign_in(self, email, key):
+        settings = self.settings()
+        email = (email or "").strip() or settings.get("email")
+        typed_key = (key or "").strip()
+        key = typed_key or settings.get("key") or key_from_docx(self.key_file)
+        if not email or not key:
+            raise OdooError("Enter your store email and key.")
+        client = self.client_class(email, key)
+        client.connect()
+        self.client = client
+        saved = {"email": email}
+        # The key stays in the Word file unless it was typed in.
+        if typed_key or settings.get("key"):
+            saved["key"] = key
+        self.settings_file.parent.mkdir(parents=True, exist_ok=True)
+        handle = os.open(str(self.settings_file), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(handle, "w", encoding="utf-8") as file:
+            json.dump(saved, file)
+
+    def require_client(self):
+        if not self.client:
+            raise OdooError("Sign in to the store first.")
+        return self.client
+
+    def session(self):
+        with self.connect_lock:
+            if not self.client and self.settings().get("email"):
+                try:
+                    self.sign_in(None, None)
+                    self.connect_error = None
+                except OdooError as error:
+                    self.connect_error = str(error)
+        return {
+            "connected": bool(self.client),
+            "error": self.connect_error,
+            "key_found": bool(self.settings().get("key") or key_from_docx(self.key_file)),
+            "store": "%s (%s)" % (ODOO_URL.split("//")[1], ODOO_DB),
+        }
+
+    # -- state -------------------------------------------------------------
+
+    def scan_downloads(self):
+        with self.scan_lock:
+            for name, data in self.watcher.new_photos():
+                try:
+                    if not self.active:
+                        raise StoreError("copy a prompt first, or drop the photo on its product")
+                    self.store.add_result(self.active, data, name)
+                    job = self.store.job(self.active)
+                    text = "New photo added to %s" % " ".join(filter(None, [job["name"], job["look"]]))
+                except StoreError as error:
+                    text = "%s wasn't added: %s" % (name, error)
+                self.notice = {"id": (self.notice or {"id": 0})["id"] + 1, "text": text}
+
+    def state(self):
+        self.scan_downloads()
+        return {
+            "jobs": self.store.jobs,
+            "active": self.active,
+            "notice": self.notice,
+            "downloads_blocked": self.watcher.blocked,
+            "kinds": prompts.KIND_LABELS,
+        }
+
+    def add_jobs(self, items):
+        failed = []
+        for item in items:
+            try:
+                photo = self.require_client().photo(item["look"]["photo"], 1920)
+                self.store.add_job(item["product"], item["look"], photo)
+            except (OdooError, StoreError) as error:
+                failed.append("%s: %s" % (item["product"]["name"], error))
+        return {"failed": failed}
+
+    # -- routes ------------------------------------------------------------
+
+    def get(self, path, query):
+        if path == "/api/session":
+            return self.session()
+        if path == "/api/state":
+            return self.state()
+        if path == "/api/filters":
+            return self.require_client().filters()
+        if path == "/api/templates":
+            return {"templates": self.store.templates, "kinds": prompts.KIND_LABELS}
+        if path == "/api/products":
+            return self.require_client().products(
+                search=query.get("search", "").strip(),
+                category=query.get("category"),
+                tag=query.get("tag"),
+                missing=query.get("missing") == "1",
+                unpublished=query.get("unpublished") == "1",
+                page=max(0, int(query.get("page", 0))),
+            )
+        return None
+
+    def post(self, path, query, body):
+        if path == "/api/results":
+            return {"id": self.store.add_result(query["job"], body, "added by hand")}
+        if path == "/api/upload":
+            self.store.upload(self.require_client(), query["result"], body)
+            return {}
+        data = json.loads(body or b"{}")
+        if path == "/api/sign-in":
+            self.sign_in(data.get("email"), data.get("key"))
+        elif path == "/api/jobs":
+            return self.add_jobs(data["items"])
+        elif path == "/api/job":
+            self.store.update_job(data["id"], data)
+        elif path == "/api/job/remove":
+            self.store.remove_job(data["id"])
+            if self.active == data["id"]:
+                self.active = None
+        elif path == "/api/active":
+            self.store.job(data["id"])
+            self.active = data["id"]
+        elif path == "/api/result":
+            self.store.update_result(data["id"], data)
+        elif path == "/api/templates":
+            self.store.set_templates(data["templates"])
+        else:
+            return None
+        return {}
+
+
+def make_handler(app, port):
+    hosts = {"127.0.0.1:%d" % port, "localhost:%d" % port}
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def send(self, status, content, content_type="application/json", cache="no-store"):
+            if not isinstance(content, bytes):
+                content = json.dumps(content, ensure_ascii=False).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(content)))
+            self.send_header("Cache-Control", cache)
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(content)
+
+        def handle_request(self, action):
+            # Only pages served by this app may use it, not other websites open in the browser.
+            origin = self.headers.get("Origin")
+            if self.headers.get("Host") not in hosts or (
+                origin and origin.split("//")[-1] not in hosts
+            ):
+                return self.send(403, {"error": "Not allowed"})
+            url = urlparse(self.path)
+            query = {k: v[0] for k, v in parse_qs(url.query).items()}
+            try:
+                answer = action(url.path, query)
+                if answer is None:
+                    self.send(404, {"error": "Not found"})
+                elif isinstance(answer, tuple):
+                    self.send(200, *answer)
+                else:
+                    self.send(200, answer)
+            except (OdooError, StoreError) as error:
+                self.send(400, {"error": str(error)})
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except (KeyError, ValueError) as error:
+                self.send(400, {"error": "Bad request: %s" % error})
+
+        def do_GET(self):
+            self.handle_request(self.answer_get)
+
+        def answer_get(self, path, query):
+            if path in ("/", "/index.html"):
+                return (HERE / "static" / "index.html").read_bytes(), "text/html; charset=utf-8"
+            if path == "/api/thumbnail":
+                ref = query["ref"]
+                if ref not in app.thumbnails:
+                    app.thumbnails[ref] = app.require_client().photo(ref, 256)
+                return app.thumbnails[ref], "image/jpeg", "private, max-age=3600"
+            match = re.fullmatch(r"/photos/([0-9a-z-]+\.(png|jpg|webp))", path)
+            if match:
+                file = app.store.photos / match.group(1)
+                if not file.exists():
+                    return None
+                return file.read_bytes(), TYPES[match.group(2)], "private, max-age=3600"
+            return app.get(path, query)
+
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length") or 0)
+            # A custom header makes browsers refuse this call from other websites.
+            if self.headers.get("X-Photo-Studio") != "1" or length > MAX_PHOTO_BYTES + 1024:
+                self.close_connection = True
+                return self.send(403, {"error": "Not allowed, or the photo is over 40 MB"})
+            body = self.rfile.read(length)
+            self.handle_request(lambda path, query: app.post(path, query, body))
+
+    return Handler
+
+
+def main():
+    downloads = Path.home() / "Downloads"
+    app = App(
+        data_folder=HERE / "data",
+        downloads=downloads,
+        settings_file=Path.home() / ".arafa-photo-studio" / "settings.json",
+        key_file=downloads / "arafa-odoo-key.docx",
+    )
+    address = "http://localhost:%d" % PORT
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", PORT), make_handler(app, PORT))
+    except OSError:
+        print("Photo Studio is already open at %s" % address)
+        webbrowser.open(address)
+        return
+    print("Photo Studio is running at %s\nKeep this window open. Close it to stop." % address)
+    if "--no-browser" not in sys.argv:
+        webbrowser.open(address)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()
