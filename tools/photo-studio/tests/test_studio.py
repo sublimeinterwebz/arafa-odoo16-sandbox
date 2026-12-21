@@ -20,6 +20,7 @@ from store import DownloadsWatcher, Store, StoreError
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 )
+NEW, OLD, OTHER = PNG + b"new", PNG + b"old", PNG + b"other"
 
 
 class FakeRpc(OdooClient):
@@ -31,6 +32,23 @@ class FakeRpc(OdooClient):
         self.rows = rows or {}
         self.created = []
         self.fail_after = None
+        self.main = {}
+        self.main_fails = 0
+
+    def visible_variants(self, template_id):
+        return [7, 8, 9]
+
+    def main_photo(self, target):
+        return self.main.get(target)
+
+    def set_main_photo(self, target, image):
+        if self.main_fails:
+            self.main_fails -= 1
+            raise OdooError("connection lost")
+        self.main[target] = image
+
+    def replace_extra_photo(self, image_id, image):
+        self.created[image_id - 101][1]["image_1920"] = base64.b64encode(image).decode()
 
     def _rpc(self, service, method, args, timeout=60):
         if service == "common":
@@ -184,7 +202,7 @@ class StoreTests(unittest.TestCase):
             return real(service, method, args)
 
         client._rpc = flaky
-        self.assertEqual(client.add_product_image("variant-7", "x", PNG, "photo-studio:1"), 101)
+        self.assertEqual(client.add_product_image(7, "x", PNG, "photo-studio:1"), 101)
         self.assertEqual(len(client.created), 1)
 
     def test_retry_after_a_failure_makes_no_copies(self):
@@ -199,12 +217,81 @@ class StoreTests(unittest.TestCase):
         self.store.upload(client, result_id, PNG)
         self.assertEqual([v["product_variant_id"] for _, v in client.created], [7, 8])
 
-    def test_single_look_goes_on_the_product(self):
-        _, result_id = self.result(looks=1)
+    def test_every_colour_means_every_variant(self):
+        # Photos on the product itself don't show on this store's product page.
+        _, result_id = self.result(looks=1, variants=(7,))
         self.store.update_result(result_id, {"status": "approved"})
         client = FakeRpc()
         self.store.upload(client, result_id, PNG)
-        self.assertEqual(client.created[0][1]["product_tmpl_id"], 5)
+        self.assertEqual([v["product_variant_id"] for _, v in client.created], [7, 8, 9])
+
+    def test_photos_put_on_the_product_by_an_earlier_version_are_sent_again(self):
+        job, result_id = self.result()
+        self.store.result(result_id)[1].update(status="uploaded", uploaded={"template-5": 90})
+        job["done"] = True
+        self.store.save()
+        again = Store(self.folder.name).jobs[0]
+        self.assertEqual((again["results"][0]["status"], again["results"][0]["uploaded"], again["done"]), ("approved", {}, False))
+
+    def uploaded(self, client, **options):
+        job, result_id = self.result(**options)
+        self.store.update_result(result_id, {"status": "approved"})
+        self.store.upload(client, result_id, NEW)
+        return job, result_id
+
+    def extras(self, client):
+        return [base64.b64decode(v["image_1920"]) for _, v in client.created]
+
+    def test_main_photo_swaps_with_the_extra_and_back(self):
+        client = FakeRpc()
+        client.main = {"variant-7": OLD, "variant-8": OLD, "variant-9": OTHER}
+        _, result_id = self.uploaded(client)
+        self.store.set_main(client, result_id, NEW)
+        self.assertEqual(client.main, {"variant-7": NEW, "variant-8": NEW, "variant-9": OTHER})
+        self.assertEqual(self.extras(client), [OLD, OLD])
+        self.assertTrue(self.store.unset_main(client, result_id))
+        self.assertEqual(client.main, {"variant-7": OLD, "variant-8": OLD, "variant-9": OTHER})
+        self.assertEqual(self.extras(client), [NEW, NEW])
+
+    def test_main_photo_interrupted_halfway_never_loses_the_old_one(self):
+        client = FakeRpc()
+        client.main = {"variant-7": OLD, "variant-8": OLD}
+        _, result_id = self.uploaded(client)
+        client.main_fails = 1
+        with self.assertRaises(OdooError):
+            self.store.set_main(client, result_id, NEW)
+        client.main["variant-7"] = NEW  # the store saved it, but the answer was lost
+        self.store.set_main(client, result_id, NEW)
+        self.assertEqual(self.extras(client), [OLD, OLD])
+        self.store.unset_main(client, result_id)
+        self.assertEqual(client.main, {"variant-7": OLD, "variant-8": OLD})
+
+    def test_a_second_main_photo_keeps_the_original(self):
+        client = FakeRpc()
+        client.main = {"variant-7": OLD, "variant-8": OLD}
+        job, first = self.uploaded(client)
+        self.store.set_main(client, first, NEW)
+        second = self.store.add_result(job["id"], PNG, "test")
+        self.store.update_result(second, {"status": "approved"})
+        self.store.upload(client, second, OTHER)
+        self.store.set_main(client, second, OTHER)
+        self.assertEqual(client.main, {"variant-7": OTHER, "variant-8": OTHER})
+        self.assertEqual(self.extras(client), [NEW, NEW, OLD, OLD])
+        self.assertFalse(self.store.result(first)[1]["is_main"])
+
+    def test_a_main_photo_changed_in_odoo_is_left_alone(self):
+        client = FakeRpc()
+        client.main = {"variant-7": OLD, "variant-8": OLD}
+        _, result_id = self.uploaded(client)
+        self.store.set_main(client, result_id, NEW)
+        client.main["variant-7"] = OTHER
+        self.assertFalse(self.store.unset_main(client, result_id))
+        self.assertEqual(client.main, {"variant-7": OTHER, "variant-8": OLD})
+
+    def test_main_photo_needs_an_upload_first(self):
+        _, result_id = self.result()
+        with self.assertRaises(StoreError):
+            self.store.set_main(FakeRpc(), result_id, NEW)
 
     def test_work_survives_a_restart_and_edits_survive_templates(self):
         job, _ = self.result()

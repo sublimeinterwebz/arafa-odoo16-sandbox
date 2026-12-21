@@ -4,6 +4,7 @@ A job is one product look waiting for lifestyle photos. Every new photo enters
 through `add_result`, wherever it came from, so photos generated with the Gemini
 API can be added there without changing review or upload.
 """
+import hashlib
 import json
 import os
 import re
@@ -54,6 +55,13 @@ class Store:
             if prompts.valid_templates(saved):
                 self.templates = saved
         for job in self.jobs:
+            for result in job["results"]:
+                # The product page only shows photos attached to variants, so photos an
+                # earlier version put on the product itself have to be uploaded again.
+                if result["status"] == "uploaded" and any(t.startswith("template-") for t in result["uploaded"]):
+                    result["uploaded"] = {}
+                    result["status"] = "approved"
+                    self._update_done(job)
             if "done" not in job:
                 self._update_done(job)
 
@@ -200,6 +208,8 @@ class Store:
                     raise StoreError("Unknown status")
                 result["status"] = changes["status"]
                 self._update_done(job)
+            if "main_wanted" in changes:
+                result["main_wanted"] = bool(changes["main_wanted"])
             if "target" in changes:
                 if changes["target"] not in ("look", "all"):
                     raise StoreError("Unknown choice")
@@ -224,20 +234,105 @@ class Store:
                 raise StoreError("Only approved photos can be uploaded.")
             if not image_type(image):
                 raise StoreError("The photo couldn't be prepared for upload.")
-            if result["target"] == "all":
-                targets = ["template-%d" % job["template_id"]]
-            else:
-                targets = ["variant-%d" % i for i in job["variant_ids"]]
+            # Always on variants: the product page doesn't show photos of the product itself.
+            variants = client.visible_variants(job["template_id"]) if result["target"] == "all" else job["variant_ids"]
             name = job["name"] + (" - " + job["look"] if job["look"] and result["target"] == "look" else "")
-            for target in targets:
+            for variant_id in variants:
+                target = "variant-%d" % variant_id
                 if target not in result["uploaded"]:
                     result["uploaded"][target] = client.add_product_image(
-                        target, name, image, "photo-studio:" + result["id"]
+                        variant_id, name, image, "photo-studio:" + result["id"]
                     )
                     self.save()
             result["status"] = "uploaded"
             self._update_done(job)
             self.save()
+
+    # -- main photo --------------------------------------------------------
+    #
+    # result["main"] maps each target to {"backup": file or None, "hash": text or None}.
+    # The backup is saved before anything changes, and "hash" is set once the store
+    # has the new main photo, so an interrupted change can be finished or undone.
+
+    def set_main(self, client, result_id, image):
+        """Make an uploaded photo the main photo, moving the old one to its place in the extras."""
+        with self.lock:
+            job, result = self.result(result_id)
+            if result["status"] != "uploaded":
+                raise StoreError("Upload this photo first.")
+            if not image_type(image):
+                raise StoreError("The photo couldn't be prepared for upload.")
+            # Only this colour's sizes, even when the photo shows as an extra on every colour.
+            targets = [t for t in ("variant-%d" % i for i in job["variant_ids"]) if t in result["uploaded"]]
+            if not targets:
+                raise StoreError("This photo isn't on any size of this colour.")
+            # Some shop lists show the product's own photo instead, if it has one.
+            template = "template-%d" % job["template_id"]
+            if job["only_look"] and (template in result.get("main", {}) or client.main_photo(template)):
+                targets.append(template)
+            for other in job["results"]:
+                if other is not result and other.get("main"):
+                    self._restore_main(client, other)
+            entries = result.setdefault("main", {})
+            (self.photos / self._main_copy(result)).write_bytes(image)
+            for target in targets:
+                if target not in entries:
+                    old = client.main_photo(target)
+                    entries[target] = {"backup": self._save_backup(result, target, old), "hash": None}
+                    self.save()
+                entry = entries[target]
+                if entry["hash"]:
+                    continue
+                if target in result["uploaded"]:
+                    old = (self.photos / (entry["backup"] or job["source"])).read_bytes()
+                    client.replace_extra_photo(result["uploaded"][target], old)
+                client.set_main_photo(target, image)
+                entry["hash"] = self._hash(client.main_photo(target))
+                self.save()
+            result["is_main"] = True
+            self.save()
+
+    def unset_main(self, client, result_id):
+        """Put the old main photo back. Returns False if someone changed it in Odoo since."""
+        with self.lock:
+            _, result = self.result(result_id)
+            return self._restore_main(client, result)
+
+    def _restore_main(self, client, result):
+        untouched = True
+        photo = (self.photos / self._main_copy(result)).read_bytes() if result.get("main") else None
+        for target, entry in list(result.get("main", {}).items()):
+            backup = (self.photos / entry["backup"]).read_bytes() if entry["backup"] else None
+            current = self._hash(client.main_photo(target))
+            # No hash means the change was interrupted, so the old photo is always put back.
+            if entry["hash"] and current not in (entry["hash"], self._hash(backup)):
+                untouched = False  # a newer choice made in Odoo stays
+            else:
+                # The extra gets this photo back first, so it is never missing from the store.
+                if target in result["uploaded"]:
+                    client.replace_extra_photo(result["uploaded"][target], photo)
+                client.set_main_photo(target, backup)
+            del result["main"][target]
+            self.save()
+        result.pop("main", None)
+        result["is_main"] = False
+        self.save()
+        return untouched
+
+    @staticmethod
+    def _main_copy(result):
+        return "%s-main.jpg" % result["id"]
+
+    def _save_backup(self, result, target, photo):
+        if photo is None:
+            return None
+        name = "%s-main-before-%s.%s" % (result["id"], target, image_type(photo) or "img")
+        (self.photos / name).write_bytes(photo)
+        return name
+
+    @staticmethod
+    def _hash(photo):
+        return hashlib.sha256(photo or b"").hexdigest()
 
 
 class DownloadsWatcher:

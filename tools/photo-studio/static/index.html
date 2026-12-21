@@ -310,10 +310,11 @@ function renderResult(job, r) {
   return `<div class="result ${r.status}" data-result="${r.id}"><div class="pair"><figure><canvas></canvas><figcaption>Original</figcaption></figure>
     <figure><a href="/photos/${r.file}" target="_blank"><img alt="Generated photo" src="/photos/${r.file}"></a><figcaption>Generated. Click to see it full size.</figcaption></figure></div>
     <div class="row"><span class="tag ${r.status}">${LABELS[r.status]}</span>
-    ${r.status === "approved" ? `<button class="main" data-send ${busy ? "disabled" : ""}>Upload to the store</button>` : ""}
+    ${r.status === "approved" ? `<button class="main" data-send ${busy ? "disabled" : ""}>Upload to the store</button>${mainBox(r)}` : ""}
     ${done ? "" : `${r.status !== "approved" ? '<button class="main" data-status="approved">Approve</button>' : ""}${r.status !== "rejected" ? '<button data-status="rejected">Reject</button>' : ""}${r.status !== "new" ? '<button class="plain" data-status="new">Undo</button>' : ""}
     ${others.length ? `<select data-move aria-label="Move to another product"><option value="">Belongs to another product?</option>${others.map(j => `<option value="${j.id}">${esc(fullName(j))}</option>`).join("")}</select>` : ""}`}</div></div>`;
 }
+const mainBox = r => `<label class="hint"><input type="checkbox" data-main ${r.main_wanted ? "checked" : ""}>Make it the main photo</label>`;
 const theJob = () => state.jobs.find(j => j.id === current);
 const change = async data => { await api("/api/job", {id: current, ...data}); await refresh(); };
 let saving, unsaved = null;
@@ -368,6 +369,7 @@ $("make").onclick = run(async e => {
   else if (b.dataset.do) await actions[b.dataset.do]();
 });
 $("make").onchange = run(async e => {
+  if ("main" in e.target.dataset) { await wantMain(e.target); return; }
   if (e.target.id === "crop") await change({crop_left: e.target.checked});
   else if (e.target.id === "kind") { unsaved = null; await change({kind: e.target.value}); }
   else if (e.target.id === "file") await addFiles(e.target.files);
@@ -394,28 +396,54 @@ function renderUpload() {
   const ready = approved(), done = state.jobs.flatMap(j => j.results.filter(r => r.status === "uploaded").map(r => ({job: j, r})));
   const card = ({job, r}) => {
     const where = job.only_look || r.target === "all" ? "Shows on every colour of this product" : "Shows only on “" + job.look + "”" + (job.variant_ids.length > 1 ? ", in all its sizes" : "");
+    const sizes = job.variant_ids.length > 1 ? " in all its sizes" : "";
     return `<article data-result="${r.id}"><img alt="" src="/photos/${r.file}"><div><h3>${esc(fullName(job))}</h3>
-    ${r.status === "uploaded" ? `<span class="tag uploaded">In the store</span>${job.done ? `<br><button class="plain" data-reopen="${job.id}" style="padding-left:0">Make another photo</button>` : ""}` : job.only_look ? '<span class="hint">Added to the product page</span>'
+    ${r.status === "uploaded" ? `<span class="tag uploaded">${r.is_main ? "Main photo in the store" : "In the store, as an extra photo"}</span><br>
+        <button ${busy ? "disabled" : ""} data-${r.is_main ? "undo" : "make"}-main="${esc(fullName(job) + sizes)}" style="margin-top:8px">${r.is_main ? "Put the old main photo back" : "Set as main photo"}</button>${job.done ? `<br><button class="plain" data-reopen="${job.id}" style="padding-left:0">Make another photo</button>` : ""}` : job.only_look ? '<span class="hint">Added to the product page</span>'
       : Object.keys(r.uploaded).length ? `<span class="hint">Partly uploaded. Upload again to finish.</span>`
-      : `<select aria-label="Where it shows"><option value="look" ${r.target === "look" ? "selected" : ""}>Only this colour or design</option><option value="all" ${r.target === "all" ? "selected" : ""}>Every colour of this product</option></select><span class="hint">${esc(where)}</span>`}</div></article>`;
+      : `<select aria-label="Where it shows"><option value="look" ${r.target === "look" ? "selected" : ""}>Only this colour or design</option><option value="all" ${r.target === "all" ? "selected" : ""}>Every colour of this product</option></select><span class="hint">${esc(where)}</span>`}${r.status === "approved" ? `<div style="padding:8px 0 0">${mainBox(r)}</div>` : ""}</div></article>`;
   };
   $("upload").innerHTML = `<h2>${ready.length ? "Ready to upload" : "Nothing waiting to upload"}</h2>
-    <p class="hint">${ready.length ? "These join the extra photos on each product page. The main photo doesn't change." : "Photos you approve appear here."}</p>
+    <p class="hint">${ready.length ? "These join the extra photos on each product page. The main photo only changes where you tick it." : "Photos you approve appear here."}</p>
     ${ready.length ? `<button class="main" id="send" ${busy ? "disabled" : ""}>Upload ${ready.length} approved ${ready.length === 1 ? "photo" : "photos"}</button>` : ""}
     <div class="uploads">${ready.map(card).join("")}</div>
     ${done.length ? `<h2 style="margin-top:36px">In the store</h2><div class="uploads">${done.map(card).join("")}</div>` : ""}`;
 }
+async function wantMain(box) {
+  await api("/api/result", {id: box.closest("[data-result]").dataset.result, main_wanted: box.checked}); await refresh();
+}
+async function changeMain(button) {
+  if (busy) return;
+  const id = button.closest("[data-result]").dataset.result, r = state.jobs.flatMap(j => j.results).find(x => x.id === id);
+  const undo = "undoMain" in button.dataset, name = undo ? button.dataset.undoMain : button.dataset.makeMain;
+  if (!await ask(undo ? "Put the old main photo back?" : "Set as main photo?",
+    undo ? `${name} gets its earlier main photo again, and this one goes back to the extra photos.`
+      : `Shoppers will see this photo first for ${name}. The current main photo moves to the extra photos, and you can put it back here.`,
+    undo ? "Put it back" : "Set as main photo")) return;
+  busy = true; button.disabled = true; button.textContent = "Changing…";
+  try {
+    if (undo) toast((await api("/api/main/undo", {id})).restored ? "The old main photo is back." : "This main photo was changed in Odoo since, so it was left as it is.");
+    else { await api("/api/main?result=" + id, await uploadJpeg(r)); toast("Main photo changed."); }
+  } finally { busy = false; shown = ""; await refresh(); }
+}
 $("upload").onchange = run(async e => {
+  if ("main" in e.target.dataset) { await wantMain(e.target); return; }
   await api("/api/result", {id: e.target.closest("[data-result]").dataset.result, target: e.target.value}); await refresh();
 });
 async function send(list, button) {
   if (busy || !list.length) return;
   const n = list.length + (list.length === 1 ? " photo" : " photos");
-  if (!await ask("Upload " + n + "?", "They will appear on the product pages of " + storeName + " straight away.", "Upload " + n)) return;
+  const mains = list.filter(a => a.r.main_wanted).length;
+  if (!await ask("Upload " + n + "?", "This goes on the product pages of " + storeName + " straight away." + (mains ? ` ${mains} will become the main photo, and the current main photo moves to the extra photos.` : ""), "Upload " + n)) return;
   busy = true; let sent = 0; const failed = [];
   for (const {job, r} of list) {
     button.disabled = true; button.textContent = `Uploading ${sent + failed.length + 1} of ${list.length}…`;
-    try { await api("/api/upload?result=" + r.id, await uploadJpeg(r)); sent++; }
+    try {
+      const photo = await uploadJpeg(r);
+      await api("/api/upload?result=" + r.id, photo);
+      if (r.main_wanted) await api("/api/main?result=" + r.id, photo);
+      sent++;
+    }
     catch (err) { failed.push(fullName(job) + ": " + err.message); }
   }
   busy = false; shown = ""; await refresh();
@@ -423,6 +451,7 @@ async function send(list, button) {
 }
 $("upload").onclick = run(async e => {
   if (e.target.id === "send") await send(approved(), e.target);
+  else if ("makeMain" in e.target.dataset || "undoMain" in e.target.dataset) await changeMain(e.target);
   else if (e.target.dataset.reopen) { await api("/api/job/reopen", {id: e.target.dataset.reopen}); current = e.target.dataset.reopen; await refresh(); show("make"); }
 });
 

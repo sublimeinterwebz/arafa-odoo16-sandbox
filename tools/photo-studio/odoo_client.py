@@ -1,8 +1,8 @@
 """The only code that talks to Odoo.
 
-Reads are limited to a fixed list of methods. The single write is
-`add_product_image`, which creates a product.image record. The server and
-database are fixed, so the live database can't be reached by a settings mistake.
+Reads are limited to a fixed list of methods. Writes only touch photos: adding an
+extra photo, changing one this app added, and replacing a main photo. The server
+and database are fixed, so the live database can't be reached by a settings mistake.
 """
 import base64
 import http.client
@@ -251,36 +251,80 @@ class OdooClient:
             raise OdooError("This product has no photo")
         return base64.b64decode(rows[0][field])
 
-    # -- the one write -----------------------------------------------------
+    def visible_variants(self, template_id):
+        return self._read(
+            "product.product", "search",
+            [("product_tmpl_id", "=", template_id), ("website_hidden", "=", False)], order="id",
+        )
 
-    def add_product_image(self, target, name, image, source):
-        """Add an extra image to a product or variant and return its id.
+    def main_photo(self, target):
+        """The target's own main photo, or None. Variants don't fall back to the product's photo."""
+        model, record_id, field = self._main_photo_field(target)
+        rows = self._read(model, "read", [record_id], fields=[field])
+        if not rows:
+            raise OdooError("This product is no longer in the store.")
+        return base64.b64decode(rows[0][field]) if rows[0][field] else None
 
-        `target` is "variant-12" or "template-7". `source` identifies the approved
-        photo: if it is already on that target (say, the connection dropped after
-        the store saved it), the existing record is returned instead of a copy.
-        That check also makes it safe to try again when the connection drops.
-        """
+    @staticmethod
+    def _main_photo_field(target):
+        kind, record_id = target.split("-")
+        model, field = {
+            "variant": ("product.product", "image_variant_1920"),
+            "template": ("product.template", "image_1920"),
+        }[kind]
+        return model, int(record_id), field
+
+    # -- the writes: extra photos and main photos, nothing else ------------
+
+    @staticmethod
+    def _with_retries(action):
+        """For writes that are safe to repeat when the connection drops."""
         for wait in RETRY_WAITS:
             try:
-                return self._add_product_image(target, name, image, source)
+                return action()
             except ConnectionDropped:
-                if not self._has_source_url:
-                    raise
                 time.sleep(wait)
-        return self._add_product_image(target, name, image, source)
+        return action()
 
-    def _add_product_image(self, target, name, image, source):
-        kind, record_id = target.split("-")
-        field = {"variant": "product_variant_id", "template": "product_tmpl_id"}[kind]
-        values = {"name": name, "image_1920": base64.b64encode(image).decode(), field: int(record_id)}
+    def set_main_photo(self, target, image):
+        """Replace the main photo, or clear it when `image` is None."""
+        model, record_id, field = self._main_photo_field(target)
+        values = {field: base64.b64encode(image).decode() if image else False}
+        if model == "product.template":
+            # The store fills in a missing company whenever a product is saved. Keep it as it is.
+            row = self._read(model, "read", [record_id], fields=["company_id"])[0]
+            values["company_id"] = row["company_id"][0] if row["company_id"] else False
+        self._with_retries(lambda: self._execute(model, "write", [[record_id], values], timeout=180))
+
+    def replace_extra_photo(self, image_id, image):
+        """Change the picture in an extra photo that this app added."""
+        ours = self._read("product.image", "search", [("id", "=", image_id), ("source_url", "=like", "photo-studio:%")])
+        if not ours:
+            raise OdooError("The extra photo was removed from the store, so nothing was changed.")
+        values = {"image_1920": base64.b64encode(image).decode()}
+        self._with_retries(lambda: self._execute("product.image", "write", [[image_id], values], timeout=180))
+
+    def add_product_image(self, variant_id, name, image, source):
+        """Add an extra photo to a variant and return its id.
+
+        `source` identifies the approved photo: if it is already on that variant
+        (say, the connection dropped after the store saved it), the existing record
+        is returned instead of a copy. That also makes it safe to try again.
+        """
+        def add():
+            return self._add_product_image(variant_id, name, image, source)
+
         if self._has_source_url is None:
-            self._has_source_url = "source_url" in self._read(
-                "product.image", "fields_get", ["source_url"], attributes=["type"]
+            self._has_source_url = "source_url" in self._with_retries(
+                lambda: self._read("product.image", "fields_get", ["source_url"], attributes=["type"])
             )
+        return self._with_retries(add) if self._has_source_url else add()
+
+    def _add_product_image(self, variant_id, name, image, source):
+        values = {"name": name, "image_1920": base64.b64encode(image).decode(), "product_variant_id": variant_id}
         if self._has_source_url:
             existing = self._read(
-                "product.image", "search", [("source_url", "=", source), (field, "=", int(record_id))]
+                "product.image", "search", [("source_url", "=", source), ("product_variant_id", "=", variant_id)]
             )
             if existing:
                 return existing[0]

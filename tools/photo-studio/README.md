@@ -14,13 +14,13 @@ The first time, it asks for your Odoo email. The API key is read from `Downloads
 
 1. **Choose products.** Filter by category, tag, or "No extra photos yet", and tick the colours or designs you want.
 2. **Make and review.** Press *Copy photo* and paste it in Gemini, then *Copy prompt* and paste it. Download the photo you like in Gemini. It appears beside the original, where you approve or reject it.
-3. **Upload.** Approved photos join the extra photos on the product page. The main photo doesn't change. You can also upload from the review step. A product leaves the list once its photos are in the store, and stays under *Upload*, where you can make another.
+3. **Upload.** Approved photos join the extra photos on the product page. Tick *Make it the main photo*, or press *Set as main photo* later, to show one first. The old main photo moves to the extra photos, and you can put it back. You can also upload from the review step. A product leaves the list once its photos are in the store, and stays under *Upload*, where you can make another.
 
 Prompts come from a template for each product type, which you can edit in the *Prompt templates* tab.
 
 ## What it can change
 
-It connects only to the `staging` database on staging.arafamall.com. Both are fixed in `odoo_client.py`. The only thing it can write is a new extra product photo, and only for photos you approved. It never edits or deletes anything.
+It connects only to the `staging` database on staging.arafamall.com. Both are fixed in `odoo_client.py`. It can only change product photos: it adds the photos you approved, and replaces a main photo when you ask. It never deletes a photo or changes anything else about a product. A copy of every main photo it replaces is kept in `data/photos`.
 
 Your work is kept in the `data` folder. Your email, and the key if you typed it, are kept in `~/.arafa-photo-studio`, never in this folder.
 

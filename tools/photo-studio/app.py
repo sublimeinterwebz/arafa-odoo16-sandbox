@@ -156,6 +156,10 @@ class App:
         if path == "/api/upload":
             self.store.upload(self.require_client(), query["result"], body)
             return {}
+        if path == "/api/main":
+            self.store.set_main(self.require_client(), query["result"], body)
+            self.thumbnails.clear()
+            return {}
         data = json.loads(body or b"{}")
         if path == "/api/sign-in":
             self.sign_in(data.get("email"), data.get("key"))
@@ -174,6 +178,10 @@ class App:
             self.active = data["id"]
         elif path == "/api/result":
             self.store.update_result(data["id"], data)
+        elif path == "/api/main/undo":
+            restored = self.store.unset_main(self.require_client(), data["id"])
+            self.thumbnails.clear()
+            return {"restored": restored}
         elif path == "/api/templates":
             self.store.set_templates(data["templates"])
         else:
@@ -233,7 +241,7 @@ def make_handler(app, port):
                 ref = query["ref"]
                 if ref not in app.thumbnails:
                     app.thumbnails[ref] = app.require_client().photo(ref, 256)
-                return app.thumbnails[ref], "image/jpeg", "private, max-age=3600"
+                return app.thumbnails[ref], "image/jpeg"
             match = re.fullmatch(r"/photos/([0-9a-z-]+\.(png|jpg|webp))", path)
             if match:
                 file = app.store.photos / match.group(1)
