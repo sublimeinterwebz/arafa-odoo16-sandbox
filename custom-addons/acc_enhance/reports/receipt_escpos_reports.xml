@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <template id="report_escpos_placeholder">
+            <t t-foreach="docs" t-as="doc">Use Odoo Web Client + QZ Tray (POS-80C)
+</t>
+        </template>
+
+        <template id="escpos_receipt_fresh_ar"><t t-call="acc_enhance.report_escpos_placeholder"/></template>
+        <template id="escpos_receipt_fresh_sale_ar"><t t-call="acc_enhance.report_escpos_placeholder"/></template>
+        <template id="escpos_receipt_wholesale_fresh_ar"><t t-call="acc_enhance.report_escpos_placeholder"/></template>
+        <template id="escpos_receipt_wholesale_fresh_ar_pt"><t t-call="acc_enhance.report_escpos_placeholder"/></template>
+        <template id="escpos_receipt_fresh_ar_cn"><t t-call="acc_enhance.report_escpos_placeholder"/></template>
+        <template id="escpos_receipt_fresh_en"><t t-call="acc_enhance.report_escpos_placeholder"/></template>
+
+        <record id="action_report_receipt_fresh_ar_escpos" model="ir.actions.report">
+            <field name="name">Thermal Receipt Ar (POS-80C)</field>
+            <field name="model">account.move</field>
+            <field name="report_type">qweb-text</field>
+            <field name="report_name">acc_enhance.escpos_receipt_fresh_ar</field>
+            <field name="report_file">acc_enhance.escpos_receipt_fresh_ar</field>
+            <field name="binding_model_id" ref="account.model_account_move"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <record id="action_report_receipt_fresh_sale_ar_escpos" model="ir.actions.report">
+            <field name="name">Thermal Receipt Ar (POS-80C)</field>
+            <field name="model">sale.order</field>
+            <field name="report_type">qweb-text</field>
+            <field name="report_name">acc_enhance.escpos_receipt_fresh_sale_ar</field>
+            <field name="report_file">acc_enhance.escpos_receipt_fresh_sale_ar</field>
+            <field name="binding_model_id" ref="sale.model_sale_order"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <record id="action_report_wholesale_receipt_fresh_ar_escpos" model="ir.actions.report">
+            <field name="name">Summaries Thermal Receipt Ar (POS-80C)</field>
+            <field name="model">account.move</field>
+            <field name="report_type">qweb-text</field>
+            <field name="report_name">acc_enhance.escpos_receipt_wholesale_fresh_ar</field>
+            <field name="report_file">acc_enhance.escpos_receipt_wholesale_fresh_ar</field>
+            <field name="binding_model_id" ref="account.model_account_move"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <record id="action_report_wholesale_receipt_fresh_ar_pt_escpos" model="ir.actions.report">
+            <field name="name">Summaries Thermal Receipt Ar PT (POS-80C)</field>
+            <field name="model">account.move</field>
+            <field name="report_type">qweb-text</field>
+            <field name="report_name">acc_enhance.escpos_receipt_wholesale_fresh_ar_pt</field>
+            <field name="report_file">acc_enhance.escpos_receipt_wholesale_fresh_ar_pt</field>
+            <field name="binding_model_id" ref="account.model_account_move"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <record id="action_report_receipt_fresh_ar_cn_escpos" model="ir.actions.report">
+            <field name="name">Thermal Receipt CN Ar (POS-80C)</field>
+            <field name="model">account.move</field>
+            <field name="report_type">qweb-text</field>
+            <field name="report_name">acc_enhance.escpos_receipt_fresh_ar_cn</field>
+            <field name="report_file">acc_enhance.escpos_receipt_fresh_ar_cn</field>
+            <field name="binding_model_id" ref="account.model_account_move"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <record id="action_report_receipt_fresh_en_escpos" model="ir.actions.report">
+            <field name="name">Thermal Receipt En (POS-80C)</field>
+            <field name="model">account.move</field>
+            <field name="report_type">qweb-text</field>
+            <field name="report_name">acc_enhance.escpos_receipt_fresh_en</field>
+            <field name="report_file">acc_enhance.escpos_receipt_fresh_en</field>
+            <field name="binding_model_id" ref="account.model_account_move"/>
+            <field name="binding_type">report</field>
+        </record>
+    </data>
+</odoo>

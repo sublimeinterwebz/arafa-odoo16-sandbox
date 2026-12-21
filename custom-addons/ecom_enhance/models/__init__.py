@@ -6,3 +6,4 @@ from . import sale_order_line
 from . import product_image
 from . import product_template_attribute_line
 from . import hide_website_internal_ref
+from . import product_template_attribute_value

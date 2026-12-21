@@ -1,0 +1,360 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Multi-Copy Print Modal Dialog (QZ Barcodes & Receipts) -->
+    <t t-name="acc_enhance.QzPrintCopiesDialog" owl="1">
+        <Dialog title="props.title" size="'md'">
+            <div t-on-keydown="onKeydown">
+                <div t-if="props.mode === 'barcode' and props.sizes.length" class="mb-3">
+                    <label class="form-label small fw-bold mb-1">Label Size</label>
+                    <select class="form-select form-select-sm" t-model="state.selectedSizeId">
+                        <t t-foreach="props.sizes" t-as="sz" t-key="sz.id">
+                            <option t-att-value="'' + sz.id" t-att-selected="state.selectedSizeId === ('' + sz.id)">
+                                <t t-esc="sz.name"/> (<t t-esc="sz.width_mm"/>×<t t-esc="sz.height_mm"/> mm)
+                            </option>
+                        </t>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold mb-1">
+                        <t t-if="props.mode === 'barcode' and state.items.length &gt; 1">Copies per Item (Apply to All)</t>
+                        <t t-else="">Number of Copies</t>
+                    </label>
+                    <div class="d-flex align-items-center gap-2">
+                        <input t-ref="copiesInput"
+                               type="number"
+                               min="1"
+                               max="999"
+                               class="form-control"
+                               style="max-width: 110px; font-size: 16px; font-weight: bold;"
+                               t-att-value="state.copies"
+                               t-on-input="onGlobalCopiesInput"/>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-secondary" t-on-click="() => this.setQuickCopies(1)">1</button>
+                            <button type="button" class="btn btn-outline-secondary" t-on-click="() => this.setQuickCopies(2)">2</button>
+                            <button t-if="props.mode === 'barcode'" type="button" class="btn btn-outline-secondary" t-on-click="() => this.setQuickCopies(5)">5</button>
+                            <button t-if="props.mode === 'barcode'" type="button" class="btn btn-outline-secondary" t-on-click="() => this.setQuickCopies(10)">10</button>
+                            <button t-if="props.mode === 'receipt'" type="button" class="btn btn-outline-secondary" t-on-click="() => this.setQuickCopies(3)">3</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div t-if="props.mode === 'barcode' and state.items.length &gt; 1"
+                     class="border rounded p-2 mb-2"
+                     style="max-height: 220px; overflow-y: auto;">
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th class="small">Product / Lot</th>
+                                <th class="small text-center" style="width: 90px;">Copies</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="state.items" t-as="it" t-key="it.key">
+                                <tr>
+                                    <td class="small">
+                                        <div class="fw-bold" t-esc="it.name"/>
+                                        <div class="text-muted" style="font-size: 11px;" t-esc="it.code"/>
+                                    </td>
+                                    <td>
+                                        <input type="number"
+                                               min="0"
+                                               max="999"
+                                               class="form-control form-control-sm text-center"
+                                               t-model="it.copies"/>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div t-if="props.mode === 'receipt'" class="form-check form-switch mb-2">
+                    <input class="form-check-input" type="checkbox" id="acc_dlg_autocut" t-model="state.autoCut"/>
+                    <label class="form-check-label small" for="acc_dlg_autocut">Auto-cut paper after each copy</label>
+                </div>
+
+                <div class="text-muted small">
+                    <t t-if="props.mode === 'barcode'">
+                        <span>Total labels to print:</span>
+                        <strong class="ms-1" t-esc="totalLabelsCount"/>
+                        <span class="ms-1">(Press Enter to print)</span>
+                    </t>
+                    <t t-else="">
+                        <span>Target printer:</span>
+                        <strong class="ms-1" t-esc="props.printerName"/>
+                        <span class="ms-1">(Press Enter to print)</span>
+                    </t>
+                </div>
+            </div>
+
+            <t t-set-slot="footer">
+                <button type="button" class="btn btn-primary" t-on-click="onConfirm">
+                    <i class="fa fa-print me-1"/>
+                    Print Now
+                </button>
+                <button type="button" class="btn btn-secondary" t-on-click="props.close">
+                    Cancel
+                </button>
+            </t>
+        </Dialog>
+    </t>
+
+    <!-- Unified Systray Dropdown: QZ Tray Direct + Crisp 203-DPI Vector PDFs -->
+    <t t-name="acc_enhance.QzPrinterSystray" owl="1">
+        <div t-ref="root" class="o_qz_printer_systray position-relative d-flex align-items-center">
+            <button type="button"
+                    class="btn btn-link text-white d-flex align-items-center px-2 py-1"
+                    t-on-click="toggleMenu"
+                    title="Thermal Printing Settings (QZ Tray Direct &amp; Crisp Vector PDFs)">
+                <i class="fa fa-print me-1"/>
+                <span class="small fw-bold" t-esc="state.shortLabel"/>
+            </button>
+
+            <div t-if="state.open"
+                 class="dropdown-menu show p-3 shadow border"
+                 t-att-style="state.menuStyle">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <strong class="text-dark">Thermal Printers (This PC)</strong>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button"
+                                class="btn btn-link btn-sm p-0 text-decoration-none"
+                                style="font-size: 11px;"
+                                t-on-click="refreshPrinters"
+                                t-att-disabled="state.loadingPrinters">
+                            <t t-if="state.loadingPrinters">Scanning...</t>
+                            <t t-else="">Detect QZ</t>
+                        </button>
+                        <button type="button" class="btn-close btn-sm" t-on-click="toggleMenu"/>
+                    </div>
+                </div>
+
+                <!-- 1. ZEBRA BARCODE PRINTER & SHARED LABEL SIZES -->
+                <div class="border rounded p-2 mb-2 bg-light">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small fw-bold text-dark">
+                            <i class="fa fa-barcode me-1"/>Zebra Barcodes (QZ EPL2)
+                        </span>
+                        <button type="button"
+                                class="btn btn-link btn-sm p-0 text-decoration-none"
+                                style="font-size: 11px;"
+                                t-on-click="openSizesManager">
+                            Manage Sizes
+                        </button>
+                    </div>
+
+                    <input type="text"
+                           class="form-control form-control-sm mb-1"
+                           t-model="state.zebraPrinter"
+                           placeholder="e.g. ZDesigner TLP 2844"/>
+                    <select t-if="state.printers.length"
+                            class="form-select form-select-sm mb-2"
+                            t-model="state.zebraPrinter">
+                        <t t-foreach="state.printers" t-as="p" t-key="p">
+                            <option t-att-value="p" t-esc="p"/>
+                        </t>
+                    </select>
+
+                    <!-- Shared Label Roll Size (Used by both QZ EPL2 and Vector Barcode PDFs) -->
+                    <label class="form-label mb-1" style="font-size: 11px; font-weight: bold;">Label Roll Size (QZ &amp; PDF)</label>
+                    <div class="input-group input-group-sm mb-2">
+                        <select class="form-select form-select-sm"
+                                t-model="state.selectedSizeId"
+                                t-on-change="onSizeSelectChange">
+                            <t t-foreach="state.sizes" t-as="sz" t-key="sz.id">
+                                <option t-att-value="'' + sz.id" t-att-selected="state.selectedSizeId === ('' + sz.id)">
+                                    <t t-esc="sz.name"/> (<t t-esc="sz.width_mm"/>×<t t-esc="sz.height_mm"/> mm)
+                                </option>
+                            </t>
+                        </select>
+                        <button type="button" class="btn btn-outline-secondary" t-on-click="startEditSize" title="Edit size">
+                            <i class="fa fa-pencil"/>
+                        </button>
+                        <button type="button" class="btn btn-outline-primary" t-on-click="startNewSize" title="Add new size">
+                            <i class="fa fa-plus"/>
+                        </button>
+                    </div>
+
+                    <!-- Inline Size Editor -->
+                    <div t-if="state.editorMode !== 'none'" class="border rounded p-2 mb-2 bg-white">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small fw-bold text-primary">
+                                <t t-if="state.editorMode === 'new'">New Label Size</t>
+                                <t t-else="">Edit Label Size</t>
+                            </span>
+                            <div class="form-check mb-0">
+                                <input class="form-check-input" type="checkbox" id="acc_qz_lock21" t-model="state.editLockRatio"/>
+                                <label class="form-check-label" for="acc_qz_lock21" style="font-size: 11px;">Lock 2:1</label>
+                            </div>
+                        </div>
+                        <input type="text"
+                               class="form-control form-control-sm mb-1"
+                               t-model="state.editName"
+                               placeholder="Name (optional, e.g. 5 cm × 2.5 cm)"/>
+                        <div class="row g-1 mb-2">
+                            <div class="col-3">
+                                <label class="form-label mb-0" style="font-size: 10px;">W (mm)</label>
+                                <input type="number" step="0.5" min="15" max="300" class="form-control form-control-sm"
+                                       t-att-value="state.editWidthMm" t-on-input="onEditWidthInput"/>
+                            </div>
+                            <div class="col-3">
+                                <label class="form-label mb-0" style="font-size: 10px;">H (mm)</label>
+                                <input type="number" step="0.5" min="10" max="300" class="form-control form-control-sm"
+                                       t-att-value="state.editHeightMm" t-on-input="onEditHeightInput"/>
+                            </div>
+                            <div class="col-3">
+                                <label class="form-label mb-0" style="font-size: 10px;">Gap</label>
+                                <input type="number" step="0.5" min="0" max="20" class="form-control form-control-sm"
+                                       t-model="state.editGapMm"/>
+                            </div>
+                            <div class="col-3">
+                                <label class="form-label mb-0" style="font-size: 10px;">DPI</label>
+                                <input type="number" min="72" max="600" class="form-control form-control-sm"
+                                       t-model="state.editDpi"/>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-1">
+                            <button type="button" class="btn btn-primary btn-sm flex-fill" t-on-click="saveSizeRecord" t-att-disabled="state.savingSize">Save Size</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" t-on-click="cancelEditor">Cancel</button>
+                            <button t-if="state.editorMode === 'edit' and state.sizes.length &gt; 1"
+                                    type="button" class="btn btn-outline-danger btn-sm"
+                                    t-on-click="deleteSizeRecord" t-att-disabled="state.savingSize" title="Delete size">
+                                <i class="fa fa-trash"/>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row g-1 mb-1">
+                        <div class="col-4">
+                            <label class="form-label mb-0" style="font-size: 11px;">Speed (1-4)</label>
+                            <input type="number" min="1" max="4" class="form-control form-control-sm" t-model="state.speed"/>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label mb-0" style="font-size: 11px;">Dark (0-15)</label>
+                            <input type="number" min="0" max="15" class="form-control form-control-sm" t-model="state.darkness"/>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label mb-0" style="font-size: 11px;">Def. Copies</label>
+                            <input type="number" min="1" max="999" class="form-control form-control-sm" t-model="state.barcodeDefaultCopies"/>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-1">
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" id="acc_ask_bc_copies" t-model="state.askBarcodeCopies"/>
+                            <label class="form-check-label" for="acc_ask_bc_copies" style="font-size: 11px;">Ask copies on print</label>
+                        </div>
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" t-on-click="testZebraPrint">
+                            Test QZ Label
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. POS-80C RECEIPT PRINTER (QZ ESC/POS) -->
+                <div class="border rounded p-2 mb-2 bg-light">
+                    <div class="small fw-bold text-dark mb-1">
+                        <i class="fa fa-file-text-o me-1"/>Receipt Printer (QZ POS-80C)
+                    </div>
+
+                    <input type="text"
+                           class="form-control form-control-sm mb-1"
+                           t-model="state.receiptPrinter"
+                           placeholder="e.g. POS-80C"/>
+                    <select t-if="state.printers.length"
+                            class="form-select form-select-sm mb-2"
+                            t-model="state.receiptPrinter">
+                        <t t-foreach="state.printers" t-as="p" t-key="p">
+                            <option t-att-value="p" t-esc="p"/>
+                        </t>
+                    </select>
+
+                    <div class="row g-1 mb-1">
+                        <div class="col-8">
+                            <label class="form-label mb-0" style="font-size: 11px;">Paper Roll Width (QZ &amp; PDF)</label>
+                            <select class="form-select form-select-sm" t-model="state.receiptWidth">
+                                <option value="72">80 mm (72 mm printable — POS-80C)</option>
+                                <option value="48">58 mm (48 mm printable)</option>
+                                <option value="custom">Custom (mm)...</option>
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label mb-0" style="font-size: 11px;">Def. Copies</label>
+                            <input type="number" min="1" max="99" class="form-control form-control-sm" t-model="state.receiptDefaultCopies"/>
+                        </div>
+                    </div>
+
+                    <div t-if="state.receiptWidth === 'custom'" class="input-group input-group-sm mb-1">
+                        <span class="input-group-text">Printable</span>
+                        <input type="number" step="1" min="40" max="110" class="form-control form-control-sm" t-model="state.receiptCustomMm"/>
+                        <span class="input-group-text">mm</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-1">
+                        <div>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" id="acc_rec_autocut" t-model="state.receiptAutoCut"/>
+                                <label class="form-check-label" for="acc_rec_autocut" style="font-size: 11px;">Auto-cut paper</label>
+                            </div>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" id="acc_ask_rec_copies" t-model="state.askReceiptCopies"/>
+                                <label class="form-check-label" for="acc_ask_rec_copies" style="font-size: 11px;">Ask copies on print</label>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" t-on-click="testReceiptPrint">
+                            Test QZ Receipt
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. CONVENTIONAL PRINTING WITHOUT QZ TRAY (CRISP 203-DPI VECTOR PDFs) -->
+                <div class="border rounded p-2 mb-2 bg-light">
+                    <div class="small fw-bold text-dark mb-1">
+                        <i class="fa fa-file-pdf-o me-1"/>Crisp Vector PDFs (No QZ Needed)
+                    </div>
+                    <div class="form-check form-switch mb-1">
+                        <input class="form-check-input" type="checkbox" id="acc_vec_bc_pdf" t-model="state.vectorBarcodePdfEnabled"/>
+                        <label class="form-check-label" for="acc_vec_bc_pdf" style="font-size: 11px;">
+                            Crisp Vector PDF for standard Barcode reports
+                        </label>
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="acc_vec_rc_pdf" t-model="state.vectorReceiptPdfEnabled"/>
+                        <label class="form-check-label" for="acc_vec_rc_pdf" style="font-size: 11px;">
+                            Crisp Vector PDF for standard Receipt reports
+                        </label>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label mb-0" style="font-size: 11px;">When Clicking Standard PDF Print</label>
+                        <select class="form-select form-select-sm" t-model="state.pdfOpenMode">
+                            <option value="tab">Preview in New Tab (Recommended)</option>
+                            <option value="print">Open Print Dialog Directly</option>
+                            <option value="download">Download PDF File</option>
+                        </select>
+                    </div>
+                    <div class="d-flex justify-content-between gap-1">
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 flex-fill" t-on-click="previewTestPdfBarcode">
+                            Test PDF Label
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 flex-fill" t-on-click="previewTestPdfReceipt">
+                            Test PDF Receipt
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4. SAVE & TRUST CERTIFICATE -->
+                <button type="button" class="btn btn-primary btn-sm w-100 mb-2" t-on-click="saveSettings">
+                    Save Settings for This PC
+                </button>
+
+                <button type="button"
+                        class="btn btn-outline-success btn-sm w-100"
+                        t-on-click="downloadOverrideCert"
+                        title="Copy override.crt into C:\Program Files\QZ Tray\ to trust this website permanently">
+                    <i class="fa fa-certificate me-1"/>
+                    Download override.crt (Trust Site)
+                </button>
+            </div>
+        </div>
+    </t>
+</templates>

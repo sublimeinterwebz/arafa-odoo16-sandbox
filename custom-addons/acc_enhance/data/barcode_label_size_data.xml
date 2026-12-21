@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="barcode_label_size_10x5" model="barcode.label.size">
+            <field name="name">10 cm × 5 cm</field>
+            <field name="width_mm">100.0</field>
+            <field name="height_mm">50.0</field>
+            <field name="gap_mm">3.0</field>
+            <field name="dpi">203</field>
+            <field name="sequence">10</field>
+        </record>
+
+        <record id="barcode_label_size_5x2_5" model="barcode.label.size">
+            <field name="name">5 cm × 2.5 cm</field>
+            <field name="width_mm">50.0</field>
+            <field name="height_mm">25.0</field>
+            <field name="gap_mm">3.0</field>
+            <field name="dpi">203</field>
+            <field name="sequence">20</field>
+        </record>
+    </data>
+</odoo>

@@ -65,6 +65,36 @@ class ProductProduct(models.Model):
         readonly=False,
     )
 
+    ecom_price_extra = fields.Float(
+        string="eCommerce Variant Extra Price",
+        compute="_compute_ecom_price_extra",
+        digits='Product Price',
+        help="Sum of discount-adjusted eCommerce extra prices across this variant's attribute values.",
+    )
+
+    ecom_lst_price = fields.Float(
+        string="eCommerce Variant Selling Price",
+        compute="_compute_ecom_lst_price",
+        digits='Product Price',
+        help="Gross eCommerce selling price for this variant (Ecommerce Selling Price + eCommerce Variant Extra Price).",
+    )
+
+    @api.depends(
+        'product_template_attribute_value_ids.ecom_price_extra',
+        'product_template_attribute_value_ids.ptav_active',
+    )
+    def _compute_ecom_price_extra(self):
+        for product in self:
+            product.ecom_price_extra = sum(
+                product.product_template_attribute_value_ids.mapped('ecom_price_extra')
+            )
+
+    @api.depends('ecommerce_price', 'list_price', 'ecom_price_extra')
+    def _compute_ecom_lst_price(self):
+        for product in self:
+            base_ecom = product.ecommerce_price or product.list_price or 0.0
+            product.ecom_lst_price = base_ecom + product.ecom_price_extra
+
     # -------------------------------------------------------------------------
     # Automated Image URL Import Fields
     # -------------------------------------------------------------------------

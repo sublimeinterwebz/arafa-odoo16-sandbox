@@ -10,11 +10,11 @@
 
     <template id="report_simple_label_mall">
         <t t-call="web.basic_layout">
-            <div class="page" style="direction: ltr !important;">
+            <div class="page" style="direction: ltr !important; max-height: 36mm; overflow: hidden; page-break-inside: avoid;">
                 <div style="-webkit-transform:rotate(270deg); font-family: sans-serif; height: 100%; width: 100%; display: block;">
                     <table style="margin-top:-85px; width:120px; border-collapse: collapse; table-layout: fixed;"> 
-                        <tr style="border-bottom: 2px solid black; line-height:30px;">
-                            <td class="text-center" style="word-wrap: break-word;">
+                        <tr style="border-bottom: 2px solid black; line-height:18px; max-height:36px; overflow:hidden;">
+                            <td class="text-center" style="word-wrap: break-word; max-height: 36px; overflow: hidden;">
                                 <strong t-field="o.name" style="font-size: 14px;"/>
                             </td>
                         </tr>
@@ -39,7 +39,7 @@
                             </td>
                         </tr>
 
-                        <tr style="border-bottom: 2px solid black; line-height:30px;">
+                        <tr style="border-bottom: 2px solid black; line-height:18px; max-height:36px; overflow:hidden;">
                             <td class="text-center">
                                 <strong t-esc="round(o.product_discount, 2)" style="font-size: 12px;"/> <strong>%</strong>
                             </td>

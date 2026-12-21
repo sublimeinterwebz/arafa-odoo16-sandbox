@@ -379,6 +379,20 @@ class ProductTemplate(models.Model):
 
         return super().write(vals)
 
+    def _get_ecom_badge_extra_price(self, ptav):
+        """Return the net eCommerce extra price to display in website variant badges."""
+        self.ensure_one()
+        if not ptav:
+            return 0.0
+        ecom_disc = getattr(self, 'ecommerce_discount', 0.0) or 0.0
+        tq = getattr(self, 'qf_value', 1.0) or 1.0
+        return (ptav.ecom_price_extra or 0.0) * (1.0 - (ecom_disc / 100.0)) * tq
+
+    def _get_ecom_card_price(self):
+        """Return gross eCommerce price for shop grid cards (overridden by VirtualProductCard)."""
+        self.ensure_one()
+        return self.ecommerce_price or self.list_price or 0.0
+
     def _get_combination_info(self, combination=False, product_id=False, add_qty=1, pricelist=False, parent_combination=False, only_template=False, **kwargs):
         """ Injects custom e-commerce prices and handles hidden variant blocking safely without recursion. """
         res = super()._get_combination_info(
@@ -395,22 +409,30 @@ class ProductTemplate(models.Model):
                     'is_combination_possible': False,
                 })
 
-        # 2. Frontend Pricing Override: Inject custom e-commerce price & discount
+        # 2. Frontend Pricing Override: Inject custom e-commerce price, variant extra price & discount
         if self.env.context.get('website_id'):
             target = self.env['product.product'].sudo().browse(res['product_id']) if res.get('product_id') else self
-            
-            ecom_price = getattr(target, 'ecommerce_price', 0.0) or target.list_price
+
+            base_ecom_price = getattr(target, 'ecommerce_price', 0.0) or target.list_price
+            if combination:
+                ecom_extra = sum(combination.sudo().mapped('ecom_price_extra'))
+            elif res.get('product_id'):
+                ecom_extra = target.ecom_price_extra
+            else:
+                ecom_extra = 0.0
+
+            ecom_price = base_ecom_price + ecom_extra
             ecom_disc = getattr(target, 'ecommerce_discount', 0.0)
-            tq = getattr(target, 'qf_value', 0.0) 
-            
+            tq = getattr(target, 'qf_value', 1.0) or 1.0
+
             if ecom_disc > 0.0:
                 # Calculate net selling price after discount
                 final_price = ecom_price * (1.0 - (ecom_disc / 100.0)) * tq
                 res['list_price'] = ecom_price * tq
-                res['price'] = final_price 
+                res['price'] = final_price
                 res['has_discounted_price'] = True
             else:
-                res['list_price'] = ecom_price
+                res['list_price'] = ecom_price * tq
                 res['price'] = ecom_price * tq
                 res['has_discounted_price'] = False
 
@@ -468,6 +490,17 @@ class VirtualProductCard:
     @property
     def display_name(self):
         return self._virtual_name
+
+    @property
+    def ecom_lst_price(self):
+        if self.variant:
+            return self.variant.ecom_lst_price
+        return self.template.ecommerce_price or self.template.list_price
+
+    def _get_ecom_card_price(self):
+        if self.variant:
+            return self.variant.ecom_lst_price
+        return self.template._get_ecom_card_price()
 
     @property
     def website_url(self):

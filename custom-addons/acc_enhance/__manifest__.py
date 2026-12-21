@@ -10,7 +10,7 @@
         'security/security.xml', 'security/ir.model.access.csv', 'views/acc_extension.xml', 'security/purchase_order_line_grouped_security.xml', 
         'security/partner_date_filter_security.xml', 'views/account_move_line_views.xml', 'security/user_discount_config_rules.xml', 
         'views/account_move_views.xml', 'views/partner_date_filter.xml', 'views/product_product.xml', 
-        'views/product_template.xml', 'reports/barcode_reports.xml', 'views/product_attribute_value.xml',
+        'views/product_template.xml', 'reports/barcode_reports.xml', 'data/barcode_label_size_data.xml', 'views/barcode_label_size.xml', 'reports/barcode_zebra_reports.xml', 'reports/receipt_escpos_reports.xml', 'views/product_attribute_value.xml',
         'reports/account_move_reports.xml', 'views/account_payment_register.xml', 'views/res_users.xml',
         'reports/product_label.xml', 'views/sale_order.xml', 'views/account_cashoh.xml',
         'views/stock_move_line.xml','views/stock_picking.xml','views/account_invoice_report.xml',
@@ -27,6 +27,8 @@
     'assets': {
         'web.assets_backend': [ 
             'acc_enhance/static/src/scss/style.scss',
+            'acc_enhance/static/src/js/qz_direct_print.js',
+            'acc_enhance/static/src/xml/qz_printer_systray.xml',
         ],
     },
 

@@ -7,6 +7,22 @@
         </xpath>
     </template>
 
+    <template id="badge_extra_price_ecom" inherit_id="sale.badge_extra_price" name="eCommerce Badge Extra Price">
+        <xpath expr="//span[hasclass('badge')]" position="replace">
+            <t t-set="_is_website" t-value="bool(product.env.context.get('website_id') or website)"/>
+            <t t-set="_display_extra" t-value="product._get_ecom_badge_extra_price(ptav) if _is_website else ptav.price_extra"/>
+            <span class="badge rounded-pill text-bg-light border" t-if="_display_extra">
+                <span class="sign_badge_price_extra" t-out="_display_extra &gt; 0 and '+' or '-'"/>
+                <span t-out="abs(_display_extra)" class="variant_price_extra" style="white-space: nowrap;"
+                      t-options='{
+                          "widget": "monetary",
+                          "from_currency": product.currency_id,
+                          "display_currency": (pricelist or product).currency_id
+                      }'/>
+            </span>
+        </xpath>
+    </template>
+
     <template id="cart_lines_inherit_product_discount_and_swatch" inherit_id="website_sale.cart_lines">
         <!-- Target the product name table cell -->
         <xpath expr="//td[hasclass('td-product_name')]" position="inside">
@@ -548,18 +564,19 @@
     <template id="products_item_custom_pricing_uom" inherit_id="website_sale.products_item">
         <xpath expr="//div[hasclass('product_price')]" position="replace">
             <div class="product_price mb-2">
-                <!-- 1. Custom Ecommerce Pricing Logic -->
+                <!-- 1. Custom Ecommerce Pricing Logic (supports variant eCommerce extra price on virtual cards) -->
+                <t t-set="_ecom_card_price" t-value="product._get_ecom_card_price()"/>
                 <t t-if="product.ecommerce_discount and product.ecommerce_discount > 0">
                     <span class="text-danger fw-bold me-1">
-                        <span t-out="product.ecommerce_price * (1.0 - (product.ecommerce_discount / 100.0))" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                        <span t-out="_ecom_card_price * (1.0 - (product.ecommerce_discount / 100.0))" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
                     </span>
                     <del class="text-muted small" style="white-space: nowrap;">
-                        <span t-out="product.ecommerce_price" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                        <span t-out="_ecom_card_price" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
                     </del>
                 </t>
                 <t t-else="">
                     <span class="fw-bold">
-                        <span t-out="product.ecommerce_price" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                        <span t-out="_ecom_card_price" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
                     </span>
                 </t>
 
@@ -601,4 +618,210 @@
         </xpath>
     </template>
     -->
+    <!-- Custom compact "You might also like" horizontal carousel for Alternative Products -->
+    <template id="custom_alternative_products_carousel" inherit_id="website_sale.product" name="Alternative Products Carousel" priority="40">
+        <xpath expr="//section[@id='product_detail']" position="after">
+            <t t-set="_is_website_editor" t-value="request.env.user.has_group('website.group_website_restricted_editor')"/>
+            <t t-set="_alt_products" t-value="product.alternative_product_ids.filtered(lambda p: p.website_published or _is_website_editor)"/>
+            <style t-if="_alt_products">
+                /* Hide Odoo 16 default alternative products block to avoid duplicate display */
+                #oe_structure_website_sale_recommended_products,
+                .o_wsale_alternative_products,
+                #recommended_products {
+                    display: none !important;
+                }
+            </style>
+            <section t-if="_alt_products" class="s_ecom_alt_products py-4 border-top bg-white">
+                <style>
+                    .s_ecom_alt_products .alt-carousel-track {
+                        display: flex;
+                        flex-wrap: nowrap;
+                        overflow-x: auto;
+                        gap: 1rem;
+                        scroll-snap-type: x mandatory;
+                        scroll-behavior: smooth;
+                        -webkit-overflow-scrolling: touch;
+                        padding: 0.25rem 0.1rem 0.75rem;
+                        scrollbar-width: none;
+                    }
+                    .s_ecom_alt_products .alt-carousel-track::-webkit-scrollbar {
+                        display: none;
+                    }
+                    .s_ecom_alt_products .alt-product-card {
+                        flex: 0 0 180px;
+                        width: 180px;
+                        scroll-snap-align: start;
+                        border: 1px solid #e9ecef;
+                        border-radius: 0.5rem;
+                        background: #fff;
+                        transition: transform 0.2s ease, box-shadow 0.2s ease;
+                        overflow: hidden;
+                        text-decoration: none;
+                        color: inherit;
+                        display: flex;
+                        flex-direction: column;
+                    }
+                    .s_ecom_alt_products .alt-product-card:hover {
+                        transform: translateY(-2px);
+                        box-shadow: 0 0.35rem 0.75rem rgba(0, 0, 0, 0.08);
+                        color: inherit;
+                    }
+                    .s_ecom_alt_products .alt-product-img-wrap {
+                        width: 100%;
+                        height: 150px;
+                        background: #f8f9fa;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        padding: 0.5rem;
+                    }
+                    .s_ecom_alt_products .alt-product-img-wrap img {
+                        max-width: 100%;
+                        max-height: 100%;
+                        width: 100%;
+                        height: 100%;
+                        object-fit: contain;
+                    }
+                    .s_ecom_alt_products .alt-product-body {
+                        padding: 0.65rem 0.75rem;
+                        display: flex;
+                        flex-direction: column;
+                        flex-grow: 1;
+                        justify-content: space-between;
+                        text-align: center;
+                    }
+                    .s_ecom_alt_products .alt-product-title {
+                        font-size: 0.85rem;
+                        font-weight: 600;
+                        line-height: 1.3;
+                        margin-bottom: 0.35rem;
+                        display: -webkit-box;
+                        -webkit-line-clamp: 2;
+                        -webkit-box-orient: vertical;
+                        overflow: hidden;
+                    }
+                    .s_ecom_alt_products .alt-product-price {
+                        font-size: 0.875rem;
+                    }
+                    .s_ecom_alt_products .alt-nav-btn {
+                        width: 34px;
+                        height: 34px;
+                        border-radius: 50%;
+                        border: 1px solid #dee2e6;
+                        background: #fff;
+                        color: #343a40;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        cursor: pointer;
+                        transition: background-color 0.15s ease, border-color 0.15s ease;
+                    }
+                    .s_ecom_alt_products .alt-nav-btn:hover:not(:disabled) {
+                        background: #f1f3f5;
+                        border-color: #adb5bd;
+                    }
+                    .s_ecom_alt_products .alt-nav-btn:disabled {
+                        opacity: 0.35;
+                        cursor: default;
+                    }
+                    @media (max-width: 576px) {
+                        .s_ecom_alt_products .alt-product-card {
+                            flex: 0 0 150px;
+                            width: 150px;
+                        }
+                        .s_ecom_alt_products .alt-product-img-wrap {
+                            height: 125px;
+                        }
+                    }
+                </style>
+
+                <div class="container">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h4 class="fw-bold mb-0">You might also like</h4>
+                        <div class="d-flex gap-2 alt-carousel-controls">
+                            <button type="button" class="alt-nav-btn alt-prev" aria-label="Previous" title="Previous">
+                                <i class="fa fa-chevron-left"/>
+                            </button>
+                            <button type="button" class="alt-nav-btn alt-next" aria-label="Next" title="Next">
+                                <i class="fa fa-chevron-right"/>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="alt-carousel-track">
+                        <t t-foreach="_alt_products" t-as="alt_product">
+                            <a t-att-href="alt_product.website_url" class="alt-product-card">
+                                <div class="alt-product-img-wrap">
+                                    <t t-set="_alt_vis_variants" t-value="alt_product.product_variant_ids.filtered(lambda v: not (v._fields.get('website_hidden') and v.website_hidden))"/>
+                                    <t t-set="_alt_img_variant" t-value="(_alt_vis_variants.filtered(lambda v: v.image_512 or v.image_1920) or alt_product.product_variant_ids.filtered(lambda v: v.image_512 or v.image_1920))[:1]"/>
+                                    <t t-set="_alt_img_url" t-value="('/web/image/product.product/%s/image_512' % _alt_img_variant.id) if (_alt_img_variant and _alt_img_variant.image_512) else (('/web/image/product.product/%s/image_1920' % _alt_img_variant.id) if _alt_img_variant else (('/web/image/product.template/%s/image_512' % alt_product.id) if alt_product.image_512 else '/web/image/product.template/%s/image_1920' % alt_product.id))"/>
+                                    <img t-att-src="_alt_img_url"
+                                         t-att-alt="alt_product.name"
+                                         loading="lazy"/>
+                                </div>
+                                <div class="alt-product-body">
+                                    <div class="alt-product-title" t-esc="alt_product.name"/>
+                                    <div class="alt-product-price">
+                                        <t t-set="_alt_card_price" t-value="alt_product._get_ecom_card_price()"/>
+                                        <t t-if="alt_product.ecommerce_discount and alt_product.ecommerce_discount &gt; 0">
+                                            <span class="text-danger fw-bold me-1"
+                                                  t-out="_alt_card_price * (1.0 - (alt_product.ecommerce_discount / 100.0))"
+                                                  t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                                            <del class="text-muted small" style="white-space: nowrap;"
+                                                 t-out="_alt_card_price"
+                                                 t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                                        </t>
+                                        <t t-else="">
+                                            <span class="fw-bold"
+                                                  t-out="_alt_card_price"
+                                                  t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                                        </t>
+                                    </div>
+                                </div>
+                            </a>
+                        </t>
+                    </div>
+                </div>
+
+                <script type="text/javascript">
+                    <![CDATA[
+                    (function () {
+                        document.querySelectorAll('.s_ecom_alt_products').forEach(function (section) {
+                            var track = section.querySelector('.alt-carousel-track');
+                            var prevBtn = section.querySelector('.alt-prev');
+                            var nextBtn = section.querySelector('.alt-next');
+                            var controls = section.querySelector('.alt-carousel-controls');
+                            if (!track || !prevBtn || !nextBtn) return;
+
+                            function updateButtons() {
+                                var maxScroll = track.scrollWidth - track.clientWidth;
+                                if (maxScroll <= 2) {
+                                    if (controls) controls.style.display = 'none';
+                                    return;
+                                }
+                                if (controls) controls.style.display = 'flex';
+                                prevBtn.disabled = track.scrollLeft <= 2;
+                                nextBtn.disabled = track.scrollLeft >= maxScroll - 2;
+                            }
+
+                            prevBtn.addEventListener('click', function () {
+                                var step = Math.max(180, Math.floor(track.clientWidth * 0.7));
+                                track.scrollBy({ left: -step, behavior: 'smooth' });
+                            });
+                            nextBtn.addEventListener('click', function () {
+                                var step = Math.max(180, Math.floor(track.clientWidth * 0.7));
+                                track.scrollBy({ left: step, behavior: 'smooth' });
+                            });
+
+                            track.addEventListener('scroll', updateButtons, { passive: true });
+                            window.addEventListener('resize', updateButtons);
+                            setTimeout(updateButtons, 100);
+                        });
+                    })();
+                    ]]>
+                </script>
+            </section>
+        </xpath>
+    </template>
+
 </odoo>

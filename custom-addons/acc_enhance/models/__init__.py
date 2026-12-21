@@ -35,3 +35,4 @@ from . import profit_loss
 from . import gl
 from . import ir_ui_menu
 from . import purchase_order_import_wizard
+from . import barcode_label_size

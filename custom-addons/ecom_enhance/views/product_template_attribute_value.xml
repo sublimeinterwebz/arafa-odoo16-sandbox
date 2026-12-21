@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="product_template_attribute_value_view_form_inherit_ecom" model="ir.ui.view">
+        <field name="name">product.template.attribute.value.view.form.inherit.ecom</field>
+        <field name="model">product.template.attribute.value</field>
+        <field name="inherit_id" ref="acc_enhance.product_template_attribute_value_view_form_inherit"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='user_message']/.." position="after">
+                <field name="ecom_base_price_extra"
+                       attrs="{'readonly': [('disable_att_extra_price', '=', False)]}"/>
+                <field name="ecom_price_extra" readonly="1"
+                       attrs="{'invisible': [('ecom_price_extra', '=', 0.0)]}"/>
+                <div colspan="2" attrs="{'invisible': [('ecom_user_message', '=', False)]}" class="mt-2">
+                    <field name="ecom_user_message"
+                           readonly="1"
+                           nolabel="1"
+                           class="font-italic"
+                           style="color: #666666; white-space: normal; display: block; width: 100%; font-size: 14px;"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_template_attribute_value_view_tree_inherit_ecom" model="ir.ui.view">
+        <field name="name">product.template.attribute.value.view.tree.inherit.ecom</field>
+        <field name="model">product.template.attribute.value</field>
+        <field name="inherit_id" ref="product.product_template_attribute_value_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='price_extra']" position="after">
+                <field name="ecom_base_price_extra" optional="show"/>
+                <field name="ecom_price_extra" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

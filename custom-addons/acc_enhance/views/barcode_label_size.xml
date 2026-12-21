@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_barcode_label_size_tree" model="ir.ui.view">
+        <field name="name">barcode.label.size.tree</field>
+        <field name="model">barcode.label.size</field>
+        <field name="arch" type="xml">
+            <tree string="Barcode Label Sizes" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="width_mm"/>
+                <field name="height_mm"/>
+                <field name="gap_mm"/>
+                <field name="dpi"/>
+                <field name="active" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_barcode_label_size_form" model="ir.ui.view">
+        <field name="name">barcode.label.size.form</field>
+        <field name="model">barcode.label.size</field>
+        <field name="arch" type="xml">
+            <form string="Barcode Label Size">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" placeholder="e.g. 5 cm × 2.5 cm"/>
+                            <field name="sequence"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="width_mm"/>
+                            <field name="height_mm"/>
+                            <field name="gap_mm"/>
+                            <field name="dpi"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_barcode_label_size" model="ir.actions.act_window">
+        <field name="name">Barcode Label Sizes</field>
+        <field name="res_model">barcode.label.size</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Define barcode sticker sizes (in millimeters) for Zebra EPL2 direct printing via QZ Tray.
+            </p>
+        </field>
+    </record>
+
+    <menuitem
+        id="menu_barcode_label_size"
+        name="Barcode Label Sizes"
+        parent="stock.menu_stock_config_settings"
+        action="action_barcode_label_size"
+        sequence="95"/>
+</odoo>

@@ -36,6 +36,16 @@ class SaleOrderLine(models.Model):
             if not line._is_custom_pricing_excluded():
                 line._apply_custom_pricelist_and_discount()
 
+    def _get_ecom_variant_price_unit(self):
+        """Return gross eCommerce unit price including variant and no-variant eCommerce extra prices."""
+        self.ensure_one()
+        product = self.product_id
+        if not product:
+            return 0.0
+        base_price = product.ecom_lst_price or product.lst_price
+        no_variant_extra = sum(self.product_no_variant_attribute_value_ids.mapped('ecom_price_extra'))
+        return base_price + no_variant_extra
+
     def _apply_custom_pricelist_and_discount(self):
         """Applies custom pricelist and discount policy across both Backend and Ecommerce."""
         for line in self:
@@ -48,7 +58,7 @@ class SaleOrderLine(models.Model):
             # No pricelist -> reset to product defaults based on origin
             if not line.order_id.pricelist_id:
                 if is_website_order:
-                    line.price_unit = line.product_id.ecommerce_price or line.product_id.lst_price
+                    line.price_unit = line._get_ecom_variant_price_unit()
                     line.discount = getattr(line.product_id, 'ecommerce_discount', 0.0)
                 else:
                     line.price_unit = line.product_id.lst_price
@@ -80,7 +90,7 @@ class SaleOrderLine(models.Model):
             # If NO pricelist rule applies -> revert to default price & discount based on origin
             if not rule_id:
                 if is_website_order:
-                    line.price_unit = line.product_id.ecommerce_price or line.product_id.lst_price
+                    line.price_unit = line._get_ecom_variant_price_unit()
                     line.discount = getattr(line.product_id, 'ecommerce_discount', 0.0)
                 else:
                     line.price_unit = line.product_id.lst_price
@@ -96,7 +106,7 @@ class SaleOrderLine(models.Model):
             else:
                 # Use ecommerce price as base reference for web orders, otherwise standard list_price
                 if is_website_order:
-                    base_price = float(line.product_id.ecommerce_price or line.product_id.lst_price or 0.0)
+                    base_price = float(line._get_ecom_variant_price_unit() or 0.0)
                 else:
                     base_price = float(getattr(line.product_id.product_tmpl_id, 'list_price', 0.0) or line.product_id.lst_price or 0.0)
 

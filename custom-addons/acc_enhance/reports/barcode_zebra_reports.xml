@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <template id="report_zebra_epl_placeholder">
+            <t t-foreach="docs" t-as="doc">N
+q400
+Q200,24
+A20,40,0,2,1,1,N,"Use Odoo Web Client + QZ Tray"
+P1
+</t>
+        </template>
+
+        <template id="zebra_epl_picking_lots"><t t-call="acc_enhance.report_zebra_epl_placeholder"/></template>
+        <template id="zebra_epl_move_line_lots"><t t-call="acc_enhance.report_zebra_epl_placeholder"/></template>
+        <template id="zebra_epl_pt_price_ad"><t t-call="acc_enhance.report_zebra_epl_placeholder"/></template>
+        <template id="zebra_epl_pt_price"><t t-call="acc_enhance.report_zebra_epl_placeholder"/></template>
+        <template id="zebra_epl_pt_noprice"><t t-call="acc_enhance.report_zebra_epl_placeholder"/></template>
+        <template id="zebra_epl_pp_price_ad"><t t-call="acc_enhance.report_zebra_epl_placeholder"/></template>
+        <template id="zebra_epl_pp_price"><t t-call="acc_enhance.report_zebra_epl_placeholder"/></template>
+        <template id="zebra_epl_pp_noprice"><t t-call="acc_enhance.report_zebra_epl_placeholder"/></template>
+        <template id="zebra_epl_lot_price"><t t-call="acc_enhance.report_zebra_epl_placeholder"/></template>
+        <template id="zebra_epl_carpet_label"><t t-call="acc_enhance.report_zebra_epl_placeholder"/></template>
+
+        <record id="action_report_stock_move_barcode_zebra" model="ir.actions.report">
+            <field name="name">Lots Barcode (Zebra)</field>
+            <field name="model">stock.picking</field>
+            <field name="report_type">qweb-text</field>
+            <field name="report_name">acc_enhance.zebra_epl_picking_lots</field>
+            <field name="report_file">acc_enhance.zebra_epl_picking_lots</field>
+            <field name="binding_model_id" ref="stock.model_stock_picking"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <record id="action_report_stock_move_line_barcode_zebra" model="ir.actions.report">
+            <field name="name">Lots Barcode (Zebra)</field>
+            <field name="model">stock.move.line</field>
+            <field name="report_type">qweb-text</field>
+            <field name="report_name">acc_enhance.zebra_epl_move_line_lots</field>
+            <field name="report_file">acc_enhance.zebra_epl_move_line_lots</field>
+            <field name="binding_model_id" ref="stock.model_stock_move_line"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <record id="action_report_product_template_zebra" model="ir.actions.report">
+            <field name="name">Product Barcode Price AD (Zebra)</field>
+            <field name="model">product.template</field>
+            <field name="report_type">qweb-text</field>
+            <field name="report_name">acc_enhance.zebra_epl_pt_price_ad</field>
+            <field name="report_file">acc_enhance.zebra_epl_pt_price_ad</field>
+            <field name="binding_model_id" ref="product.model_product_template"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <record id="action_report_product_template2_zebra" model="ir.actions.report">
+            <field name="name">Product Barcode Price (Zebra)</field>
+            <field name="model">product.template</field>
+            <field name="report_type">qweb-text</field>
+            <field name="report_name">acc_enhance.zebra_epl_pt_price</field>
+            <field name="report_file">acc_enhance.zebra_epl_pt_price</field>
+            <field name="binding_model_id" ref="product.model_product_template"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <record id="action_barcode_pt_noprice_zebra" model="ir.actions.report">
+            <field name="name">Product Barcode (Zebra)</field>
+            <field name="model">product.template</field>
+            <field name="report_type">qweb-text</field>
+            <field name="report_name">acc_enhance.zebra_epl_pt_noprice</field>
+            <field name="report_file">acc_enhance.zebra_epl_pt_noprice</field>
+            <field name="binding_model_id" ref="product.model_product_template"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <record id="action_report_product_product_zebra" model="ir.actions.report">
+            <field name="name">Product V Barcode Price AD (Zebra)</field>
+            <field name="model">product.product</field>
+            <field name="report_type">qweb-text</field>
+            <field name="report_name">acc_enhance.zebra_epl_pp_price_ad</field>
+            <field name="report_file">acc_enhance.zebra_epl_pp_price_ad</field>
+            <field name="binding_model_id" ref="product.model_product_product"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <record id="action_report_product_product2_zebra" model="ir.actions.report">
+            <field name="name">Product V Barcode Price (Zebra)</field>
+            <field name="model">product.product</field>
+            <field name="report_type">qweb-text</field>
+            <field name="report_name">acc_enhance.zebra_epl_pp_price</field>
+            <field name="report_file">acc_enhance.zebra_epl_pp_price</field>
+            <field name="binding_model_id" ref="product.model_product_product"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <record id="action_barcode_pp_noprice_zebra" model="ir.actions.report">
+            <field name="name">Product V Barcode (Zebra)</field>
+            <field name="model">product.product</field>
+            <field name="report_type">qweb-text</field>
+            <field name="report_name">acc_enhance.zebra_epl_pp_noprice</field>
+            <field name="report_file">acc_enhance.zebra_epl_pp_noprice</field>
+            <field name="binding_model_id" ref="product.model_product_product"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <record id="action_report_lot_barcode_price_zebra" model="ir.actions.report">
+            <field name="name">Lot Barcode Price (Zebra)</field>
+            <field name="model">stock.lot</field>
+            <field name="report_type">qweb-text</field>
+            <field name="report_name">acc_enhance.zebra_epl_lot_price</field>
+            <field name="report_file">acc_enhance.zebra_epl_lot_price</field>
+            <field name="binding_model_id" ref="stock.model_stock_lot"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <record id="action_report_productlabel_mall_zebra" model="ir.actions.report">
+            <field name="name">Carpet Label (Zebra)</field>
+            <field name="model">product.product</field>
+            <field name="report_type">qweb-text</field>
+            <field name="report_name">acc_enhance.zebra_epl_carpet_label</field>
+            <field name="report_file">acc_enhance.zebra_epl_carpet_label</field>
+            <field name="binding_model_id" ref="product.model_product_product"/>
+            <field name="binding_type">report</field>
+        </record>
+    </data>
+</odoo>

@@ -467,6 +467,8 @@ msgstr ""
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_line_filter_wizard
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_2
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
 msgid "Cancel"
 msgstr "الغاء"
 
@@ -1340,7 +1342,7 @@ msgstr ""
 #: model:ir.actions.report,name:acc_enhance.action_report_stock_move_barcode
 #: model:ir.actions.report,name:acc_enhance.action_report_stock_move_line_barcode
 msgid "Lots Barcode (PDF)"
-msgstr ""
+msgstr "باركود التشغيلات (PDF)"
 
 #. module: acc_enhance
 #: model:ir.model.fields,help:acc_enhance.field_account_payment__payment_method_line_id
@@ -1530,7 +1532,7 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.actions.report,name:acc_enhance.action_report_payment_receipt2
 msgid "Payment Receipt Custom"
-msgstr ""
+msgstr "إيصال دفع مخصص"
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.report_payment_receipt_document2
@@ -1660,17 +1662,17 @@ msgstr "المنتج"
 #. module: acc_enhance
 #: model:ir.actions.report,name:acc_enhance.action_barcode_pt_noprice
 msgid "Product Barcode (PDF)"
-msgstr ""
+msgstr "باركود المنتج (PDF)"
 
 #. module: acc_enhance
 #: model:ir.actions.report,name:acc_enhance.action_report_product_template2
 msgid "Product Barcode Price (PDF)"
-msgstr ""
+msgstr "باركود المنتج بالسعر (PDF)"
 
 #. module: acc_enhance
 #: model:ir.actions.report,name:acc_enhance.action_report_product_template
 msgid "Product Barcode Price AD (PDF)"
-msgstr ""
+msgstr "باركود المنتج بالسعر بعد الخصم (PDF)"
 
 #. module: acc_enhance
 #: model:ir.actions.act_window,name:acc_enhance.action_product_template_custom
@@ -1723,17 +1725,17 @@ msgstr ""
 #. module: acc_enhance
 #: model:ir.actions.report,name:acc_enhance.action_barcode_pp_noprice
 msgid "Product V Barcode (PDF)"
-msgstr ""
+msgstr "باركود الصنف (PDF)"
 
 #. module: acc_enhance
 #: model:ir.actions.report,name:acc_enhance.action_report_product_product2
 msgid "Product V Barcode Price (PDF)"
-msgstr ""
+msgstr "باركود الصنف بالسعر (PDF)"
 
 #. module: acc_enhance
 #: model:ir.actions.report,name:acc_enhance.action_report_product_product
 msgid "Product V Barcode Price AD (PDF)"
-msgstr ""
+msgstr "باركود الصنف بالسعر بعد الخصم (PDF)"
 
 #. module: acc_enhance
 #: model:ir.model,name:acc_enhance.model_product_product
@@ -2065,6 +2067,7 @@ msgstr ""
 
 #. module: acc_enhance
 #: model:ir.actions.report,name:acc_enhance.action_report_receipt_fresh_ar
+#: model:ir.actions.report,name:acc_enhance.action_report_receipt_fresh_sale_ar
 msgid "Thermal Receipt Ar"
 msgstr "بيان فاتورة "
 
@@ -2081,7 +2084,7 @@ msgstr "بيان بعد المرتجع"
 #. module: acc_enhance
 #: model:ir.actions.report,name:acc_enhance.action_report_receipt_fresh_en
 msgid "Thermal Receipt En"
-msgstr ""
+msgstr "بيان فاتورة إنجليزي"
 
 #. module: acc_enhance
 #: model:ir.model.constraint,message:acc_enhance.constraint_user_allowed_journal_user_journal_unique
@@ -2232,8 +2235,6 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_inherit_groups
 msgid "Vendor"
 msgstr "مورد"
-
-
 
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_payment_form_2
@@ -2511,7 +2512,6 @@ msgstr "رصيد الشريك"
 msgid "Summaries Thermal Receipt Ar PT"
 msgstr "ريسيت الجملة"
 
-
 #. module: acc_enhance
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_form_inherit
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_purchase_order_form_inherit
@@ -2752,3 +2752,687 @@ msgstr "تم استيرادها بنجاح إلى أمر الشراء هذا."
 #: model_terms:ir.ui.view,arch_db:acc_enhance.view_account_move_line_tree_cash
 msgid "View"
 msgstr "عرض"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.account_invoices_inherit
+msgid "Receipt A4"
+msgstr "فاتورة A4"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_lot_barcode_price
+msgid "Lot Barcode Price (PDF)"
+msgstr "باركود التشغيلة بالسعر (PDF)"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_wholesale_receipt_fresh_ar
+msgid "Summaries Thermal Receipt Ar"
+msgstr "ريسيت الجملة التفصيلي"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_payment_receipt_receipt_style_en
+msgid "Payment Thermal Receipt En"
+msgstr "إيصال دفع حراري إنجليزي"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_productlabel_mall_zebra
+msgid "Carpet Label (Zebra)"
+msgstr "لابل سجاد (Zebra)"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_stock_move_barcode_zebra
+#: model:ir.actions.report,name:acc_enhance.action_report_stock_move_line_barcode_zebra
+msgid "Lots Barcode (Zebra)"
+msgstr "باركود التشغيلات (Zebra)"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_product_template_zebra
+msgid "Product Barcode Price AD (Zebra)"
+msgstr "باركود المنتج بالسعر بعد الخصم (Zebra)"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_product_template2_zebra
+msgid "Product Barcode Price (Zebra)"
+msgstr "باركود المنتج بالسعر (Zebra)"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_barcode_pt_noprice_zebra
+msgid "Product Barcode (Zebra)"
+msgstr "باركود المنتج (Zebra)"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_product_product_zebra
+msgid "Product V Barcode Price AD (Zebra)"
+msgstr "باركود الصنف بالسعر بعد الخصم (Zebra)"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_product_product2_zebra
+msgid "Product V Barcode Price (Zebra)"
+msgstr "باركود الصنف بالسعر (Zebra)"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_barcode_pp_noprice_zebra
+msgid "Product V Barcode (Zebra)"
+msgstr "باركود الصنف (Zebra)"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_lot_barcode_price_zebra
+msgid "Lot Barcode Price (Zebra)"
+msgstr "باركود التشغيلة بالسعر (Zebra)"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_receipt_fresh_ar_escpos
+#: model:ir.actions.report,name:acc_enhance.action_report_receipt_fresh_sale_ar_escpos
+msgid "Thermal Receipt Ar (POS-80C)"
+msgstr "بيان فاتورة (POS-80C)"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_wholesale_receipt_fresh_ar_escpos
+msgid "Summaries Thermal Receipt Ar (POS-80C)"
+msgstr "ريسيت الجملة التفصيلي (POS-80C)"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_wholesale_receipt_fresh_ar_pt_escpos
+msgid "Summaries Thermal Receipt Ar PT (POS-80C)"
+msgstr "ريسيت الجملة (POS-80C)"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_receipt_fresh_ar_cn_escpos
+msgid "Thermal Receipt CN Ar (POS-80C)"
+msgstr "بيان بعد المرتجع (POS-80C)"
+
+#. module: acc_enhance
+#: model:ir.actions.report,name:acc_enhance.action_report_receipt_fresh_en_escpos
+msgid "Thermal Receipt En (POS-80C)"
+msgstr "بيان فاتورة إنجليزي (POS-80C)"
+
+#. module: acc_enhance
+#: model:ir.model,name:acc_enhance.model_barcode_label_size
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_barcode_label_size_form
+msgid "Barcode Label Size"
+msgstr "مقاس ملصق الباركود"
+
+#. module: acc_enhance
+#: model:ir.actions.act_window,name:acc_enhance.action_barcode_label_size
+#: model:ir.ui.menu,name:acc_enhance.menu_barcode_label_size
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_barcode_label_size_tree
+msgid "Barcode Label Sizes"
+msgstr "مقاسات ملصقات الباركود"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_barcode_label_size__name
+msgid "Size Name"
+msgstr "اسم المقاس"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_barcode_label_size__width_mm
+msgid "Width (mm)"
+msgstr "العرض (مم)"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_barcode_label_size__height_mm
+msgid "Height (mm)"
+msgstr "الارتفاع (مم)"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_barcode_label_size__gap_mm
+msgid "Label Gap (mm)"
+msgstr "الفراغ بين الملصقات (مم)"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_barcode_label_size__dpi
+msgid "Printer DPI"
+msgstr "دقة الطابعة (DPI)"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_barcode_label_size__sequence
+msgid "Sequence"
+msgstr "التسلسل"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_barcode_label_size__active
+msgid "Active"
+msgstr "نشط"
+
+#. module: acc_enhance
+#: model:ir.model.fields,field_description:acc_enhance.field_barcode_label_size__short_label
+msgid "Badge"
+msgstr "الاختصار"
+
+#. module: acc_enhance
+#: model_terms:ir.ui.view,arch_db:acc_enhance.view_barcode_label_size_form
+msgid "e.g. 5 cm × 2.5 cm"
+msgstr "مثال: 5 سم × 2.5 سم"
+
+#. module: acc_enhance
+#: model_terms:ir.actions.act_window,help:acc_enhance.action_barcode_label_size
+msgid "Define barcode sticker sizes (in millimeters) for Zebra EPL2 direct printing via QZ Tray."
+msgstr "قم بتحديد مقاسات ملصقات الباركود (بالمليمتر) للطباعة المباشرة على طابعات Zebra عبر QZ Tray."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/barcode_label_size.py:0
+msgid "Label width must be between 15 mm and 300 mm."
+msgstr "يجب أن يكون عرض الملصق بين 15 مم و300 مم."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/barcode_label_size.py:0
+msgid "Label height must be between 10 mm and 300 mm."
+msgstr "يجب أن يكون ارتفاع الملصق بين 10 مم و300 مم."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/barcode_label_size.py:0
+msgid "Label gap must be between 0 mm and 20 mm."
+msgstr "يجب أن يكون الفراغ بين الملصقات بين 0 مم و20 مم."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/models/barcode_label_size.py:0
+#: code:addons/acc_enhance/controllers/zebra_barcode.py:0
+msgid "Printer DPI must be between 72 and 600."
+msgstr "يجب أن تكون دقة الطابعة (DPI) بين 72 و600."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/controllers/zebra_barcode.py:0
+msgid "Width, height, gap, and DPI must be valid numbers."
+msgstr "يجب أن تكون قيم العرض والارتفاع والفراغ والدقة أرقاماً صحيحة."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/controllers/zebra_barcode.py:0
+msgid "Width must be between 15 mm and 300 mm."
+msgstr "يجب أن يكون العرض بين 15 مم و300 مم."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/controllers/zebra_barcode.py:0
+msgid "Height must be between 10 mm and 300 mm."
+msgstr "يجب أن يكون الارتفاع بين 10 مم و300 مم."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/controllers/zebra_barcode.py:0
+msgid "Gap must be between 0 mm and 20 mm."
+msgstr "يجب أن يكون الفراغ بين 0 مم و20 مم."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/controllers/zebra_barcode.py:0
+msgid "Selected size no longer exists."
+msgstr "المقاس المحدد لم يعد موجوداً."
+
+#. module: acc_enhance
+#. odoo-python
+#: code:addons/acc_enhance/controllers/zebra_barcode.py:0
+msgid "At least one barcode label size must remain."
+msgstr "يجب الإبقاء على مقاس باركود واحد على الأقل."
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Thermal Printing Settings (QZ Tray Direct & Crisp Vector PDFs)"
+msgstr "إعدادات الطباعة الحرارية (الطباعة المباشرة QZ وملفات PDF عالية الدقة)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Thermal Printers (This PC)"
+msgstr "طابعات الباركود والإيصالات (هذا الجهاز)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Scanning..."
+msgstr "جاري البحث..."
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Detect QZ"
+msgstr "اكتشاف QZ"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Zebra Barcodes (QZ EPL2)"
+msgstr "طابعة باركود Zebra (عبر QZ)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Manage Sizes"
+msgstr "إدارة المقاسات"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "e.g. ZDesigner TLP 2844"
+msgstr "مثال: ZDesigner TLP 2844"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Label Roll Size (QZ & PDF)"
+msgstr "مقاس الملصق (QZ و PDF)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Label Size"
+msgstr "مقاس الملصق"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Edit size"
+msgstr "تعديل المقاس"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Add new size"
+msgstr "إضافة مقاس جديد"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Delete size"
+msgstr "حذف المقاس"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "New Label Size"
+msgstr "مقاس ملصق جديد"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Edit Label Size"
+msgstr "تعديل مقاس الملصق"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Lock 2:1"
+msgstr "تثبيت نسبة 2:1"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Name (optional, e.g. 5 cm × 2.5 cm)"
+msgstr "الاسم (اختياري، مثال: 5 سم × 2.5 سم)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "W (mm)"
+msgstr "العرض (مم)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "H (mm)"
+msgstr "الارتفاع (مم)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Gap"
+msgstr "الفراغ"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Save Size"
+msgstr "حفظ المقاس"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Speed (1-4)"
+msgstr "السرعة (1-4)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Dark (0-15)"
+msgstr "الغمقان (0-15)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Def. Copies"
+msgstr "النسخ الافتراضية"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Ask copies on print"
+msgstr "السؤال عن عدد النسخ عند الطباعة"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Test QZ Label"
+msgstr "تجربة ملصق QZ"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Receipt Printer (QZ POS-80C)"
+msgstr "طابعة الإيصالات (POS-80C عبر QZ)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "e.g. POS-80C"
+msgstr "مثال: POS-80C"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Paper Roll Width (QZ & PDF)"
+msgstr "عرض بكرة الإيصال (QZ و PDF)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "80 mm (72 mm printable — POS-80C)"
+msgstr "80 مم (72 مم للطباعة — POS-80C)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "58 mm (48 mm printable)"
+msgstr "58 مم (48 مم للطباعة)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Custom (mm)..."
+msgstr "مقاس مخصص (مم)..."
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Printable"
+msgstr "عرض الطباعة"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "mm"
+msgstr "مم"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Auto-cut paper"
+msgstr "قص الورق تلقائياً"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Auto-cut paper after each copy"
+msgstr "قص الورق تلقائياً بعد كل نسخة"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Test QZ Receipt"
+msgstr "تجربة إيصال QZ"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Crisp Vector PDFs (No QZ Needed)"
+msgstr "ملفات PDF عالية الدقة (بدون QZ)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Crisp Vector PDF for standard Barcode reports"
+msgstr "تفعيل PDF عالي الدقة لتقارير الباركود العادية"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Crisp Vector PDF for standard Receipt reports"
+msgstr "تفعيل PDF عالي الدقة لتقارير الإيصالات العادية"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "When Clicking Standard PDF Print"
+msgstr "عند الضغط على طباعة PDF العادية"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Preview in New Tab (Recommended)"
+msgstr "معاينة في تبويب جديد (مستحسن)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Open Print Dialog Directly"
+msgstr "فتح نافذة الطباعة مباشرة"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Download PDF File"
+msgstr "تحميل ملف PDF"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Test PDF Label"
+msgstr "تجربة ملصق PDF"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Test PDF Receipt"
+msgstr "تجربة إيصال PDF"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Save Settings for This PC"
+msgstr "حفظ الإعدادات لهذا الجهاز"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Download override.crt (Trust Site)"
+msgstr "تحميل شهادة override.crt (توثيق الموقع)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Copy override.crt into C:\\Program Files\\QZ Tray\\ to trust this website permanently"
+msgstr "انسخ ملف override.crt إلى مجلد C:\\Program Files\\QZ Tray\\ لتوثيق الموقع بشكل دائم"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Copies per Item (Apply to All)"
+msgstr "عدد النسخ لكل صنف (تطبيق على الكل)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Number of Copies"
+msgstr "عدد النسخ"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Product / Lot"
+msgstr "المنتج / التشغيلة"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Copies"
+msgstr "النسخ"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Total labels to print:"
+msgstr "إجمالي الملصقات للطباعة:"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Target printer:"
+msgstr "الطابعة المحددة:"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "(Press Enter to print)"
+msgstr "(اضغط Enter للطباعة)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/xml/qz_printer_systray.xml:0
+msgid "Print Now"
+msgstr "طباعة الآن"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "Could not load qz-tray.min.js. Check internet connection."
+msgstr "تعذر تحميل ملف qz-tray.min.js. يرجى التحقق من اتصال الإنترنت."
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "Downloaded crisp PDF (allow popups or use New Tab mode)."
+msgstr "تم تحميل ملف PDF عالي الدقة (اسمح بالنوافذ المنبثقة أو استخدم وضع التبويب الجديد)."
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "Browser blocked the preview tab, so the crisp 203-DPI vector PDF was downloaded instead."
+msgstr "حظر المتصفح تبويب المعاينة، لذلك تم تحميل ملف PDF عالي الدقة بدلاً من ذلك."
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "No labels to print (copies = 0 or no records)."
+msgstr "لا توجد ملصقات للطباعة (عدد النسخ = 0 أو لم يتم تحديد سجلات)."
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "Printed %s label(s) [%s] to %s."
+msgstr "تمت طباعة %s ملصق [%s] على الطابعة %s."
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "QZ Tray error (%s). Downloaded raw .epl file instead. Check QZ Tray and the top-bar printer settings."
+msgstr "خطأ في QZ Tray (%s). تم تحميل ملف .epl بدلاً من الطباعة. يرجى مراجعة QZ Tray وإعدادات الطابعة بالأعلى."
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "No receipts found to print."
+msgstr "لا توجد إيصالات للطباعة."
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "Printed %s receipt copy/copies to %s."
+msgstr "تمت طباعة %s نسخة من الإيصال على الطابعة %s."
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "QZ Tray error (%s). Downloaded raw ESC/POS .bin file instead. Check QZ Tray and POS-80C printer name."
+msgstr "خطأ في QZ Tray (%s). تم تحميل ملف ESC/POS بدلاً من الطباعة. يرجى مراجعة QZ Tray واسم طابعة POS-80C."
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "Print Carpet Label — %s"
+msgstr "طباعة لابل سجاد — %s"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "Print Zebra Labels — %s"
+msgstr "طباعة ملصقات Zebra — %s"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "Print Receipt — %s"
+msgstr "طباعة إيصال — %s"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "QZ Tray not detected on this PC (%s). Crisp Vector PDFs still work without QZ Tray."
+msgstr "لم يتم اكتشاف QZ Tray على هذا الجهاز (%s). ملفات PDF عالية الدقة تعمل بدون QZ Tray."
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "Saved size: %s (%s × %s mm)"
+msgstr "تم حفظ المقاس: %s (%s × %s مم)"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "Could not save size: %s"
+msgstr "تعذر حفظ المقاس: %s"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "Label size deleted."
+msgstr "تم حذف مقاس الملصق."
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "Could not delete size: %s"
+msgstr "تعذر حذف المقاس: %s"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "Saved for this PC — Zebra: %s (%s) | Receipt: %s"
+msgstr "تم الحفظ لهذا الجهاز — باركود: %s (%s) | إيصالات: %s"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "Test QZ label (%s) printed to %s."
+msgstr "تمت طباعة ملصق تجريبي (%s) على الطابعة %s."
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "Zebra QZ test failed: %s"
+msgstr "فشلت تجربة طباعة Zebra عبر QZ: %s"
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "Test QZ receipt printed to %s."
+msgstr "تمت طباعة إيصال تجريبي على الطابعة %s."
+
+#. module: acc_enhance
+#. odoo-javascript
+#: code:addons/acc_enhance/static/src/js/qz_direct_print.js:0
+msgid "POS-80C QZ test failed: %s"
+msgstr "فشلت تجربة طباعة POS-80C عبر QZ: %s"
