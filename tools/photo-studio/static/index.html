@@ -267,10 +267,10 @@ $("add").onclick = run(async () => {
 });
 
 /* ---- 2. make and review ---- */
-const LABELS = {new: "Waiting for your review", approved: "Approved", rejected: "Rejected", uploaded: "In the store"};
+const LABELS = {new: "Waiting for your review", approved: "Approved, not in the store yet", rejected: "Rejected", uploaded: "In the store"};
 function summary(job) {
   const count = s => job.results.filter(r => r.status === s).length;
-  return ["new", "approved", "uploaded"].filter(count).map(s => count(s) + " " + {new: "to review", approved: "approved", uploaded: "in the store"}[s]).join(", ") || "No photos yet";
+  return ["new", "approved", "uploaded"].filter(count).map(s => count(s) + " " + {new: "to review", approved: "approved, not uploaded", uploaded: "in the store"}[s]).join(", ") || "No photos yet";
 }
 function renderMake() {
   if (!state.jobs.length) {
@@ -309,6 +309,7 @@ function renderResult(job, r) {
   return `<div class="result ${r.status}" data-result="${r.id}"><div class="pair"><figure><canvas></canvas><figcaption>Original</figcaption></figure>
     <figure><a href="/photos/${r.file}" target="_blank"><img alt="Generated photo" src="/photos/${r.file}"></a><figcaption>Generated. Click to see it full size.</figcaption></figure></div>
     <div class="row"><span class="tag ${r.status}">${LABELS[r.status]}</span>
+    ${r.status === "approved" ? `<button class="main" data-send ${busy ? "disabled" : ""}>Upload to the store</button>` : ""}
     ${done ? "" : `${r.status !== "approved" ? '<button class="main" data-status="approved">Approve</button>' : ""}${r.status !== "rejected" ? '<button data-status="rejected">Reject</button>' : ""}${r.status !== "new" ? '<button class="plain" data-status="new">Undo</button>' : ""}
     ${others.length ? `<select data-move aria-label="Move to another product"><option value="">Belongs to another product?</option>${others.map(j => `<option value="${j.id}">${esc(fullName(j))}</option>`).join("")}</select>` : ""}`}</div></div>`;
 }
@@ -361,6 +362,7 @@ $("make").onclick = run(async e => {
   await savePrompt();
   if (b.dataset.job) { current = b.dataset.job; render(); scrollTo(0, 0); }
   else if (b.dataset.fix) { await navigator.clipboard.writeText(FIXES[b.dataset.fix][1]); await api("/api/active", {id: current}); state.active = current; waiting(); toast("Follow-up copied. Paste it in the same Gemini chat."); }
+  else if ("send" in b.dataset) { const id = b.closest("[data-result]").dataset.result; await send(approved().filter(a => a.r.id === id), b); }
   else if (b.dataset.status) { await api("/api/result", {id: b.closest("[data-result]").dataset.result, status: b.dataset.status}); await refresh(); }
   else if (b.dataset.do) await actions[b.dataset.do]();
 });
@@ -405,19 +407,20 @@ function renderUpload() {
 $("upload").onchange = run(async e => {
   await api("/api/result", {id: e.target.closest("[data-result]").dataset.result, target: e.target.value}); await refresh();
 });
-$("upload").onclick = run(async e => {
-  if (e.target.id !== "send" || busy) return;
-  const list = approved(), n = list.length + (list.length === 1 ? " photo" : " photos");
+async function send(list, button) {
+  if (busy || !list.length) return;
+  const n = list.length + (list.length === 1 ? " photo" : " photos");
   if (!await ask("Upload " + n + "?", "They will appear on the product pages of " + storeName + " straight away.", "Upload " + n)) return;
   busy = true; let sent = 0; const failed = [];
   for (const {job, r} of list) {
-    $("send").disabled = true; $("send").textContent = `Uploading ${sent + failed.length + 1} of ${list.length}…`;
+    button.disabled = true; button.textContent = `Uploading ${sent + failed.length + 1} of ${list.length}…`;
     try { await api("/api/upload?result=" + r.id, await uploadJpeg(r)); sent++; }
     catch (err) { failed.push(fullName(job) + ": " + err.message); }
   }
   busy = false; shown = ""; await refresh();
   failed.length ? toast(`${sent} uploaded, ${failed.length} failed. ${failed[0]}`, true) : toast(n + " uploaded.");
-});
+}
+$("upload").onclick = run(async e => { if (e.target.id === "send") await send(approved(), e.target); });
 
 /* ---- templates ---- */
 let templates;
