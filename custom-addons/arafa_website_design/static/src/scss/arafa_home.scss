@@ -321,11 +321,10 @@
         font-weight: 600;
         font-size: 15px;
         line-height: 20px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        min-width: 0;
         @include ar-lining;
-        .o_arafa_unit { color: $ar-ink2; font-weight: 400; font-size: 12px; }
+        > span:first-child { white-space: nowrap; }
+        .o_arafa_unit { color: $ar-ink2; font-weight: 400; font-size: 12px; white-space: nowrap; }
         .o_arafa_strike { display: block; margin-left: 0; font-size: 12px; line-height: 16px; }
     }
     .o_arafa_card_cta {
