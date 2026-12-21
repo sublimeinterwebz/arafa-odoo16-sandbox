@@ -14,7 +14,7 @@ The first time, it asks for your Odoo email. The API key is read from `Downloads
 
 1. **Choose products.** Filter by category, tag, or "No extra photos yet", and tick the colours or designs you want.
 2. **Make and review.** Press *Copy photo* and paste it in Gemini, then *Copy prompt* and paste it. Download the photo you like in Gemini. It appears beside the original, where you approve or reject it.
-3. **Upload.** Approved photos join the extra photos on the product page. The main photo doesn't change.
+3. **Upload.** Approved photos join the extra photos on the product page. The main photo doesn't change. You can also upload from the review step. A product leaves the list once its photos are in the store, and stays under *Upload*, where you can make another.
 
 Prompts come from a template for each product type, which you can edit in the *Prompt templates* tab.
 

@@ -5,10 +5,12 @@ Reads are limited to a fixed list of methods. The single write is
 database are fixed, so the live database can't be reached by a settings mistake.
 """
 import base64
+import http.client
 import json
 import os
 import re
 import ssl
+import time
 import urllib.error
 import urllib.request
 
@@ -17,10 +19,15 @@ ODOO_DB = "staging"
 
 READ_METHODS = {"search", "search_read", "search_count", "read", "fields_get"}
 PAGE_SIZE = 20
+RETRY_WAITS = (2, 5, 10)  # seconds
 
 
 class OdooError(Exception):
     pass
+
+
+class ConnectionDropped(OdooError):
+    """The request didn't get through, so sending it again may work."""
 
 
 def _ssl_context():
@@ -73,11 +80,14 @@ class OdooClient:
             with urllib.request.urlopen(request, timeout=timeout, context=self._context) as response:
                 answer = json.load(response)
         except urllib.error.HTTPError as error:
-            raise OdooError("The store answered with error %s. Try again in a minute." % error.code)
-        except (OSError, ValueError) as error:
-            raise OdooError("Couldn't reach the store: %s" % error)
+            raise ConnectionDropped("The store answered with error %s. Try again in a minute." % error.code)
+        except (OSError, ValueError, http.client.HTTPException) as error:
+            raise ConnectionDropped("Couldn't reach the store: %s" % error)
         if "error" in answer:
             data = answer["error"].get("data") or {}
+            # Odoo raises this when a large request is cut off on the way in.
+            if data.get("name", "").endswith(("ClientDisconnected", "exceptions.BadRequest")):
+                raise ConnectionDropped("The connection dropped while sending. Try again.")
             raise OdooError(data.get("message") or answer["error"].get("message") or "Unknown store error")
         return answer.get("result")
 
@@ -249,7 +259,18 @@ class OdooClient:
         `target` is "variant-12" or "template-7". `source` identifies the approved
         photo: if it is already on that target (say, the connection dropped after
         the store saved it), the existing record is returned instead of a copy.
+        That check also makes it safe to try again when the connection drops.
         """
+        for wait in RETRY_WAITS:
+            try:
+                return self._add_product_image(target, name, image, source)
+            except ConnectionDropped:
+                if not self._has_source_url:
+                    raise
+                time.sleep(wait)
+        return self._add_product_image(target, name, image, source)
+
+    def _add_product_image(self, target, name, image, source):
         kind, record_id = target.split("-")
         field = {"variant": "product_variant_id", "template": "product_tmpl_id"}[kind]
         values = {"name": name, "image_1920": base64.b64encode(image).decode(), field: int(record_id)}

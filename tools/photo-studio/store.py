@@ -53,6 +53,9 @@ class Store:
             saved = json.loads(self.templates_file.read_text("utf-8"))
             if prompts.valid_templates(saved):
                 self.templates = saved
+        for job in self.jobs:
+            if "done" not in job:
+                self._update_done(job)
 
     def save(self):
         write_json(self.jobs_file, self.jobs)
@@ -79,6 +82,17 @@ class Store:
                 return job
         raise StoreError("That product is no longer in your list.")
 
+    @staticmethod
+    def _update_done(job):
+        """A job is done once a photo is in the store and none is waiting."""
+        statuses = {r["status"] for r in job["results"]}
+        job["done"] = "uploaded" in statuses and not statuses & {"new", "approved"}
+
+    def reopen_job(self, job_id):
+        with self.lock:
+            self.job(job_id)["done"] = False
+            self.save()
+
     def _rebuild(self, job):
         job["prompt"] = prompts.build_prompt(self.templates, job["name"], job["facts"], job["scene"])
         job["prompt_edited"] = False
@@ -90,6 +104,7 @@ class Store:
         with self.lock:
             for job in self.jobs:
                 if job["template_id"] == product["id"] and job["look"] == look["label"]:
+                    self.reopen_job(job["id"])
                     return job
             job_id = uuid.uuid4().hex[:12]
             source = "%s-original.%s" % (job_id, kind)
@@ -108,6 +123,7 @@ class Store:
                 # Fabric photos put the chosen colour on the left and a swatch card on the right.
                 "crop_left": facts["kind"] == "fabric",
                 "results": [],
+                "done": False,
             }
             self._rebuild(job)
             self.jobs.append(job)
@@ -163,6 +179,7 @@ class Store:
                     "uploaded": {}, "added": time.time(),
                 }
             )
+            job["done"] = False
             self.save()
             return result_id
 
@@ -182,6 +199,7 @@ class Store:
                 if changes["status"] not in ("new", "approved", "rejected"):
                     raise StoreError("Unknown status")
                 result["status"] = changes["status"]
+                self._update_done(job)
             if "target" in changes:
                 if changes["target"] not in ("look", "all"):
                     raise StoreError("Unknown choice")
@@ -192,12 +210,16 @@ class Store:
                 result["status"] = "new"
                 result["target"] = "all" if other["only_look"] else "look"
                 other["results"].append(result)
+                other["done"] = False
+                self._update_done(job)
             self.save()
 
     def upload(self, client, result_id, image):
         """Send one approved photo to the store. Safe to repeat after a failure."""
         with self.lock:
             job, result = self.result(result_id)
+            if result["status"] == "uploaded":
+                return
             if result["status"] != "approved":
                 raise StoreError("Only approved photos can be uploaded.")
             if not image_type(image):
@@ -214,6 +236,7 @@ class Store:
                     )
                     self.save()
             result["status"] = "uploaded"
+            self._update_done(job)
             self.save()
 
 

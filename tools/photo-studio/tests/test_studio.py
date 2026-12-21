@@ -13,7 +13,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import prompts
 from app import App, key_from_docx, make_handler
-from odoo_client import OdooClient, OdooError
+import odoo_client
+from odoo_client import ConnectionDropped, OdooClient, OdooError
 from store import DownloadsWatcher, Store, StoreError
 
 PNG = base64.b64decode(
@@ -154,8 +155,37 @@ class StoreTests(unittest.TestCase):
         self.assertEqual([m for m, _ in client.created], ["product.image"] * 2)
         self.assertEqual([v["product_variant_id"] for _, v in client.created], [7, 8])
         self.assertNotIn("product_tmpl_id", client.created[0][1])
-        with self.assertRaises(StoreError):
-            self.store.upload(client, result_id, PNG)
+        self.store.upload(client, result_id, PNG)  # a second click changes nothing
+        self.assertEqual(len(client.created), 2)
+
+    def test_finished_products_leave_the_list_until_reopened(self):
+        job, first = self.result()
+        second = self.store.add_result(job["id"], PNG, "test")
+        self.store.update_result(first, {"status": "approved"})
+        self.store.upload(FakeRpc(), first, PNG)
+        self.assertFalse(job["done"])  # the second photo still needs a review
+        self.store.update_result(second, {"status": "rejected"})
+        self.assertTrue(job["done"])
+        self.store.add_job(product(looks=2), look("7"), PNG)
+        self.assertFalse(job["done"])
+
+    def test_dropped_connections_are_retried_without_copies(self):
+        waits, odoo_client.RETRY_WAITS = odoo_client.RETRY_WAITS, (0, 0)
+        self.addCleanup(setattr, odoo_client, "RETRY_WAITS", waits)
+        client = FakeRpc()
+        real, drops = client._rpc, []
+
+        def flaky(service, method, args, timeout=60):
+            if args[4:5] == ["create"] and len(drops) < 2:
+                drops.append(1)
+                if len(drops) == 2:
+                    real(service, method, args)  # saved, but the answer was lost
+                raise ConnectionDropped("dropped")
+            return real(service, method, args)
+
+        client._rpc = flaky
+        self.assertEqual(client.add_product_image("variant-7", "x", PNG, "photo-studio:1"), 101)
+        self.assertEqual(len(client.created), 1)
 
     def test_retry_after_a_failure_makes_no_copies(self):
         _, result_id = self.result()

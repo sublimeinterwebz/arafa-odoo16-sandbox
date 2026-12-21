@@ -167,6 +167,8 @@ class App:
             self.store.remove_job(data["id"])
             if self.active == data["id"]:
                 self.active = None
+        elif path == "/api/job/reopen":
+            self.store.reopen_job(data["id"])
         elif path == "/api/active":
             self.store.job(data["id"])
             self.active = data["id"]

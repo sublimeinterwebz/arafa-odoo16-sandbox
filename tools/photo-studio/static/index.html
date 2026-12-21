@@ -127,6 +127,7 @@ dialog label{display:block;margin-bottom:12px;font-size:14px}dialog input{width:
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const open = () => state.jobs.filter(j => !j.done);
 const fullName = j => j.name + (j.look ? " · " + j.look : "");
 let tab = "choose", state = {jobs: [], kinds: {}}, current = null, shown = "", lastNotice = null, page = 0, busy = false;
 const picked = new Map();
@@ -229,7 +230,7 @@ function renderProducts() {
       p.extra_images ? p.extra_images + " shared extra photos" : ""].filter(Boolean).join(", ");
     return `<div class="product"><h3>${esc(p.name)}</h3><span class="hint">${esc(info)}</span><div class="looks">${p.looks.map((l, li) => {
       const key = p.id + "|" + l.label;
-      const inList = state.jobs.some(j => j.template_id === p.id && j.look === l.label);
+      const inList = open().some(j => j.template_id === p.id && j.look === l.label);
       const notes = [l.sizes.length > 1 ? l.sizes.length + " sizes" : l.sizes[0], l.extra_images ? l.extra_images + " extra photos" : "", inList ? "in your list" : ""].filter(Boolean);
       return `<button class="look" data-p="${pi}" data-l="${li}" aria-pressed="${picked.has(key)}" ${l.photo ? "" : "disabled"}>
         ${l.photo ? `<img loading="lazy" alt="" src="/api/thumbnail?ref=${l.photo}">` : '<div class="none">No photo in the store</div>'}
@@ -273,13 +274,13 @@ function summary(job) {
   return ["new", "approved", "uploaded"].filter(count).map(s => count(s) + " " + {new: "to review", approved: "approved, not uploaded", uploaded: "in the store"}[s]).join(", ") || "No photos yet";
 }
 function renderMake() {
-  if (!state.jobs.length) {
-    $("make").innerHTML = '<div class="empty"><h2>No products chosen yet</h2><p>Choose products first, and their prompts will appear here.</p><button class="main" data-do="choose">Choose products</button></div>';
+  if (!open().length) {
+    $("make").innerHTML = `<div class="empty"><h2>${state.jobs.length ? "All done" : "No products chosen yet"}</h2><p>${state.jobs.length ? "Every photo here is in the store. Finished products are listed under Upload." : "Choose products first, and their prompts will appear here."}</p>`+'<button class="main" data-do="choose">Choose products</button></div>';
     return;
   }
-  const job = state.jobs.find(j => j.id === current) || state.jobs[0]; current = job.id;
+  const job = open().find(j => j.id === current) || open()[0]; current = job.id;
   $("make").innerHTML = `${state.downloads_blocked ? '<p class="warn">Photo Studio can\'t see your Downloads folder, so new photos won\'t appear on their own. Allow Terminal in System Settings, Privacy & Security, Files and Folders, or drop photos on the page.</p>' : ""}
-  <div class="make"><div class="queue">${state.jobs.map(j => `<button data-job="${j.id}" aria-current="${j.id === current}"><img alt="" src="/photos/${j.source}"><span>${esc(fullName(j))}<small>${summary(j)}</small></span></button>`).join("")}</div>
+  <div class="make"><div class="queue">${open().map(j => `<button data-job="${j.id}" aria-current="${j.id === current}"><img alt="" src="/photos/${j.source}"><span>${esc(fullName(j))}<small>${summary(j)}</small></span></button>`).join("")}</div>
   <div class="panel"><div class="row"><h2>${esc(fullName(job))}</h2><button class="plain" data-do="remove" style="margin-left:auto">Remove from list</button></div>
     <div class="work"><div><canvas id="source"></canvas>
       <label class="hint" style="display:block;margin-top:8px"><input type="checkbox" id="crop" ${job.crop_left ? "checked" : ""}>Use only the left half of wide photos (hides the swatch card)</label></div>
@@ -305,7 +306,7 @@ function waiting() {
     : "Your next Gemini download will go to " + fullName(active) + ". Copy this prompt to switch.";
 }
 function renderResult(job, r) {
-  const done = r.status === "uploaded" || Object.keys(r.uploaded).length, others = state.jobs.filter(j => j.id !== job.id);
+  const done = r.status === "uploaded" || Object.keys(r.uploaded).length, others = open().filter(j => j.id !== job.id);
   return `<div class="result ${r.status}" data-result="${r.id}"><div class="pair"><figure><canvas></canvas><figcaption>Original</figcaption></figure>
     <figure><a href="/photos/${r.file}" target="_blank"><img alt="Generated photo" src="/photos/${r.file}"></a><figcaption>Generated. Click to see it full size.</figcaption></figure></div>
     <div class="row"><span class="tag ${r.status}">${LABELS[r.status]}</span>
@@ -394,7 +395,7 @@ function renderUpload() {
   const card = ({job, r}) => {
     const where = job.only_look || r.target === "all" ? "Shows on every colour of this product" : "Shows only on “" + job.look + "”" + (job.variant_ids.length > 1 ? ", in all its sizes" : "");
     return `<article data-result="${r.id}"><img alt="" src="/photos/${r.file}"><div><h3>${esc(fullName(job))}</h3>
-    ${r.status === "uploaded" ? `<span class="tag uploaded">In the store</span>` : job.only_look ? '<span class="hint">Added to the product page</span>'
+    ${r.status === "uploaded" ? `<span class="tag uploaded">In the store</span>${job.done ? `<br><button class="plain" data-reopen="${job.id}" style="padding-left:0">Make another photo</button>` : ""}` : job.only_look ? '<span class="hint">Added to the product page</span>'
       : Object.keys(r.uploaded).length ? `<span class="hint">Partly uploaded. Upload again to finish.</span>`
       : `<select aria-label="Where it shows"><option value="look" ${r.target === "look" ? "selected" : ""}>Only this colour or design</option><option value="all" ${r.target === "all" ? "selected" : ""}>Every colour of this product</option></select><span class="hint">${esc(where)}</span>`}</div></article>`;
   };
@@ -420,7 +421,10 @@ async function send(list, button) {
   busy = false; shown = ""; await refresh();
   failed.length ? toast(`${sent} uploaded, ${failed.length} failed. ${failed[0]}`, true) : toast(n + " uploaded.");
 }
-$("upload").onclick = run(async e => { if (e.target.id === "send") await send(approved(), e.target); });
+$("upload").onclick = run(async e => {
+  if (e.target.id === "send") await send(approved(), e.target);
+  else if (e.target.dataset.reopen) { await api("/api/job/reopen", {id: e.target.dataset.reopen}); current = e.target.dataset.reopen; await refresh(); show("make"); }
+});
 
 /* ---- templates ---- */
 let templates;
@@ -445,14 +449,17 @@ $("templates").onclick = run(async e => {
 });
 
 /* ---- refresh ---- */
+let asked = 0, answered = 0;
 async function refresh() {
-  state = await api("/api/state");
+  const mine = ++asked, latest = await api("/api/state");
+  if (mine < answered) return;  // a newer answer is already on the page
+  answered = mine; state = latest;
   if (state.notice && state.notice.id !== lastNotice) { if (lastNotice !== null) toast(state.notice.text); lastNotice = state.notice.id; }
   if (lastNotice === null) lastNotice = 0;
   render();
 }
 function render() {
-  const waitingCount = state.jobs.length, ready = approved().length;
+  const waitingCount = open().length, ready = approved().length;
   $("count-make").textContent = waitingCount ? `(${waitingCount})` : ""; $("count-upload").textContent = ready ? `(${ready})` : "";
   if (busy) return;
   const key = JSON.stringify([tab, state.jobs, current, state.downloads_blocked]);
