@@ -252,6 +252,7 @@
 <t t-set="dom" t-value="website.sale_product_domain() + [('is_published', '=', True)]"/>
 <t t-set="tag_best" t-value="Tag.search([('name', '=ilike', 'Best Seller')], limit=1)"/>
 <t t-set="tag_picks" t-value="Tag.search([('name', '=ilike', &quot;Arafa's Pick&quot;)], limit=1)"/>
+<t t-set="tag_new" t-value="Tag.search([('name', '=ilike', 'New Arrival')], limit=1)"/>
 <t t-set="tag_look" t-value="Tag.search([('name', '=ilike', 'Shop the Look')], limit=1)"/>
 <t t-set="tops" t-value="request.env['product.public.category'].search([('parent_id', '=', False)])"/>
 <t t-set="dom_best" t-value="[('product_tag_ids', 'in', tag_best.ids)]"/>
@@ -259,14 +260,16 @@
 <t t-set="dom_picks" t-value="[('product_tag_ids', 'in', tag_picks.ids)]"/>
 <t t-set="has_picks" t-value="Product.search_count(dom + dom_picks)"/>
 <t t-set="dom_picks" t-value="dom + (dom_picks if has_picks else [])"/>
+<t t-set="dom_new" t-value="[('product_tag_ids', 'in', tag_new.ids)]"/>
+<t t-set="dom_new" t-value="dom + (dom_new if Product.search_count(dom + dom_new) else [])"/>
 <t t-set="best" t-value="Product.search(dom_best, order='website_sequence, id', limit=8)"/>
 <t t-set="picks" t-value="Product.search(dom_picks, order='website_sequence, id', offset=0 if has_picks else 8, limit=8)"/>
-<t t-set="newest" t-value="Product.search(dom, order='create_date desc, id desc', limit=8)"/>
+<t t-set="newest" t-value="Product.search(dom_new, order='create_date desc, id desc', limit=8)"/>
 <t t-foreach="tops" t-as="c">
 <t t-set="in_c" t-value="[('public_categ_ids', 'child_of', c.id)]"/>
 <t t-set="best" t-value="best | Product.search(dom_best + in_c, order='website_sequence, id', limit=8)"/>
 <t t-set="picks" t-value="picks | Product.search(dom_picks + in_c, order='website_sequence, id', limit=8)"/>
-<t t-set="newest" t-value="newest | Product.search(dom + in_c, order='create_date desc, id desc', limit=8)"/>
+<t t-set="newest" t-value="newest | Product.search(dom_new + in_c, order='create_date desc, id desc', limit=8)"/>
 </t>
 <t t-set="look" t-value="Product.search(dom + [('product_tag_ids', 'in', tag_look.ids)], order='website_sequence, id', limit=3)"/>
 <t t-if="not look"><t t-foreach="[13, 2, 6]" t-as="cid"><t t-set="look" t-value="look + Product.search(dom + [('public_categ_ids', 'child_of', cid), ('id', 'not in', look.ids)], order='website_sequence, id', limit=1)"/></t></t>
