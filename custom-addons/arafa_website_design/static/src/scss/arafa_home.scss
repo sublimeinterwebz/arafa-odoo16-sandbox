@@ -1,0 +1,435 @@
+// Homepage sections and the shared product card.
+
+#wrapwrap {
+    .o_arafa_label { @include ar-label; }
+    .o_arafa_olive { color: $ar-secondary; }
+    .o_arafa_muted { color: $ar-ink2; }
+    .o_arafa_title {
+        font: 600 15px/22px $ar-sans;
+        letter-spacing: .15px;
+        color: $ar-ink;
+        margin: 0;
+    }
+    .o_arafa_ellipsis { @include ar-ellipsis; }
+    .o_arafa_strike {
+        color: $ar-outline;
+        margin-left: 6px;
+        font-weight: 400;
+    }
+
+    // Every section heading: one size, one line.
+    .o_arafa_display {
+        font-family: $ar-serif;
+        font-weight: 500;
+        font-size: unquote("clamp(22px, 6.4vw, 28px)");
+        line-height: 1.2;
+        margin: 0 0 $ar-head-gap;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        @include ar-desktop { font-size: 42px; letter-spacing: -.25px; }
+    }
+
+    // Uniform section spacing.
+    .o_arafa_sec {
+        padding-top: $ar-sec-y;
+        padding-bottom: $ar-sec-y;
+        @include ar-desktop { padding-top: $ar-sec-y-lg; padding-bottom: $ar-sec-y-lg; }
+    }
+    .o_arafa_band {
+        background-color: $ar-s-low;
+        border-top: 1px solid $ar-line;
+        border-bottom: 1px solid $ar-line;
+    }
+    .o_arafa_shead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: $ar-head-gap;
+        .o_arafa_display { margin-bottom: 0; }
+    }
+
+    // ---- Hero -----------------------------------------------------------
+    .o_arafa_hero {
+        position: relative;
+        background-color: $ar-inv;
+        color: #fff;
+    }
+    .o_arafa_slides {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        &::-webkit-scrollbar { display: none; }
+    }
+    .o_arafa_slide {
+        flex: 0 0 100%;
+        scroll-snap-align: start;
+        position: relative;
+        display: block;
+        height: unquote("min(560px, 78vh)");
+        min-height: 460px;
+        color: #fff;
+        text-decoration: none;
+        overflow: hidden;
+        &::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(30, 27, 25, .05) 15%, rgba(30, 27, 25, .6) 45%, rgba(30, 27, 25, .9) 100%);
+            pointer-events: none;
+        }
+        @include ar-desktop {
+            height: 640px;
+            &::after {
+                background: linear-gradient(90deg, rgba(30, 27, 25, .78) 0%, rgba(30, 27, 25, .35) 45%, rgba(30, 27, 25, 0) 70%),
+                            linear-gradient(180deg, rgba(30, 27, 25, 0) 55%, rgba(30, 27, 25, .75) 100%);
+            }
+        }
+    }
+    .o_arafa_slide_img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .o_arafa_slide_caption {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 52px;
+        z-index: 2;
+        @include ar-desktop { bottom: 72px; }
+    }
+    .o_arafa_slide_label { color: #F6D5C1; }
+    .o_arafa_slide_title {
+        font: 500 32px/38px $ar-serif;
+        color: #fff;
+        margin: 8px 0;
+        max-width: 15ch;
+        text-wrap: balance;
+        @include ar-desktop { font-size: 56px; line-height: 64px; letter-spacing: -.5px; }
+    }
+    .o_arafa_slide_text {
+        margin: 0;
+        max-width: 46ch;
+        color: rgba(255, 255, 255, .86);
+    }
+    .o_arafa_hero_controls {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 3;
+        padding-bottom: 22px;
+        pointer-events: none;
+    }
+    .o_arafa_dots {
+        display: flex;
+        gap: 6px;
+        pointer-events: auto;
+    }
+    .o_arafa_dot {
+        width: 8px;
+        height: 8px;
+        padding: 0;
+        border: 0;
+        border-radius: 9px;
+        background: rgba(248, 239, 235, .5);
+        transition: width .25s;
+        position: relative;
+        // 44px touch target around the small dot
+        &::before { content: ""; position: absolute; inset: -18px -4px; }
+        &[aria-selected="true"] { width: 24px; background: $ar-inv-primary; }
+    }
+
+    // ---- Category carousel ---------------------------------------------
+    .o_arafa_cnav { display: flex; gap: 8px; flex: none; }
+    .o_arafa_cbtn {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 1px solid $ar-line;
+        background: $ar-s-low;
+        color: $ar-ink;
+        display: grid;
+        place-items: center;
+        font-size: 20px;
+        &:hover { border-color: $ar-primary; }
+    }
+    .o_arafa_ccar {
+        display: flex;
+        gap: 16px;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        overscroll-behavior-x: contain;
+        &::-webkit-scrollbar { display: none; }
+    }
+    .o_arafa_ccard {
+        flex: 0 0 62%;
+        aspect-ratio: unquote("1 / 1");
+        scroll-snap-align: start;
+        position: relative;
+        border-radius: 4px;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        background: $ar-primary-c;
+        text-decoration: none;
+        img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform .5s $ar-ease;
+        }
+        &::after { content: ""; position: absolute; inset: 0; background: rgba(30, 27, 25, .34); }
+        span {
+            position: relative;
+            z-index: 1;
+            color: $ar-inv-ink;
+            font: 500 28px/34px $ar-serif;
+            padding: 0 16px;
+            text-wrap: balance;
+        }
+        &:hover img { transform: scale(1.05); }
+        @include ar-desktop { flex-basis: calc(33.333% - 11px); }
+    }
+
+    // ---- Collections: tabs, chips, grid ---------------------------------
+    .o_arafa_tabs {
+        display: flex;
+        border-bottom: 1px solid $ar-line;
+        margin: 0 0 16px;
+    }
+    .o_arafa_tab {
+        flex: 1;
+        padding: 12px 4px;
+        background: none;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+        color: $ar-ink2;
+        &[aria-selected="true"] { border-color: $ar-primary; color: $ar-ink; }
+        @include ar-desktop { flex: none; padding: 12px 24px; }
+    }
+    .o_arafa_chips {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding: 2px 0 4px;
+        &::-webkit-scrollbar { display: none; }
+    }
+    .o_arafa_chip {
+        flex: none;
+        height: 32px;
+        padding: 0 16px;
+        border-radius: 999px;
+        border: 1px solid $ar-line;
+        background: $ar-s-lowest;
+        color: $ar-ink;
+        white-space: nowrap;
+        &:hover { border-color: $ar-primary; }
+        &[aria-pressed="true"] { background: $ar-primary; border-color: $ar-primary; color: #fff; }
+    }
+    .o_arafa_grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-top: 20px;
+        &[hidden] { display: none; }
+        @media (min-width: 700px) { grid-template-columns: repeat(3, 1fr); }
+        @media (min-width: 1100px) { grid-template-columns: repeat(4, 1fr); gap: 24px; }
+    }
+    .o_arafa_empty {
+        padding: 32px 16px;
+        text-align: center;
+        color: $ar-ink2;
+        border: 1px dashed $ar-line;
+        border-radius: 4px;
+        margin: 20px 0 0;
+    }
+    .o_arafa_more { text-align: center; margin-top: 24px; }
+
+    // ---- Product card ----------------------------------------------------
+    .o_arafa_card {
+        background: $ar-s-low;
+        border: 1px solid $ar-line;
+        border-radius: 4px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        &[hidden] { display: none; }
+    }
+    .o_arafa_card_media {
+        position: relative;
+        display: block;
+        aspect-ratio: unquote("3 / 4");
+        overflow: hidden;
+        background: $ar-s-high;
+        img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform .5s $ar-ease;
+        }
+    }
+    .o_arafa_card:hover .o_arafa_card_media img { transform: scale(1.05); }
+    .o_arafa_tag {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        z-index: 2;
+        padding: 2px 8px;
+        border-radius: 2px;
+        background: $ar-tertiary;
+        color: #fff;
+        @include ar-label;
+    }
+    .o_arafa_card_body {
+        display: block;
+        padding: 10px 10px 12px;
+        flex: 1;
+        text-decoration: none;
+        min-width: 0;
+    }
+    .o_arafa_spec {
+        margin: 2px 0 0;
+        font-size: 12px;
+        line-height: 18px;
+        color: $ar-ink2;
+    }
+    .o_arafa_card_foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        border-top: 1px solid $ar-line;
+        padding: 6px 4px 6px 10px;
+        min-height: 52px;
+    }
+    .o_arafa_price {
+        color: $ar-tertiary;
+        font-weight: 600;
+        font-size: 15px;
+        line-height: 20px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        @include ar-lining;
+        .o_arafa_unit { color: $ar-ink2; font-weight: 400; font-size: 12px; }
+        .o_arafa_strike { display: block; margin-left: 0; font-size: 12px; line-height: 16px; }
+    }
+    .o_arafa_card_cta {
+        @include ar-label;
+        flex: none;
+        min-height: 40px;
+        padding: 0 8px;
+        display: inline-flex;
+        align-items: center;
+        color: $ar-ink;
+        text-decoration: none;
+        &:hover { color: $ar-tertiary; }
+    }
+
+    // ---- Shop the Look --------------------------------------------------
+    .o_arafa_look_grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+        @include ar-desktop { grid-template-columns: 7fr 5fr; gap: 40px; align-items: center; }
+    }
+    .o_arafa_look_media {
+        position: relative;
+        border-radius: 4px;
+        overflow: hidden;
+        aspect-ratio: unquote("4 / 3");
+        background: $ar-s-high;
+        img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    }
+    .o_arafa_hot {
+        position: absolute;
+        width: 44px;
+        height: 44px;
+        margin: -22px 0 0 -22px;
+        padding: 0;
+        border: 0;
+        background: none;
+        display: grid;
+        place-items: center;
+        span {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .92);
+            border: 1px solid $ar-outline;
+            display: grid;
+            place-items: center;
+            transition: transform .15s;
+            &::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: $ar-primary; }
+        }
+        &.o_active span, &:hover span { transform: scale(1.18); box-shadow: 0 0 0 6px rgba(255, 255, 255, .35); }
+    }
+    .o_arafa_look_items { border-top: 1px solid $ar-line; }
+    .o_arafa_look_item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 4px;
+        border-bottom: 1px solid $ar-line;
+        transition: background .15s;
+        &.o_active { background: $ar-s-high; }
+    }
+    .o_arafa_look_link { flex: 1; min-width: 0; text-decoration: none; color: $ar-ink; }
+    .o_arafa_price_line { margin: 2px 0 0; @include ar-lining; }
+
+    // ---- Heritage -------------------------------------------------------
+    .o_arafa_heritage_grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+        @include ar-desktop { grid-template-columns: 7fr 5fr; gap: 48px; align-items: center; }
+    }
+    .o_arafa_heritage_media {
+        border-radius: 4px;
+        overflow: hidden;
+        aspect-ratio: unquote("4 / 3");
+        background: $ar-s-high;
+        img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    }
+    .o_arafa_heritage_text {
+        // The story headline is long: it may wrap, unlike section headings.
+        .o_arafa_display { margin: 8px 0 12px; white-space: normal; text-wrap: balance; }
+        p { margin: 0 0 20px; }
+    }
+
+    // ---- Assurance strip ------------------------------------------------
+    .o_arafa_assure {
+        display: grid;
+        gap: 18px;
+        padding: $ar-sec-y 0;
+        @include ar-desktop { padding: $ar-sec-y-lg 0; }
+        @media (min-width: 800px) { grid-template-columns: repeat(3, 1fr); }
+    }
+    .o_arafa_assure_item {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        .fa { color: $ar-primary; font-size: 22px; width: 24px; text-align: center; margin-top: 2px; }
+        p { margin: 2px 0 0; color: $ar-ink2; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .o_arafa_ccard img, .o_arafa_card_media img { transition: none; }
+        .o_arafa_ccard:hover img, .o_arafa_card:hover .o_arafa_card_media img { transform: none; }
+    }
+}

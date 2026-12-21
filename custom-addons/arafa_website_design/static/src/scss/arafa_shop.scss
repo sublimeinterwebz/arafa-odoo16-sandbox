@@ -1,0 +1,263 @@
+// Shop, product page, cart and checkout. Styling only: no markup or
+// behaviour changes to cart, checkout or payment.
+
+#wrapwrap {
+    // Product search field (shop and product page)
+    .o_wsale_products_searchbar_form, .o_searchbar_form {
+        .oe_search_box {
+            background-color: $ar-s-lowest !important;
+            border: 1px solid $ar-line !important;
+            border-right: 0 !important;
+            min-height: 44px;
+        }
+        .oe_search_button, .btn {
+            border: 1px solid $ar-line;
+            background-color: $ar-s-lowest;
+            color: $ar-ink;
+        }
+    }
+
+    // ---- Shop grid --------------------------------------------------------
+    #products_grid, .o_wsale_products_page {
+        // Odoo's own card variables: bordered ivory card, 3:4 thumbnails.
+        --o-wsale-card-border-width: 1px;
+        --o-wsale-card-border-radius: 4px;
+        --o-wsale-card-bg: #{$ar-s-low};
+        --o-wsale-card-thumb-aspect-ratio: 3/4;
+        --o-wsale-card-info-padding: 10px 10px 8px;
+    }
+    #products_grid {
+        .oe_product_cart {
+            border-color: $ar-line;
+            overflow: hidden;
+        }
+        .oe_product_image { background-color: $ar-s-high; }
+        .o_wsale_products_item_title {
+            margin-bottom: 4px !important;
+            a {
+                color: $ar-ink !important;
+                font: 600 15px/22px $ar-sans;
+                letter-spacing: .15px;
+                // Product titles always on one line.
+                @include ar-ellipsis;
+            }
+        }
+        .o_wsale_product_sub { padding-bottom: 0 !important; }
+        .product_price {
+            margin-bottom: 0 !important;
+            color: $ar-tertiary;
+            font-weight: 600;
+            @include ar-lining;
+            .text-danger, .fw-bold { color: $ar-tertiary !important; }
+            del, .text-muted { color: $ar-outline !important; font-weight: 400; }
+        }
+        .o_ribbon {
+            @include ar-label;
+            border-radius: 2px;
+        }
+        // Search, sort and layout toolbar
+        .products_header {
+            .oe_search_box {
+                background-color: $ar-s-lowest !important;
+                border: 1px solid $ar-line !important;
+                border-right: 0 !important;
+                min-height: 44px;
+            }
+            .oe_search_button { border: 1px solid $ar-line; background-color: $ar-s-lowest; }
+            .btn-light { min-height: 44px; }
+        }
+        .o_wsale_apply_layout .btn { display: inline-flex; align-items: center; }
+        // Category filmstrip as chips
+        .o_wsale_filmstip .btn {
+            @include ar-label;
+            min-height: 44px;
+            border-radius: 2px;
+            background-color: $ar-s-lowest;
+            white-space: nowrap;
+        }
+        .o_wsale_filmstip .btn-check:checked + .btn, .o_wsale_filmstip .btn.active {
+            background-color: $ar-primary;
+            border-color: $ar-primary;
+            color: #fff;
+        }
+    }
+    #products_grid_before, #o_wsale_offcanvas {
+        h6, .accordion-button { @include ar-label; color: $ar-ink; }
+        .nav-link, .form-check-label { color: $ar-ink2; }
+        .nav-link.active, .form-check-input:checked + .form-check-label { color: $ar-ink; font-weight: 600; }
+    }
+
+    // ---- Product page -----------------------------------------------------
+    #product_detail {
+        h1[itemprop="name"], h1 {
+            font: 500 28px/34px $ar-serif;
+            margin: 10px 0 8px;
+            @include ar-desktop { font-size: 36px; line-height: 44px; }
+        }
+        .product_price {
+            @include ar-lining;
+            h3 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin: 0; }
+            .oe_price {
+                font: 500 24px/32px $ar-serif;
+                color: $ar-tertiary;
+                @include ar-lining;
+            }
+            .oe_default_price {
+                color: $ar-outline !important;
+                font: 400 15px/22px $ar-sans;
+                @include ar-lining;
+            }
+        }
+        // Quantity + add to cart on one row, the button takes the rest.
+        #o_wsale_cta_wrapper {
+            gap: 10px 10px;
+            .css_quantity, #add_to_cart_wrap { margin: 0 !important; }
+            .css_quantity { flex: none; width: 136px; }
+            #add_to_cart_wrap { flex: 1 1 0; min-width: 160px; display: flex !important; }
+            > :not(.css_quantity):not(#add_to_cart_wrap) { flex-basis: 100%; }
+            #add_to_cart span { font-weight: 600 !important; }
+        }
+        // Variant options
+        .js_add_cart_variants {
+            .variant_attribute {
+                border-top: 1px solid $ar-line;
+                padding: 16px 0 8px;
+                margin: 0 !important;
+            }
+            .attribute_name, strong.attribute_name { @include ar-label; color: $ar-ink2; }
+            .o_variant_pills, .btn.o_variant_pills {
+                min-height: 44px;
+                border: 1px solid $ar-line;
+                border-radius: 2px;
+                background-color: $ar-s-lowest;
+                color: $ar-ink;
+                &.active {
+                    background-color: $ar-primary;
+                    border-color: $ar-primary;
+                    color: #fff;
+                }
+            }
+            .form-select { min-height: 44px; }
+            .css_attribute_color {
+                width: 32px;
+                height: 32px;
+                border-radius: 2px;
+                border: 1px solid rgba(0, 0, 0, .12);
+                &.active { outline: 1.5px solid $ar-ink; outline-offset: 2px; }
+            }
+        }
+        // Quantity and add to cart
+        .css_quantity {
+            border: 1px solid $ar-line;
+            border-radius: 2px;
+            background-color: $ar-s-lowest;
+            height: 48px;
+            flex-wrap: nowrap;
+            .btn {
+                border: 0;
+                background: transparent;
+                min-height: 0;
+                width: 44px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .form-control {
+                border: 0;
+                min-height: 0;
+                height: 46px;
+                background: transparent;
+                text-align: center;
+                flex: 1 1 auto;
+                min-width: 40px;
+                padding: 0;
+            }
+        }
+        #add_to_cart, .o_we_buy_now, #add_to_cart_wrap .btn {
+            min-height: 48px;
+        }
+        #add_to_cart_wrap { gap: 10px; }
+        .o_wsale_product_images, #o-carousel-product {
+            .carousel-inner, .carousel-item img { background-color: $ar-s-high; border-radius: 4px; }
+            .carousel-indicators [data-bs-target] img,
+            .o_carousel_product_indicators img {
+                border-radius: 2px;
+            }
+            .carousel-indicators .active img { outline: 1px solid $ar-primary; }
+        }
+        .text-muted, #product_details p { color: $ar-ink2 !important; }
+        hr { border-color: $ar-line; opacity: 1; }
+    }
+    #product_full_description, .o_product_page_tabs {
+        h2, h3 { font-family: $ar-serif; font-weight: 500; }
+        color: $ar-ink2;
+    }
+
+    // ---- Cart and checkout -------------------------------------------------
+    .oe_website_sale {
+        // Checkout steps
+        @media (max-width: 767.98px) { .progress-wizard { padding: 0; } }
+        .progress-wizard .progress-wizard-step {
+            .progress-wizard-bar { background-color: $ar-line; }
+            .progress-wizard-dot { box-shadow: 0 0 0 2px $ar-line; background-color: $ar-bg; }
+            .progress-wizard-steplabel { @include ar-label; color: $ar-ink2; }
+            &.active {
+                .progress-wizard-dot {
+                    background: $ar-primary;
+                    box-shadow: 0 0 0 3px $ar-bg, 0 0 0 5px rgba(84, 56, 37, .35);
+                }
+                .progress-wizard-steplabel { color: $ar-ink; }
+            }
+            &.complete .progress-wizard-dot::after { color: $ar-secondary; background: $ar-bg; }
+            // On phones only the current step shows, as the page title.
+            @media (max-width: 767.98px) {
+                .progress-wizard-steplabel {
+                    font: 500 28px/34px $ar-serif;
+                    letter-spacing: 0;
+                    text-transform: none;
+                    margin-left: 0;
+                }
+            }
+        }
+        h3, h4, .h3, .h4 { font-family: $ar-serif; font-weight: 500; }
+        #cart_products, .js_cart_lines {
+            border-color: $ar-line;
+            --bs-table-accent-bg: transparent;
+            --bs-table-striped-bg: transparent;
+            --bs-table-active-bg: transparent;
+            > :not(caption) > * > * { box-shadow: none; background-color: transparent; }
+            th { @include ar-label; color: $ar-ink2; border-color: $ar-line; }
+            td { border-color: $ar-line; vertical-align: middle; }
+            .td-img img { border-radius: 2px; background-color: $ar-s-high; }
+            .td-product_name a, .td-product_name strong { color: $ar-ink; font-weight: 600; }
+            .td-price, .oe_currency_value { @include ar-lining; }
+            .js_quantity { min-height: 36px; }
+        }
+        .o_total_card, #o_cart_summary, .o_wsale_cart_summary, .card {
+            background-color: $ar-s-low;
+            border-color: $ar-line;
+            border-radius: 2px;
+        }
+        #cart_total, .o_wsale_total_table, #order_total {
+            td, th { border-color: $ar-line; }
+            #order_total td, #order_total th, .oe_currency_value { @include ar-lining; }
+        }
+        tr#order_total td strong { font-weight: 600; color: $ar-ink; }
+        tr#order_total .monetary_field {
+            font: 500 24px/32px $ar-serif;
+            color: $ar-tertiary;
+        }
+        // Address and payment choices
+        .one_kanban .card, .o_payment_option_card, .o_payment_option {
+            background-color: $ar-s-lowest;
+            border: 1px solid $ar-line;
+            border-radius: 2px;
+            &.border-primary, &.active { border-color: $ar-primary !important; outline: 1px solid $ar-primary; }
+        }
+        .alert-info { background-color: $ar-sec-c; color: $ar-on-sec-c; border: 0; }
+    }
+    #o_payment_form, .o_payment_form {
+        .card { background-color: $ar-s-lowest; border-color: $ar-line; border-radius: 2px; }
+        .form-check-input:checked { background-color: $ar-primary; border-color: $ar-primary; }
+    }
+}

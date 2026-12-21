@@ -1,0 +1,241 @@
+// Global look: type, colour, buttons, forms, header and footer.
+// Everything is scoped to #wrapwrap so the website editor's own panels are
+// left alone.
+
+#wrapwrap {
+    --ar-primary: #{$ar-primary};
+    --ar-tertiary: #{$ar-tertiary};
+    --ar-line: #{$ar-line};
+    background-color: $ar-bg;
+    color: $ar-ink;
+    font-family: $ar-sans;
+    letter-spacing: .15px;
+    -webkit-font-smoothing: antialiased;
+    // Raleway draws old-style figures by default: all numbers use lining figures.
+    @include ar-lining;
+
+    input, select, textarea, button, .btn, .badge, .oe_currency_value, .product_price,
+    .oe_price, .monetary_field, td, th {
+        @include ar-lining;
+    }
+
+    h1, h2, h3, h4, .h1, .h2, .h3, .h4, .display-1, .display-2, .display-3, .display-4 {
+        font-family: $ar-serif;
+        font-weight: 500;
+        color: $ar-ink;
+    }
+    h5, h6, .h5, .h6 {
+        font-family: $ar-sans;
+        font-weight: 600;
+        color: $ar-ink;
+    }
+
+    a { color: $ar-primary; }
+    a:hover { color: $ar-tertiary; }
+    .text-primary { color: $ar-primary !important; }
+    .bg-primary { background-color: $ar-primary !important; }
+    .text-muted { color: $ar-ink2 !important; }
+    :focus-visible { outline: 2px solid $ar-primary; outline-offset: 2px; }
+
+    // ---- Buttons --------------------------------------------------------
+    .btn {
+        border-radius: 2px;
+        transition: background-color .15s ease-out, color .15s, border-color .15s;
+    }
+    // Call-to-action buttons: uppercase label, 48px touch height.
+    .btn-primary, .btn-secondary, .btn-outline-primary, .btn-outline-secondary {
+        @include ar-label-lg;
+        &:not(.btn-sm):not(.dropdown-toggle) {
+            min-height: 48px;
+            padding: 0 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        &.btn-sm {
+            @include ar-label;
+            min-height: 36px;
+            padding: 0 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+    }
+    .btn-primary {
+        background-color: $ar-primary;
+        border-color: $ar-primary;
+        color: #fff;
+        &:hover, &:focus, &:active, &.active {
+            background-color: $ar-primary-c;
+            border-color: $ar-primary-c;
+            color: #fff;
+        }
+        &:disabled, &.disabled { background-color: $ar-outline; border-color: $ar-outline; }
+    }
+    .btn-secondary, .btn-outline-primary, .btn-outline-secondary {
+        background-color: transparent;
+        border: 1px solid $ar-line;
+        color: $ar-ink;
+        &:hover, &:focus, &:active, &.active {
+            background-color: $ar-s;
+            border-color: $ar-primary;
+            color: $ar-ink;
+        }
+    }
+    // Toolbar buttons (sort, layout, filters, quantity).
+    .btn-light {
+        background-color: $ar-s-lowest;
+        border: 1px solid $ar-line;
+        color: $ar-ink;
+        &:hover, &:focus { background-color: $ar-s; border-color: $ar-primary; }
+    }
+    .btn-check:checked + .btn-light, .btn-light.active {
+        background-color: $ar-s-high;
+        border-color: $ar-primary;
+        color: $ar-ink;
+    }
+    .btn-link { color: $ar-primary; font-weight: 600; }
+
+    // ---- Forms ----------------------------------------------------------
+    .form-control, .form-select {
+        min-height: 48px;
+        border: 1px solid $ar-line;
+        border-radius: 2px;
+        background-color: $ar-s-lowest;
+        font-size: 16px; // stops iOS zooming into fields
+        &:focus { border-color: $ar-primary; box-shadow: 0 0 0 1px $ar-primary; }
+    }
+    .form-control-sm { min-height: 36px; font-size: 14px; }
+    .col-form-label, .form-label, label.control-label {
+        @include ar-label;
+        color: $ar-ink2;
+    }
+    .form-check-input:checked { background-color: $ar-primary; border-color: $ar-primary; }
+    input[type="checkbox"], input[type="radio"] { accent-color: $ar-primary; }
+
+    .card {
+        border: 1px solid $ar-line;
+        border-radius: 4px;
+        background-color: $ar-s-low;
+    }
+    .badge.text-bg-primary, .badge.bg-primary { background-color: $ar-primary !important; }
+    .alert-info { background-color: $ar-s-high; border-color: $ar-line; color: $ar-ink2; }
+    .breadcrumb { @include ar-label; }
+    .breadcrumb-item a { color: $ar-ink2; }
+    .pagination .page-link { color: $ar-ink; border-color: $ar-line; border-radius: 2px; }
+    .pagination .page-item.active .page-link { background-color: $ar-primary; border-color: $ar-primary; color: #fff; }
+
+    // ---- Header ---------------------------------------------------------
+    > header#top {
+        background-color: rgba(255, 248, 245, .96);
+        border-bottom: 1px solid $ar-line;
+        box-shadow: none;
+        .navbar {
+            background-color: transparent !important;
+            box-shadow: none !important;
+            min-height: 64px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+        }
+        .navbar-brand {
+            font: 500 20px/1 $ar-serif;
+            letter-spacing: .3px;
+            color: $ar-ink;
+            &.logo img { max-height: 40px; }
+        }
+        .nav-link {
+            color: $ar-ink;
+            font-family: $ar-sans;
+            font-weight: 500;
+            &:hover, &.active { color: $ar-primary; }
+        }
+        @include ar-desktop {
+            .navbar-nav > .nav-item > .nav-link {
+                padding-top: 14px;
+                padding-bottom: 14px;
+                border-bottom: 2px solid transparent;
+                &.active, &:hover { border-bottom-color: $ar-primary; }
+            }
+        }
+        .navbar-toggler {
+            border: 0;
+            border-radius: 2px;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            &:focus { box-shadow: none; }
+        }
+        .navbar-collapse.show, .navbar-collapse.collapsing {
+            border-top: 1px solid $ar-line;
+            margin-top: 8px;
+            .nav-link { padding: 12px 0; border-bottom: 1px solid $ar-s-highest; }
+        }
+        .o_wsale_my_cart .nav-link, .o_wsale_my_wish .nav-link { color: $ar-ink; }
+        .my_cart_quantity, .my_wish_quantity {
+            background-color: $ar-primary !important;
+            color: #fff;
+            border-radius: 9px;
+            @include ar-lining;
+        }
+        .dropdown-menu { border-color: $ar-line; border-radius: 2px; background-color: $ar-bg; }
+        .btn-primary { min-height: 40px; }
+    }
+
+    // ---- Footer ---------------------------------------------------------
+    > footer#bottom, > footer.o_footer {
+        background-color: $ar-inv !important;
+        color: $ar-inv-ink;
+        #footer, .o_footer_copyright, section {
+            background-color: transparent !important;
+            color: $ar-inv-ink;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            color: $ar-inv-ink;
+            font-family: $ar-serif;
+            font-weight: 500;
+        }
+        p, li, span { color: rgba(248, 239, 235, .78); }
+        a { color: $ar-inv-primary; }
+        a:hover { color: #fff; }
+        .o_footer_copyright {
+            border-top: 1px solid rgba(248, 239, 235, .15);
+            color: rgba(248, 239, 235, .7);
+        }
+        .s_social_media a i { background-color: rgba(248, 239, 235, .12); color: $ar-inv-ink; }
+        .form-control {
+            background-color: transparent;
+            border-color: rgba(248, 239, 235, .3);
+            color: #fff;
+        }
+        .btn-primary { background-color: $ar-inv-primary; border-color: $ar-inv-primary; color: $ar-ink; }
+    }
+}
+
+// Mobile header: brand on the left, bag and menu on the right, on one row.
+#wrapwrap > header#top {
+    #top_menu_container { flex-wrap: wrap; }
+    .o_arafa_mobile_bag {
+        flex-direction: row;
+        .divider { display: none; }
+        .nav-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            height: 40px;
+            padding: 0 10px;
+            border: 1px solid $ar-line;
+            border-radius: 2px;
+            background: $ar-s-low;
+            .fa { font-size: 18px; }
+        }
+        .my_cart_quantity { position: static; }
+    }
+    @media (max-width: 991.98px) {
+        // The header call-to-action button does not fit next to the brand on phones.
+        #top_menu_container > .oe_structure_solo { display: none; }
+        .navbar-toggler { margin-left: 4px !important; }
+        .navbar-brand { margin-right: 0 !important; }
+        .navbar-brand.logo img { max-height: 32px; width: auto; }
+    }
+}

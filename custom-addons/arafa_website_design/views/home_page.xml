@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- New homepage, in the order Hussain set:
+         hero, category carousel, Discover collections, Shop the Look,
+         heritage, assurance strip.
+         Lives at /arafa-home. To make it the homepage: Website > Configuration >
+         Settings > Homepage URL = /arafa-home. Clearing that field restores the
+         old homepage. -->
+    <template id="home_page" name="Arafa Home">
+        <t t-call="website.layout">
+            <t t-set="pageName" t-value="'arafa-home'"/>
+            <div id="wrap" class="o_arafa_home oe_structure_not_nearest">
+                <div class="oe_structure oe_empty" id="oe_structure_arafa_home_top">
+                    <t t-snippet-call="arafa_website_design.s_arafa_hero"/>
+                </div>
+                <t t-call="arafa_website_design.home_categories"/>
+                <t t-call="arafa_website_design.home_collections"/>
+                <t t-call="arafa_website_design.home_look"/>
+                <div class="oe_structure oe_empty" id="oe_structure_arafa_home_bottom">
+                    <t t-snippet-call="arafa_website_design.s_arafa_heritage"/>
+                    <t t-snippet-call="arafa_website_design.s_arafa_assurance"/>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <record id="home_page_page" model="website.page">
+        <field name="name">Home (new design)</field>
+        <field name="url">/arafa-home</field>
+        <field name="view_id" ref="home_page"/>
+        <field name="is_published" eval="True"/>
+        <field name="website_indexed" eval="False"/>
+    </record>
+</odoo>
