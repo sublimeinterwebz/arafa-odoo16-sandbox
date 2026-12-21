@@ -253,14 +253,23 @@
 <t t-set="tag_best" t-value="Tag.search([('name', '=ilike', 'Best Seller')], limit=1)"/>
 <t t-set="tag_picks" t-value="Tag.search([('name', '=ilike', &quot;Arafa's Pick&quot;)], limit=1)"/>
 <t t-set="tag_look" t-value="Tag.search([('name', '=ilike', 'Shop the Look')], limit=1)"/>
-<t t-set="best" t-value="Product.search(dom + [('product_tag_ids', 'in', tag_best.ids)], order='website_sequence, id', limit=8)"/>
-<t t-set="best" t-value="best or Product.search(dom, order='website_sequence, id', limit=8)"/>
-<t t-set="picks" t-value="Product.search(dom + [('product_tag_ids', 'in', tag_picks.ids)], order='website_sequence, id', limit=8)"/>
-<t t-set="picks" t-value="picks or Product.search(dom, order='website_sequence, id', offset=8, limit=8) or best"/>
+<t t-set="tops" t-value="request.env['product.public.category'].search([('parent_id', '=', False)])"/>
+<t t-set="dom_best" t-value="[('product_tag_ids', 'in', tag_best.ids)]"/>
+<t t-set="dom_best" t-value="dom + (dom_best if Product.search_count(dom + dom_best) else [])"/>
+<t t-set="dom_picks" t-value="[('product_tag_ids', 'in', tag_picks.ids)]"/>
+<t t-set="has_picks" t-value="Product.search_count(dom + dom_picks)"/>
+<t t-set="dom_picks" t-value="dom + (dom_picks if has_picks else [])"/>
+<t t-set="best" t-value="Product.search(dom_best, order='website_sequence, id', limit=8)"/>
+<t t-set="picks" t-value="Product.search(dom_picks, order='website_sequence, id', offset=0 if has_picks else 8, limit=8)"/>
 <t t-set="newest" t-value="Product.search(dom, order='create_date desc, id desc', limit=8)"/>
+<t t-foreach="tops" t-as="c">
+<t t-set="in_c" t-value="[('public_categ_ids', 'child_of', c.id)]"/>
+<t t-set="best" t-value="best | Product.search(dom_best + in_c, order='website_sequence, id', limit=8)"/>
+<t t-set="picks" t-value="picks | Product.search(dom_picks + in_c, order='website_sequence, id', limit=8)"/>
+<t t-set="newest" t-value="newest | Product.search(dom + in_c, order='create_date desc, id desc', limit=8)"/>
+</t>
 <t t-set="look" t-value="Product.search(dom + [('product_tag_ids', 'in', tag_look.ids)], order='website_sequence, id', limit=3)"/>
 <t t-if="not look"><t t-foreach="[13, 2, 6]" t-as="cid"><t t-set="look" t-value="look + Product.search(dom + [('public_categ_ids', 'child_of', cid), ('id', 'not in', look.ids)], order='website_sequence, id', limit=1)"/></t></t>
-<t t-set="tops" t-value="request.env['product.public.category'].search([('parent_id', '=', False)])"/>
 <t t-set="unit_categ" t-value="request.env.ref('uom.product_uom_categ_unit').sudo()"/>
 <section t-ignore="true" class="o_arafa_sec o_arafa_collections o_not_editable"><div class="container">
 <h2 class="o_arafa_display">Discover Our Collections</h2>
@@ -275,8 +284,10 @@
 <div class="o_arafa_grid" role="tabpanel" t-att-data-panel="panel[0]" t-att-hidden="None if panel[0] == 'best' else 'hidden'">
 <t t-foreach="panel[1]" t-as="p"><t t-set="full" t-value="p._get_ecom_card_price()"/><t t-set="off" t-value="p.ecommerce_discount or 0.0"/><t t-set="now" t-value="full * (1.0 - off / 100.0)"/>
 <t t-set="uom" t-value="p.sudo().uom_id"/>
+<t t-set="pic" t-value="p"/>
+<t t-if="not p.with_context(bin_size=True).image_128"><t t-set="pic" t-value="request.env['product.product'].search([('product_tmpl_id', '=', p.id), ('website_hidden', '=', False), ('image_variant_1920', '!=', False)], limit=1) or p"/></t>
 <article class="o_arafa_card" t-att-data-categs="' '.join(set((c.parent_path or '').split('/')[0] for c in p.public_categ_ids))">
-<a class="o_arafa_card_media" t-att-href="p.website_url"><img t-att-src="website.image_url(p, 'image_512')" t-att-alt="p.name" loading="lazy"/><span t-if="off" class="o_arafa_tag">Sale</span></a>
+<a class="o_arafa_card_media" t-att-href="p.website_url"><img t-att-src="website.image_url(pic, 'image_512')" t-att-alt="p.name" loading="lazy"/><span t-if="off" class="o_arafa_tag">Sale</span></a>
 <a class="o_arafa_card_body" t-att-href="p.website_url"><h3 class="o_arafa_title o_arafa_ellipsis" t-esc="p.name"/><p class="o_arafa_spec o_arafa_ellipsis" t-esc="p.public_categ_ids[:1].name or ''"/></a>
 <div class="o_arafa_card_foot"><span class="o_arafa_price"><span t-esc="now" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/><span t-if="uom.category_id != unit_categ" class="o_arafa_unit"> / <t t-esc="uom.name"/></span>
 <del t-if="off" class="o_arafa_strike" t-esc="full" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/></span>
@@ -388,9 +399,13 @@
         var visible = 0;
         all(sec, '.o_arafa_grid').forEach(function (panel) {
           var active = panel.dataset.panel === tab;
+          var count = 0;
           panel.hidden = !active;
           all(panel, '.o_arafa_card').forEach(function (card) {
             var show = categ === 'all' ? true : has(card, categ);
+            // At most 8 cards at a time, in shop order
+            if (show ? count === 8 : false) { show = false; }
+            if (show) { count += 1; }
             card.hidden = !show;
             if (active ? show : false) { visible += 1; }
           });

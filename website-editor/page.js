@@ -45,9 +45,13 @@
         var visible = 0;
         all(sec, '.o_arafa_grid').forEach(function (panel) {
           var active = panel.dataset.panel === tab;
+          var count = 0;
           panel.hidden = !active;
           all(panel, '.o_arafa_card').forEach(function (card) {
             var show = categ === 'all' ? true : has(card, categ);
+            // At most 8 cards at a time, in shop order
+            if (show ? count === 8 : false) { show = false; }
+            if (show) { count += 1; }
             card.hidden = !show;
             if (active ? show : false) { visible += 1; }
           });

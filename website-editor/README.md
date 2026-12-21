@@ -9,5 +9,7 @@ installed module beyond `ecom_enhance`, which the server already has.
 - Hero, categories, heritage and assurance are editable blocks.
 - Products and prices are read from the shop. Tag products "Best Seller",
   "Arafa's Pick" or "Shop the Look" to choose them; otherwise the shop order is used.
+  Each tab holds up to 8 products overall and up to 8 per top-level category.
+- When a product has no main photo, its first visible variant photo is shown.
 - Styles and scripts apply to this page only. The script avoids `<`, `>` and `&`
   so the XML editor keeps it intact (`page.js` is a readable copy).
