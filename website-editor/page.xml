@@ -1,8 +1,8 @@
 <t name="Home (new design)" t-name="website.arafa-home">
 <t t-call="website.layout">
 <t t-set="pageName" t-value="'arafa-home'"/>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..700;1,400..700&amp;family=Raleway:wght@400;500;600;700&amp;display=swap"/>
-<style type="text/css">
+<link t-ignore="true" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..700;1,400..700&amp;family=Raleway:wght@400;500;600;700&amp;display=swap"/>
+<style t-ignore="true" type="text/css">
 #wrapwrap { --ar-primary: #543825; --ar-tertiary: #6A2C18; --ar-line: #D4C3BB; background-color: #FFF8F5; color: #1E1B19; font-family: Raleway, "Helvetica Neue", Arial, sans-serif; letter-spacing: .15px; -webkit-font-smoothing: antialiased; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
 #wrapwrap input, #wrapwrap select, #wrapwrap textarea, #wrapwrap button, #wrapwrap .btn, #wrapwrap .badge, #wrapwrap .oe_currency_value, #wrapwrap .product_price, #wrapwrap .oe_price, #wrapwrap .monetary_field, #wrapwrap td, #wrapwrap th { font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
 #wrapwrap h1, #wrapwrap h2, #wrapwrap h3, #wrapwrap h4, #wrapwrap .h1, #wrapwrap .h2, #wrapwrap .h3, #wrapwrap .h4, #wrapwrap .display-1, #wrapwrap .display-2, #wrapwrap .display-3, #wrapwrap .display-4 { font-family: "Playfair Display", Georgia, serif; font-weight: 500; color: #1E1B19; }
@@ -175,7 +175,7 @@
 </style>
 <div id="wrap" class="o_arafa_home">
 <div class="oe_structure">
-        <section class="s_arafa_hero o_arafa_hero" data-snippet="s_arafa_hero" data-name="Arafa Hero" aria-label="Featured collections">
+        <section class="s_arafa_hero o_arafa_hero" data-name="Arafa Hero" aria-label="Featured collections">
             <div class="o_arafa_slides">
                 <a class="o_arafa_slide" href="/shop/category/carpets-rugs-2">
                     <img class="o_arafa_slide_img" src="{{img:hero-living.jpg}}" alt="Sunlit living room anchored by a hand-woven wool rug"/>
@@ -240,11 +240,11 @@
 <button type="button" class="o_arafa_cbtn" data-dir="-1" aria-label="Previous categories"><i class="fa fa-angle-left"/></button>
 <button type="button" class="o_arafa_cbtn" data-dir="1" aria-label="Next categories"><i class="fa fa-angle-right"/></button></div></div>
 <div class="o_arafa_ccar">
-<a class="o_arafa_ccard" href="/shop/category/carpets-rugs-2"><img src="{{img:cat-carpets.jpg}}" alt="" loading="lazy"/><span>Carpets &amp; Rugs</span></a>
-<a class="o_arafa_ccard" href="/shop/category/home-fabrics-upholstery-5"><img src="{{img:cat-upholstery.jpg}}" alt="" loading="lazy"/><span>Upholstery Fabrics</span></a>
-<a class="o_arafa_ccard" href="/shop/category/home-fabrics-4"><img src="{{img:cat-curtains.jpg}}" alt="" loading="lazy"/><span>Curtains</span></a>
-<a class="o_arafa_ccard" href="/shop/category/linens-decor-9"><img src="{{img:cat-bed-bath.jpg}}" alt="" loading="lazy"/><span>Bed &amp; Bath</span></a>
-<a class="o_arafa_ccard" href="/shop/category/cook-dine-6"><img src="{{img:cat-cook-dine.jpg}}" alt="" loading="lazy"/><span>Cook &amp; Dine</span></a>
+<a class="o_arafa_ccard" href="/shop/category/carpets-rugs-2"><img src="{{img:cat-carpets.jpg}}" alt="" loading="lazy"/><span class="o_arafa_ccard_name">Carpets &amp; Rugs</span></a>
+<a class="o_arafa_ccard" href="/shop/category/home-fabrics-upholstery-5"><img src="{{img:cat-upholstery.jpg}}" alt="" loading="lazy"/><span class="o_arafa_ccard_name">Upholstery Fabrics</span></a>
+<a class="o_arafa_ccard" href="/shop/category/home-fabrics-4"><img src="{{img:cat-curtains.jpg}}" alt="" loading="lazy"/><span class="o_arafa_ccard_name">Curtains</span></a>
+<a class="o_arafa_ccard" href="/shop/category/linens-decor-9"><img src="{{img:cat-bed-bath.jpg}}" alt="" loading="lazy"/><span class="o_arafa_ccard_name">Bed &amp; Bath</span></a>
+<a class="o_arafa_ccard" href="/shop/category/cook-dine-6"><img src="{{img:cat-cook-dine.jpg}}" alt="" loading="lazy"/><span class="o_arafa_ccard_name">Cook &amp; Dine</span></a>
 </div></div></section>
 </div>
 <t t-set="Product" t-value="request.env['product.template']"/>
@@ -262,7 +262,7 @@
 <t t-if="not look"><t t-foreach="[13, 2, 6]" t-as="cid"><t t-set="look" t-value="look + Product.search(dom + [('public_categ_ids', 'child_of', cid), ('id', 'not in', look.ids)], order='website_sequence, id', limit=1)"/></t></t>
 <t t-set="tops" t-value="request.env['product.public.category'].search([('parent_id', '=', False)])"/>
 <t t-set="unit_categ" t-value="request.env.ref('uom.product_uom_categ_unit').sudo()"/>
-<section class="o_arafa_sec o_arafa_collections o_not_editable"><div class="container">
+<section t-ignore="true" class="o_arafa_sec o_arafa_collections o_not_editable"><div class="container">
 <h2 class="o_arafa_display">Discover Our Collections</h2>
 <div class="o_arafa_tabs" role="tablist">
 <button type="button" role="tab" class="o_arafa_tab o_arafa_label" data-tab="best" aria-selected="true">Best Sellers</button>
@@ -285,7 +285,7 @@
 <p class="o_arafa_empty d-none">No pieces in this category yet. <a href="/shop">Browse the full shop</a></p>
 <div class="o_arafa_more"><a href="/shop" class="btn btn-outline-primary">Shop All</a></div>
 </div></section>
-<section t-if="look" class="o_arafa_sec o_arafa_band o_arafa_look o_not_editable"><div class="container">
+<section t-ignore="true" t-if="look" class="o_arafa_sec o_arafa_band o_arafa_look o_not_editable"><div class="container">
 <h2 class="o_arafa_display">Shop The Look</h2><div class="o_arafa_look_grid"><div class="o_arafa_look_media">
 <img src="{{img:shop-the-look.jpg}}" alt="Styled dining corner with printed linen tablecloth, patterned carpet and tea set" loading="lazy"/>
 <t t-set="spots" t-value="[(38, 70), (20, 92), (47, 47)]"/>
@@ -294,7 +294,7 @@
 <a t-att-href="p.website_url" class="o_arafa_look_link"><h3 class="o_arafa_title o_arafa_ellipsis" t-esc="p.name"/><p class="o_arafa_muted o_arafa_price_line"><span t-esc="now" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/><del t-if="off" class="o_arafa_strike" t-esc="full" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/></p></a>
 <a t-att-href="p.website_url" class="btn btn-sm btn-outline-primary">View</a></div></div></div></div></section>
 <div class="oe_structure">
-        <section class="s_arafa_heritage o_arafa_sec o_arafa_band" data-snippet="s_arafa_heritage" data-name="Arafa Heritage">
+        <section class="s_arafa_heritage o_arafa_sec o_arafa_band" data-name="Arafa Heritage">
             <div class="container">
                 <div class="o_arafa_heritage_grid">
                     <div class="o_arafa_heritage_media">
@@ -310,7 +310,7 @@
             </div>
         </section>
     
-        <section class="s_arafa_assurance" data-snippet="s_arafa_assurance" data-name="Arafa Assurance">
+        <section class="s_arafa_assurance" data-name="Arafa Assurance">
             <div class="container">
                 <div class="o_arafa_assure">
                     <div class="o_arafa_assure_item">
@@ -340,7 +340,7 @@
     
 </div>
 </div>
-<script type="text/javascript">
+<script t-ignore="true" type="text/javascript">
 (function () {
   function all(root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); }
   function init() {
