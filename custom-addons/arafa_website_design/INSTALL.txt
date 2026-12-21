@@ -1,0 +1,16 @@
+Arafa Website Design - install on the STAGING database only
+===========================================================
+
+1. Copy this folder (arafa_website_design) into the same custom addons
+   folder as ecom_enhance on the server.
+2. Restart the Odoo service (about a minute of downtime for every database
+   on the server, including live, so pick a quiet time).
+3. Install it on the "staging" database only:
+   log in to staging.arafamall.com > Apps > Update Apps List >
+   search "Arafa Website Design" > Install.
+
+Do NOT install it in the "arafamall" (live) database.
+
+Nothing changes for any database where it is not installed. The current
+homepage is kept; the new one is at /arafa-home. Uninstalling the app
+restores the previous look.
