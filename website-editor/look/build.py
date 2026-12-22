@@ -24,7 +24,7 @@ prod=f'''<data inherit_id="website_sale.product">
 </style>
 <style t-ignore="true" t-if="product.sudo().uom_id.category_id == request.env.ref('uom.uom_categ_length').sudo()" type="text/css">
 #wrapwrap #product_detail .product_price .oe_price::after {{ content: " / m"; font: 400 15px/22px Raleway, Arial, sans-serif; color: #50453E; }}
-#wrapwrap #product_detail #o-carousel-product .o_carousel_product_outer {{ aspect-ratio: 3 / 2; }}
+#wrapwrap .o_wsale_product_page #product_detail #o-carousel-product .o_carousel_product_outer {{ aspect-ratio: 3 / 2; }}
 </style>
 </xpath>
 <xpath expr="//h1[@itemprop='name']" position="before">

@@ -55,7 +55,7 @@
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .form-check-input:checked + .radio_input_value span { color: #fff; }
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .form-check-input:focus-visible + .radio_input_value { outline: 2px solid #543825; outline-offset: 2px; }
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .css_not_available .radio_input_value { opacity: .5; text-decoration: line-through; }
-#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .form-select { min-height: 48px; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .form-select { min-height: 48px; max-width: none; padding-left: 14px !important; }
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .css_attribute_color { width: 36px; height: 36px; border-radius: 2px; border: 1px solid rgba(30, 27, 25, 0.16); }
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .css_attribute_color::before { display: none; }
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .css_attribute_color.active { border-color: #fff; outline: 2px solid #543825; outline-offset: 1px; box-shadow: none; }
@@ -75,8 +75,8 @@
 #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #product_option_block { order: 5; margin: 0; }
 #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .custom_product_share_wrapper { order: 6; flex: 1 1 100%; margin: 6px 0 0 !important; padding-top: 14px !important; border-color: #D4C3BB !important; }
 #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .btn span { font-weight: 600 !important; }
-#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #order_sample_btn { gap: 0; white-space: pre-wrap; }
-#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #order_sample_btn .oe_currency_value { margin: 0; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #order_sample_btn { display: block !important; text-align: center; line-height: 46px; padding: 0 12px; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #order_sample_btn span { line-height: inherit; }
 #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .o_we_buy_now, #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #order_sample_btn { font: 600 13px/18px Raleway, "Helvetica Neue", Arial, sans-serif; letter-spacing: .8px; text-transform: uppercase; min-height: 48px; padding: 0 20px; }
 #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #add_to_cart, #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .o_we_buy_now { white-space: nowrap; }
 #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .custom_product_share_wrapper .btn { min-height: 0; padding: 0; gap: 0; width: 40px !important; height: 40px !important; border: 1px solid #D4C3BB; color: #1E1B19; background: transparent; }
@@ -103,7 +103,7 @@
 </style>
 <style t-ignore="true" t-if="product.sudo().uom_id.category_id == request.env.ref('uom.uom_categ_length').sudo()" type="text/css">
 #wrapwrap #product_detail .product_price .oe_price::after { content: " / m"; font: 400 15px/22px Raleway, Arial, sans-serif; color: #50453E; }
-#wrapwrap #product_detail #o-carousel-product .o_carousel_product_outer { aspect-ratio: 3 / 2; }
+#wrapwrap .o_wsale_product_page #product_detail #o-carousel-product .o_carousel_product_outer { aspect-ratio: 3 / 2; }
 </style>
 </xpath>
 <xpath expr="//h1[@itemprop='name']" position="before">

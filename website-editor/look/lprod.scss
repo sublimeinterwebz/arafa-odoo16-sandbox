@@ -187,7 +187,7 @@ $ar-head-gap: 20px;
             .form-check-input:checked + .radio_input_value { background: $ar-primary; border-color: $ar-primary; color: #fff; span { color: #fff; } }
             .form-check-input:focus-visible + .radio_input_value { outline: 2px solid $ar-primary; outline-offset: 2px; }
             .css_not_available .radio_input_value { opacity: .5; text-decoration: line-through; }
-            .form-select { min-height: 48px; }
+            .form-select { min-height: 48px; max-width: none; padding-left: 14px !important; }
             .css_attribute_color {
                 width: 36px;
                 height: 36px;
@@ -217,7 +217,7 @@ $ar-head-gap: 20px;
             #product_option_block { order: 5; margin: 0; }
             .custom_product_share_wrapper { order: 6; flex: 1 1 100%; margin: 6px 0 0 !important; padding-top: 14px !important; border-color: $ar-line !important; }
             .btn span { font-weight: 600 !important; }
-            #order_sample_btn { gap: 0; white-space: pre-wrap; .oe_currency_value { margin: 0; } }
+            #order_sample_btn { display: block !important; text-align: center; line-height: 46px; padding: 0 12px; span { line-height: inherit; } }
             .o_we_buy_now, #order_sample_btn { @include ar-label-lg; min-height: 48px; padding: 0 20px; }
             #add_to_cart, .o_we_buy_now { white-space: nowrap; }
             .custom_product_share_wrapper .btn {
