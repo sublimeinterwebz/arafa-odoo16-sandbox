@@ -172,12 +172,8 @@
 #wrapwrap .o_arafa_bag { display: none; }
 @media (max-width: 991.98px) { #wrapwrap .o_arafa_bag { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px; margin-left: auto; border: 1px solid #D4C3BB; border-radius: 2px; background: #FAF2EE; color: #1E1B19; text-decoration: none; font-weight: 600; font-size: 13px; } #wrapwrap .o_arafa_bag .fa { font-size: 18px; } }
 #wrapwrap header .js_language_selector .btn { min-height: 0; }
-#wrapwrap .o_arafa_hero .o_arafa_slide::after { content: none; }
-#wrapwrap .o_arafa_hero .o_arafa_slide_label { display: block; color: #fff; font: 700 18px/24px Raleway, "Helvetica Neue", Arial, sans-serif; letter-spacing: 1.2px; text-shadow: 0 1px 2px rgba(30, 27, 25, 0.9), 0 0 8px rgba(30, 27, 25, 0.75), 0 0 24px rgba(30, 27, 25, 0.6); }
-@media (min-width: 900px) { #wrapwrap .o_arafa_hero .o_arafa_slide_label { font-size: 26px; line-height: 32px; letter-spacing: 2px; } }
-#wrapwrap .o_arafa_hero .o_arafa_slide_title { margin-bottom: 0; text-shadow: 0 1px 3px rgba(30, 27, 25, 0.8), 0 0 12px rgba(30, 27, 25, 0.65), 0 0 36px rgba(30, 27, 25, 0.55); }
-#wrapwrap .o_arafa_hero .o_arafa_dot { background: rgba(255, 255, 255, 0.8); box-shadow: 0 0 4px rgba(30, 27, 25, 0.7); }
-#wrapwrap .o_arafa_hero .o_arafa_dot[aria-selected="true"] { background: #fff; }
+#wrapwrap .o_arafa_hero .o_arafa_slide_label { display: block; }
+#wrapwrap .o_arafa_hero .o_arafa_slide_title { margin-bottom: 0; }
 </style>
 <div id="wrap" class="o_arafa_home">
 <div class="oe_structure">
