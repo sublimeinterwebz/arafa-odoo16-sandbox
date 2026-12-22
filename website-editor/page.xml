@@ -167,11 +167,12 @@
 #wrapwrap .o_arafa_lbox_name { color: #1E1B19; font-size: 14px; line-height: 20px; text-decoration: none; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
 #wrapwrap .o_arafa_lbox_name:hover { color: #6A2C18; }
 @media (min-width: 600px) { #wrapwrap .o_arafa_lbox_name { font-size: 16px; line-height: 22px; } }
+#wrapwrap .o_arafa_lbox_color { margin: 0; font-size: 12px; line-height: 16px; color: #50453E; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
 #wrapwrap .o_arafa_lbox_price { margin: 4px 0 0; font-size: 13px; line-height: 20px; color: #50453E; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
 #wrapwrap .o_arafa_lbox_price strong { font-size: 16px; font-weight: 700; color: #1E1B19; }
 #wrapwrap .o_arafa_lbox_price strong, #wrapwrap .o_arafa_lbox_price del { white-space: nowrap; }
 #wrapwrap .o_arafa_lbox_price .o_arafa_strike { font-size: 12px; margin-left: 4px; }
-#wrapwrap .o_arafa_lbox_add { min-width: 72px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: #1E1B19; color: #FFF8F5; font: 600 14px/20px Raleway, "Helvetica Neue", Arial, sans-serif; transition: background .15s; }
+#wrapwrap .o_arafa_lbox_add { min-width: 64px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: #1E1B19; color: #FFF8F5; font: 600 14px/20px Raleway, "Helvetica Neue", Arial, sans-serif; transition: background .15s; }
 #wrapwrap .o_arafa_lbox_add:hover { background: #543825; }
 #wrapwrap .o_arafa_lbox_add:disabled { opacity: .55; }
 #wrapwrap .o_arafa_lbox_sizes { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #50453E; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
@@ -356,7 +357,8 @@
 <t t-set="by_length" t-value="uom.category_id == request.env.ref('uom.uom_categ_length').sudo()"/>
 <div class="o_arafa_lbox" t-att-id="'o_arafa_look_%s' % spot_index" t-att-data-index="str(spot_index)" t-att-data-unit="uom.name if by_length else ''" role="group" t-att-aria-label="vs[0].name" hidden="hidden">
 <a class="o_arafa_lbox_pic" t-att-href="cur.website_url" tabindex="-1" aria-hidden="true"><img t-att-src="website.image_url(cur, 'image_256')" alt="" loading="lazy"/></a>
-<div class="o_arafa_lbox_text"><a class="o_arafa_lbox_name o_arafa_ellipsis" t-att-href="cur.website_url" t-esc="' · '.join([vs[0].name] + common.mapped('name'))"/>
+<div class="o_arafa_lbox_text"><a class="o_arafa_lbox_name o_arafa_ellipsis" t-att-href="cur.website_url" t-esc="vs[0].name"/>
+<p t-if="common" class="o_arafa_lbox_color o_arafa_ellipsis" t-esc="' · '.join(common.mapped('name'))"/>
 <t t-foreach="vs" t-as="v"><t t-set="info" t-value="v._get_combination_info_variant()"/>
 <p class="o_arafa_lbox_price" t-att-data-variant="v.id" t-att-hidden="None if v == cur else 'hidden'"><strong t-esc="info['price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/><span t-if="by_length"> / <t t-esc="uom.name"/></span> <del t-if="info['has_discounted_price']" class="o_arafa_strike" t-esc="info['list_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/></p></t></div>
 <button type="button" class="o_arafa_lbox_add" t-att-data-product="cur.id" t-att-disabled="None if free[cur.id] else 'disabled'" t-esc="'Add' if free[cur.id] else 'Sold out'"/>
