@@ -116,15 +116,6 @@
 #wrapwrap .o_arafa_hero .o_arafa_slide_title { margin-bottom: 0; }
 #wrapwrap .o_arafa_hero .o_arafa_slide::after { background: linear-gradient(180deg, rgba(30, 27, 25, 0) 30%, rgba(30, 27, 25, 0.5) 68%, rgba(30, 27, 25, 0.75) 100%); }
 @media (min-width: 900px) { #wrapwrap .o_arafa_hero .o_arafa_slide::after { background: linear-gradient(90deg, rgba(30, 27, 25, 0.55) 0%, rgba(30, 27, 25, 0.25) 40%, rgba(30, 27, 25, 0) 62%), linear-gradient(180deg, rgba(30, 27, 25, 0) 55%, rgba(30, 27, 25, 0.5) 100%); } }
-#wrapwrap .o_arafa_chips, #wrapwrap .o_arafa_tabs { position: relative; }
-#wrapwrap .o_arafa_glide { position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none; border-radius: 999px; background: #543825; }
-#wrapwrap .o_arafa_glide.o_arafa_glide_on { transition: transform 0.38s cubic-bezier(0.3, 0.9, 0.3, 1), width 0.38s cubic-bezier(0.3, 0.9, 0.3, 1); }
-#wrapwrap .o_arafa_tabs .o_arafa_glide { border-radius: 0; }
-#wrapwrap .o_arafa_glides .o_arafa_chip, #wrapwrap .o_arafa_glides .o_arafa_tab { position: relative; z-index: 1; transition: color .25s ease-out, border-color .25s ease-out; }
-#wrapwrap .o_arafa_glides .o_arafa_chip, #wrapwrap .o_arafa_glides .o_arafa_chip[aria-pressed="true"] { background: transparent; }
-#wrapwrap .o_arafa_glides .o_arafa_chip[aria-pressed="true"] { border-color: transparent; }
-#wrapwrap .o_arafa_glides .o_arafa_tab[aria-selected="true"] { border-color: transparent; }
-@media (prefers-reduced-motion: reduce) { #wrapwrap .o_arafa_glide.o_arafa_glide_on { transition: none; } }
 @keyframes o_arafa_pulse { 0% { opacity: .9;
     transform: scale(1); }
   80%, 100% { opacity: 0;
@@ -228,6 +219,7 @@
 <t t-set="picks" t-value="picks | Product.search(dom_picks + in_c, order='website_sequence, id', limit=8)"/>
 <t t-set="newest" t-value="newest | Product.search(dom_new + in_c, order='create_date desc, id desc', limit=8)"/>
 </t>
+<t t-set="card_batch" t-value="(best | newest | picks).ids"/><t t-set="card_variants" t-value="(best | newest | picks).product_variant_ids.ids"/>
 <section t-ignore="true" class="o_arafa_sec o_arafa_collections o_not_editable"><div class="container">
 <h2 class="o_arafa_display">Discover Our Collections</h2>
 <div class="o_arafa_tabs" role="tablist">
@@ -321,38 +313,7 @@
 <script t-ignore="true" type="text/javascript">
 (function () {
   function all(root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); }
-  // A highlight that slides to the chosen item of a row. Returns its move function.
-  function glide(row, items, chosen, line) {
-    var pill = document.createElement('span');
-    pill.className = 'o_arafa_glide';
-    pill.setAttribute('aria-hidden', 'true');
-    row.appendChild(pill);
-    row.classList.add('o_arafa_glides');
-    function place() {
-      var el = items.filter(function (i) { return i.getAttribute(chosen) === 'true'; })[0];
-      if (!el) { return; }
-      var h = line ? 2 : el.offsetHeight;
-      pill.style.width = el.offsetWidth + 'px';
-      pill.style.height = h + 'px';
-      pill.style.transform = 'translate(' + el.offsetLeft + 'px,' + (el.offsetTop + el.offsetHeight - h) + 'px)';
-    }
-    function settle() {
-      // Resizing or late fonts: follow at once, without sliding
-      pill.classList.remove('o_arafa_glide_on');
-      place();
-    }
-    settle();
-    if (window.ResizeObserver) {
-      var sizes = new ResizeObserver(settle);
-      items.forEach(function (i) { sizes.observe(i); });
-    }
-    return function (el) {
-      pill.classList.add('o_arafa_glide_on');
-      place();
-      // Bring a half-hidden item fully into view on phones
-      row.scrollTo({ left: el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' });
-    };
-  }
+  var glide = window.o_arafa_glide;
   // Show a new bag count in the header without reloading
   function setBag(count) {
     all(document, '.my_cart_quantity, .o_arafa_bag span').forEach(function (el) {

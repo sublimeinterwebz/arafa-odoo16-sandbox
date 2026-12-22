@@ -1,37 +1,6 @@
 (function () {
   function all(root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); }
-  // A highlight that slides to the chosen item of a row. Returns its move function.
-  function glide(row, items, chosen, line) {
-    var pill = document.createElement('span');
-    pill.className = 'o_arafa_glide';
-    pill.setAttribute('aria-hidden', 'true');
-    row.appendChild(pill);
-    row.classList.add('o_arafa_glides');
-    function place() {
-      var el = items.filter(function (i) { return i.getAttribute(chosen) === 'true'; })[0];
-      if (!el) { return; }
-      var h = line ? 2 : el.offsetHeight;
-      pill.style.width = el.offsetWidth + 'px';
-      pill.style.height = h + 'px';
-      pill.style.transform = 'translate(' + el.offsetLeft + 'px,' + (el.offsetTop + el.offsetHeight - h) + 'px)';
-    }
-    function settle() {
-      // Resizing or late fonts: follow at once, without sliding
-      pill.classList.remove('o_arafa_glide_on');
-      place();
-    }
-    settle();
-    if (window.ResizeObserver) {
-      var sizes = new ResizeObserver(settle);
-      items.forEach(function (i) { sizes.observe(i); });
-    }
-    return function (el) {
-      pill.classList.add('o_arafa_glide_on');
-      place();
-      // Bring a half-hidden item fully into view on phones
-      row.scrollTo({ left: el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' });
-    };
-  }
+  var glide = window.o_arafa_glide;
   // Show a new bag count in the header without reloading
   function setBag(count) {
     all(document, '.my_cart_quantity, .o_arafa_bag span').forEach(function (el) {

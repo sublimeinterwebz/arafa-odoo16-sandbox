@@ -4,15 +4,40 @@
   var head = document.querySelector('#headingEcommDesc .accordion-button');
   if (body) { body.classList.add('show'); }
   if (head) { head.classList.remove('collapsed'); head.setAttribute('aria-expanded', 'true'); }
-  // Colour photos on options that only have a code
+  // Fabric colours that only have a code show a photo of the colour instead. The code stays for screen readers.
   document.querySelectorAll('[data-ar-swatch]').forEach(function (el) {
     var input = document.querySelector('#product_detail input[data-value_id="' + el.dataset.arSwatch + '"]');
     if (!input) { return; }
+    var value = input.parentNode.querySelector('.radio_input_value');
+    input.closest('.js_attribute_value').classList.add('o_arafa_coded');
+    if (!el.dataset.src) {
+      value.classList.add('o_nophoto');
+      input.title = 'Photo coming soon';
+      return;
+    }
     var img = document.createElement('img');
     img.src = el.dataset.src;
     img.alt = '';
-    input.parentNode.querySelector('.radio_input_value').prepend(img);
+    value.prepend(img);
   });
+  // Photo counter, kept right when a new colour brings new photos
+  var photos = document.querySelector('.o_wsale_product_images');
+  function count(at) {
+    var outer = photos.querySelector('.o_carousel_product_outer');
+    if (!outer) { return; }
+    var items = Array.prototype.slice.call(outer.querySelectorAll('.carousel-item'));
+    var tag = outer.querySelector('.o_arafa_count');
+    if (Math.min(items.length, 2) !== 2) { return; }
+    if (!tag) { tag = document.createElement('span'); tag.className = 'o_arafa_count'; outer.appendChild(tag); }
+    var active = items.findIndex(function (i) { return i.classList.contains('active'); });
+    var text = ((at === undefined ? Math.max(active, 0) : at) + 1) + ' / ' + items.length;
+    if (tag.textContent !== text) { tag.textContent = text; }
+  }
+  if (photos) {
+    count();
+    document.addEventListener('slide.bs.carousel', function (ev) { if (photos.contains(ev.target)) { count(ev.to); } });
+    new MutationObserver(function () { if (!photos.querySelector('.o_arafa_count')) { count(); } }).observe(photos, { childList: true, subtree: true });
+  }
   // Colour squares: name the chosen one next to the heading
   document.querySelectorAll('#product_detail .variant_attribute').forEach(function (li) {
     if (!li.querySelector('.css_attribute_color')) { return; }

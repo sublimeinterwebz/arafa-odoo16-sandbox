@@ -48,6 +48,161 @@
   }
   function failed() { say('Could not add this. Please try again.', false); }
 
+  // A highlight that slides to the chosen item of a row. Returns its move function.
+  window.o_arafa_glide = function (row, items, chosen, line) {
+    var pill = make('span', 'o_arafa_glide', row);
+    pill.setAttribute('aria-hidden', 'true');
+    row.classList.add('o_arafa_glides');
+    function current() {
+      return items.filter(function (i) { return ['true', 'page'].indexOf(i.getAttribute(chosen)) !== -1; })[0];
+    }
+    function place() {
+      var el = current();
+      if (!el) { return; }
+      var h = line ? 2 : el.offsetHeight;
+      pill.style.width = el.offsetWidth + 'px';
+      pill.style.height = h + 'px';
+      pill.style.transform = 'translate(' + el.offsetLeft + 'px,' + (el.offsetTop + el.offsetHeight - h) + 'px)';
+    }
+    function centre(el, behavior) {
+      row.scrollTo({ left: el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2, behavior: behavior });
+    }
+    function settle() {
+      // Resizing or late fonts: follow at once, without sliding
+      pill.classList.remove('o_arafa_glide_on');
+      place();
+    }
+    settle();
+    // The page opens with the chosen item in view
+    if (current()) { centre(current(), 'instant'); }
+    if (window.ResizeObserver) {
+      var sizes = new ResizeObserver(settle);
+      items.forEach(function (i) { sizes.observe(i); });
+    }
+    return function (el) {
+      pill.classList.add('o_arafa_glide_on');
+      place();
+      centre(el, 'smooth');
+    };
+  };
+
+  // The + on a card, once the item is in the bag
+  function done(btn) {
+    var icon = btn.querySelector('i');
+    btn.classList.add('o_done');
+    icon.className = 'fa fa-check';
+    setTimeout(function () { btn.classList.remove('o_done'); icon.className = 'fa fa-plus'; }, 1800);
+  }
+
+  // Picker for cards with something left to choose: a sheet on phones, over the card on wide screens
+  var sheet;
+  function closePicker(back) {
+    if (!sheet) { return; }
+    sheet.root.remove();
+    if (back) { sheet.btn.focus(); }
+    sheet = null;
+  }
+  function openPicker(btn) {
+    closePicker();
+    var data = JSON.parse(btn.dataset.pick), card = btn.closest('.o_arafa_card');
+    var wide = window.matchMedia('(min-width: 900px)').matches;
+    var root = make('div', 'o_arafa_pick ' + (wide ? 'o_over' : 'o_sheet'), wide ? card : document.getElementById('wrapwrap'));
+    var box = make('div', 'o_arafa_pick_box', root);
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Choose options for ' + btn.dataset.name);
+    var head = make('div', 'o_arafa_pick_head', box);
+    make('b', '', head).textContent = btn.dataset.name;
+    var x = make('button', 'o_arafa_pick_x', head);
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close');
+    make('i', 'fa fa-times', x);
+    var groups = make('div', 'o_arafa_pick_groups', box);
+    var foot = make('div', 'o_arafa_pick_foot', box);
+    var price = make('span', 'o_arafa_pick_price', foot);
+    price.setAttribute('aria-live', 'polite');
+    var go = make('button', 'btn btn-primary', foot);
+    go.type = 'button';
+    go.textContent = 'Add to bag';
+    sheet = { root: root, btn: btn };
+
+    // Start on the colour chosen on the card, or on the first item in stock
+    var pressed = card.querySelector('.o_arafa_sw[aria-pressed="true"]');
+    var want = pressed ? Number(pressed.dataset.value) : 0;
+    var stock = data.variants.filter(function (v) { return v[2]; });
+    var now = stock.filter(function (v) { return v[1].indexOf(want) !== -1; })[0] || stock[0];
+    // The variant for a tapped value, keeping the other choices where possible
+    function match(value) {
+      var others = now[1].filter(function (id) { return value.group.indexOf(id) === -1; });
+      var fits = data.variants.filter(function (v) { return v[1].indexOf(value.id) !== -1; });
+      function score(v) {
+        return (v[2] ? 1 : 0) + 2 * others.filter(function (id) { return v[1].indexOf(id) !== -1; }).length;
+      }
+      return fits.sort(function (a, b) { return score(b) - score(a); })[0];
+    }
+    var values = [], names = [];
+    data.groups.forEach(function (g) {
+      var label = make('p', 'o_arafa_label', groups);
+      label.appendChild(document.createTextNode(g.label));
+      var chosen = make('span', '', label), row = make('div', 'o_arafa_pick_row', groups);
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', g.label);
+      var ids = g.options.map(function (o) { return o[0]; });
+      names.push(function () {
+        var o = g.options.filter(function (i) { return now[1].indexOf(i[0]) !== -1; })[0];
+        chosen.textContent = g.colour ? (o ? (g.code ? '' : o[1]) : '') : '';
+      });
+      g.options.forEach(function (o) {
+        var b = make('button', g.colour ? 'o_colour' : '', row);
+        b.type = 'button';
+        if (g.colour) {
+          b.setAttribute('aria-label', o[1]);
+          b.title = g.code ? '' : o[1];
+          if (o[2]) { b.style.backgroundColor = o[2]; } else if (o[3]) { b.style.backgroundImage = 'url(' + o[3] + ')'; } else { b.classList.add('o_nophoto'); b.title = 'Photo coming soon'; }
+        } else { b.textContent = o[1]; }
+        values.push({ el: b, id: o[0], group: ids });
+      });
+    });
+    function draw() {
+      names.forEach(function (f) { f(); });
+      values.forEach(function (v) {
+        v.el.setAttribute('aria-pressed', now[1].indexOf(v.id) !== -1 ? 'true' : 'false');
+        var m = match(v);
+        v.el.classList.toggle('o_out', m ? !m[2] : true);
+      });
+      go.disabled = !now[2];
+      go.textContent = now[2] ? 'Add to bag' : 'Sold out';
+      price.classList.add('o_busy');
+      var asked = now[0];
+      fetch('/sale/get_combination_info_website', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { product_template_id: data.product, product_id: asked, combination: now[1], add_qty: 1, pricelist_id: false, context: { website_sale_no_images: true } } })
+      }).then(function (r) { return r.json(); }).then(function (r) {
+        if (asked !== now[0]) { return; }
+        var shown = card.querySelector('.o_arafa_price b span');
+        var unit = shown.textContent.replace(/[\d.,]+/, '#');
+        price.textContent = unit.replace('#', r.result.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + (data.unit ? ' / ' + data.unit : '');
+        price.classList.remove('o_busy');
+      }).catch(function () { price.textContent = ''; });
+    }
+    values.forEach(function (v) {
+      v.el.addEventListener('click', function () { now = match(v) || now; draw(); });
+    });
+    go.addEventListener('click', function () {
+      go.disabled = true;
+      add([now[0]]).then(function (note) {
+        say(note || (btn.dataset.name + ' added'), true);
+        closePicker(true);
+        done(btn);
+      }).catch(function () { go.disabled = false; failed(); });
+    });
+    x.addEventListener('click', function () { closePicker(true); });
+    root.addEventListener('click', function (ev) { if (ev.target === root) { closePicker(true); } });
+    draw();
+    x.focus({ preventScroll: true });
+  }
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { closePicker(true); } });
+
   document.addEventListener('click', function (ev) {
     // Colour squares on a card: show that colour, and link to it
     var sw = ev.target.closest('.o_arafa_sw');
@@ -59,17 +214,17 @@
       if (plus) { plus.dataset.variant = sw.dataset.variant || ''; plus.dataset.url = sw.dataset.url; }
       return;
     }
-    // + adds the item, or opens the product when there is still something to choose
+    // + adds the item, asking first when there is still something to choose
     var btn = ev.target.closest('.o_arafa_plus');
     if (btn) {
-      if (!btn.dataset.variant) { window.location.href = btn.dataset.url; return; }
+      if (!btn.dataset.variant) {
+        if (btn.dataset.pick) { openPicker(btn); } else { window.location.href = btn.dataset.url; }
+        return;
+      }
       btn.disabled = true;
       add([btn.dataset.variant]).then(function (note) {
         say(note || (btn.dataset.name + ' added'), true);
-        var icon = btn.querySelector('i');
-        btn.classList.add('o_done');
-        icon.className = 'fa fa-check';
-        setTimeout(function () { btn.classList.remove('o_done'); icon.className = 'fa fa-plus'; }, 1800);
+        done(btn);
       }).catch(failed).then(function () { btn.disabled = false; });
       return;
     }

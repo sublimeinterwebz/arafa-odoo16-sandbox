@@ -54,11 +54,11 @@ prod=f'''<data inherit_id="website_sale.product">
 <t t-set="_alt_ok" t-value="_alt.product_variant_ids.filtered(lambda v: not v.website_hidden and (v.allow_out_of_stock_order or v.type != 'product' or v.sudo().with_context(warehouse=website._get_warehouse_available()).free_qty &gt; 0)).product_tmpl_id"/>
 <t t-set="_alt" t-value="(_alt &amp; _alt_ok)[:8]"/>
 <section t-if="_alt" class="o_arafa_similar o_not_editable"><div class="container"><h2 class="o_arafa_display">Similar Products</h2>
-<div class="o_arafa_grid"><t t-foreach="_alt" t-as="_t"><t t-call="arafa_custom.look_card"><t t-set="card" t-value="_t"/></t></t></div></div></section>
+<t t-set="card_batch" t-value="_alt.ids"/><t t-set="card_variants" t-value="_alt.product_variant_ids.ids"/><div class="o_arafa_grid"><t t-foreach="_alt" t-as="_t"><t t-call="arafa_custom.look_card"><t t-set="card" t-value="_t"/></t></t></div></div></section>
 <!-- Colour options named only by a code get a small photo of that colour -->
 <t t-foreach="product.attribute_line_ids" t-as="_ar_line"><t t-if="_ar_line.attribute_id.display_type == 'radio' and 'color' in _ar_line.attribute_id.name.lower()">
 <t t-foreach="_ar_line.product_template_value_ids" t-as="_ar_val"><t t-set="_ar_var" t-value="product.product_variant_ids.filtered(lambda v: _ar_val in v.product_template_attribute_value_ids and not v.website_hidden)[:1]"/>
-<i t-if="_ar_var and _ar_var.with_context(bin_size=True).image_variant_128" class="d-none" t-att-data-ar-swatch="_ar_val.id" t-att-data-src="website.image_url(_ar_var, 'image_128')"/></t></t></t>
+<i t-if="_ar_var" class="d-none" t-att-data-ar-swatch="_ar_val.id" t-att-data-src="website.image_url(_ar_var, 'image_128') if _ar_var.with_context(bin_size=True).image_variant_128 else None"/></t></t></t>
 <script t-ignore="true" type="text/javascript">
 {open(D+'lprod.js').read()}
 </script>
@@ -84,14 +84,29 @@ shop=f'''<data inherit_id="website_sale.products">
 <a t-foreach="_root.child_id" t-as="_c" class="o_arafa_label" t-attf-href="/shop/category/#{{slug(_c)}}" t-att-aria-current="'page' if category.id == _c.id else None" t-esc="_c.name"/></nav>
 <form class="o_arafa_shop_tools" method="get" t-attf-action="/shop#{{'/category/' + slug(category) if category else ''}}">
 <input type="search" name="search" class="form-control" t-att-value="original_search or search or ''" t-attf-placeholder="Search #{{category.name if category else 'products'}}" aria-label="Search"/>
-<select name="order" class="form-select" aria-label="Sort products" onchange="this.form.submit()"><option t-foreach="website_sale_sortable" t-as="_s" t-att-value="_s[0]" t-att-selected="'selected' if _s[0] == request.params.get('order', '') else None" t-esc="_s[1]"/></select></form>
+<select name="order" class="form-select" aria-label="Sort products"><option t-foreach="website_sale_sortable" t-as="_s" t-att-value="_s[0]" t-att-selected="'selected' if _s[0] == request.params.get('order', '') else None" t-esc="_s[1]"/></select></form>
 </div>
 <p t-if="original_search and products" class="o_arafa_shop_note">No results for “<t t-esc="original_search"/>”. Showing results for “<t t-esc="search"/>”.</p>
 <div t-if="category" class="o_arafa_shop_intro" id="category_header" data-editor-message="Drag building blocks here to customize the header of this category." t-field="category.website_description"/>
+<t t-set="card_batch" t-value="list(set([c.id for c in search_product]))"/>
+<t t-set="card_variants" t-value="request.env['product.template'].browse(card_batch).product_variant_ids.ids"/>
 <div t-if="search_product" class="o_arafa_grid"><t t-foreach="search_product" t-as="_p"><t t-call="arafa_custom.look_card"><t t-set="card" t-value="_p"/></t></t></div>
 <p t-else="" class="o_arafa_empty">Nothing found<t t-if="search"> for “<t t-esc="search"/>”</t>. <a href="/shop">See all collections</a></p>
-<div class="o_arafa_shop_pager"><t t-call="website.pager"/></div>
+<nav t-if="pager['page_count'] &gt; 1" class="o_arafa_pager" aria-label="Pages">
+<t t-set="_page" t-value="pager['page']['num']"/><t t-set="_last" t-value="pager['page_count']"/>
+<t t-set="_urls" t-value="dict([(p['num'], p['url']) for p in pager['pages']] + [(1, pager['page_first']['url']), (_last, pager['page_last']['url'])])"/>
+<t t-set="_nums" t-value="sorted(set([1, _last] + list(range(max(1, _page - 1), min(_last, _page + 1) + 1)) + ([2, 3] if _page == 1 and _last &gt; 2 else []) + ([_last - 1, _last - 2] if _page == _last and _last &gt; 2 else [])))"/>
+<p>Showing <t t-esc="pager['offset'] + 1"/> to <t t-esc="min(pager['offset'] + ppg, search_count)"/> of <t t-esc="search_count"/></p>
+<div class="o_arafa_pager_line" aria-hidden="true"><i t-attf-style="width: #{{min(pager['offset'] + ppg, search_count) * 100 // search_count}}%"/></div>
+<div class="o_arafa_pages">
+<a t-att-class="'o_arafa_step' + (' o_off' if _page == 1 else '')" t-att-href="_urls.get(_page - 1)" t-att-data-page="_page - 1" t-att-aria-disabled="'true' if _page == 1 else None" aria-label="Previous page"><i class="fa fa-chevron-left"/></a>
+<t t-foreach="_nums" t-as="_n"><span t-if="_n_index and _n - _nums[_n_index - 1] &gt; 1" class="o_arafa_gap">…</span><a class="o_arafa_num" t-att-href="_urls.get(_n)" t-att-data-page="_n" t-att-aria-current="'page' if _n == _page else None" t-attf-aria-label="Page #{{_n}}" t-esc="_n"/></t>
+<a t-att-class="'o_arafa_step' + (' o_off' if _page == _last else '')" t-att-href="_urls.get(_page + 1)" t-att-data-page="_page + 1" t-att-aria-disabled="'true' if _page == _last else None" aria-label="Next page"><i class="fa fa-chevron-right"/></a>
+</div></nav>
 </div>
+<script t-ignore="true" type="text/javascript">
+{open(D+'lshop.js').read()}
+</script>
 </xpath>
 </data>'''
 # Cart, address, payment and confirmation: one shared style sheet and a small view per page
