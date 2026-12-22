@@ -1,0 +1,3 @@
+<data inherit_id="website_sale.address_kanban">
+<xpath expr="//t[@t-esc='contact']" position="replace"><b t-esc="contact.sudo().name"/><div><t t-esc="', '.join(x.strip() for x in contact.sudo().contact_address.splitlines() if x.strip())"/></div></xpath>
+</data>

@@ -1,3 +1,5 @@
 <data inherit_id="website_sale.confirmation">
 <xpath expr="//div[@id='wrap']" position="before"><t t-call="arafa_custom.look_bag"/></xpath>
+<xpath expr="//span[@t-esc='order.partner_invoice_id']" position="replace"><span class="address-inline"><t t-esc="', '.join(x.strip() for x in order.partner_invoice_id.sudo().contact_address.splitlines() if x.strip())"/></span></xpath>
+<xpath expr="//span[@t-esc='order.partner_shipping_id']" position="replace"><span class="address-inline"><t t-esc="', '.join(x.strip() for x in order.partner_shipping_id.sudo().contact_address.splitlines() if x.strip())"/></span></xpath>
 </data>

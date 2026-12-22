@@ -1,0 +1,4 @@
+<data inherit_id="website_sale.address_on_payment">
+<xpath expr="//span[@t-esc='order.partner_id']" position="replace"><span class="address-inline"><t t-esc="', '.join(x.strip() for x in order.partner_id.sudo().contact_address.splitlines() if x.strip())"/></span></xpath>
+<xpath expr="//span[@t-esc='order.partner_shipping_id']" position="replace"><span class="address-inline"><t t-esc="', '.join(x.strip() for x in order.partner_shipping_id.sudo().contact_address.splitlines() if x.strip())"/></span></xpath>
+</data>

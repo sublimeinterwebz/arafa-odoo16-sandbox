@@ -19,7 +19,7 @@
 #wrapwrap .oe_website_sale h2.o_page_header strong, #wrapwrap .oe_website_sale h3 strong, #wrapwrap .oe_website_sale h4.o_arafa_h strong { font-weight: 500; }
 #wrapwrap .oe_website_sale h2.o_page_header a, #wrapwrap .oe_website_sale h3 a, #wrapwrap .oe_website_sale h4.o_arafa_h a { font: 600 14px/20px Raleway, "Helvetica Neue", Arial, sans-serif; margin: 0 !important; text-decoration: underline; text-underline-offset: 3px; }
 #wrapwrap .oe_website_sale h2.o_page_header small, #wrapwrap .oe_website_sale h3 small, #wrapwrap .oe_website_sale h4.o_arafa_h small { font: 400 14px/20px Raleway, "Helvetica Neue", Arial, sans-serif; }
-#wrapwrap .oe_website_sale .all_shipping, #wrapwrap .oe_website_sale .row + .row h3 { margin-top: 12px; }
+#wrapwrap .oe_website_sale .row + .row h3.o_page_header { margin-top: 32px !important; }
 #wrapwrap .oe_website_sale #delivery_carrier, #wrapwrap .oe_website_sale #payment_method { margin-top: 32px !important; }
 #wrapwrap .oe_website_sale table#cart_products, #wrapwrap .oe_website_sale table#suggested_products { display: block; border: 0; margin-bottom: 20px; --bs-table-accent-bg: transparent; --bs-table-striped-bg: transparent; }
 #wrapwrap .oe_website_sale table#cart_products thead, #wrapwrap .oe_website_sale table#suggested_products thead { display: none; }
@@ -41,12 +41,14 @@
 #wrapwrap .oe_website_sale .td-price { font: 600 16px/22px Raleway, "Helvetica Neue", Arial, sans-serif; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; color: #6A2C18; white-space: nowrap; }
 #wrapwrap .oe_website_sale .td-price del { display: block; margin: 0 !important; font-size: 13px; line-height: 18px; font-weight: 400; color: #82746D !important; }
 #wrapwrap .oe_website_sale .td-price small { font-weight: 400; }
+#wrapwrap .oe_website_sale .o_arafa_each { display: block; font-size: 13px; line-height: 18px; color: #50453E; }
 #wrapwrap .oe_website_sale .td-action a { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: #1E1B19; font-size: 20px; }
 #wrapwrap .oe_website_sale .td-qty .css_quantity { display: inline-flex; flex-wrap: nowrap; width: auto; height: 40px; margin: 0 !important; border: 1px solid #D4C3BB; border-radius: 2px; background: #FFFFFF; }
 #wrapwrap .oe_website_sale .td-qty .css_quantity a.btn { display: inline-flex !important; align-items: center; justify-content: center; width: 40px; height: 38px; padding: 0; font-size: 12px; color: #1E1B19; }
 #wrapwrap .oe_website_sale .td-qty .css_quantity input { flex: none; width: 40px !important; min-width: 0; max-width: none; height: 38px; min-height: 0; padding: 0; border: 0; text-align: center; background: transparent; font-size: 16px; }
 #wrapwrap .oe_website_sale .td-qty .css_quantity .text-muted { padding: 8px 14px; }
 #wrapwrap .oe_website_sale h5.js_cart_lines { font: 500 22px/28px "Playfair Display", Georgia, serif; color: #1E1B19 !important; margin: 32px 0 12px; }
+#wrapwrap .oe_website_sale table#suggested_products tr:nth-child(n+4) { display: none; }
 #wrapwrap .oe_website_sale table#suggested_products tr { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 8px 12px 8px 8px; margin-bottom: 8px; border: 1px solid #D4C3BB; border-radius: 2px; background: #FFFFFF; }
 #wrapwrap .oe_website_sale table#suggested_products tr .td-img { grid-row: 1 / 3; }
 #wrapwrap .oe_website_sale table#suggested_products tr .td-img img { width: 56px !important; height: 56px !important; }
@@ -56,6 +58,7 @@
 #wrapwrap .oe_website_sale table#suggested_products tr .td-product_name strong { font-size: 15px; line-height: 20px; }
 #wrapwrap .oe_website_sale table#suggested_products tr .td-price { grid-column: 2; grid-row: 2; align-self: start; font-size: 14px; line-height: 20px; }
 #wrapwrap .oe_website_sale table#suggested_products tr .td-price del { display: inline; margin-right: 6px !important; }
+@media (max-width: 575.98px) { #wrapwrap .oe_website_sale table#suggested_products tr .td-price del { display: none; } }
 #wrapwrap .oe_website_sale table#suggested_products tr td:last-child { grid-column: 3; grid-row: 1 / 3; width: auto !important; }
 #wrapwrap .oe_website_sale table#suggested_products tr .btn { font: 600 11px/16px Raleway, "Helvetica Neue", Arial, sans-serif; letter-spacing: .8px; text-transform: uppercase; min-height: 40px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid #D4C3BB; color: #1E1B19; text-decoration: none; }
 #wrapwrap .oe_website_sale table#suggested_products tr .btn strong { font-weight: 600; }
@@ -149,5 +152,6 @@
 @media (min-width: 1200px) { #wrapwrap .o_arafa_bag_head ~ .row .oe_cart a.btn-primary[href*="checkout"] { display: none; } }
 @media (max-width: 1199.98px) { #wrapwrap .o_arafa_bag_head ~ .row .oe_cart .d-flex.justify-content-between div { width: 100%; } #wrapwrap .o_arafa_bag_head ~ .row .oe_cart .d-flex.justify-content-between div .btn-primary { width: 100%; } #wrapwrap .o_arafa_bag_head ~ .row .oe_cart .d-flex.justify-content-between div:first-child:not(.flex-column) { display: none; } }
 @media (min-width: 1200px) { #wrapwrap .oe_website_sale .order-xl-2 { width: 400px; } }
+body:not(.editor_enable) .modal .btn-primary { background: #543825; border-color: #543825; border-radius: 2px; }
 </style>
 </t>

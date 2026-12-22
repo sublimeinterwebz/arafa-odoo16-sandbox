@@ -104,12 +104,23 @@ bag=f'''<t t-name="arafa_custom.look_bag">
 def page(inherit,extra=''): return f'''<data inherit_id="{inherit}">
 <xpath expr="//div[@id='wrap']" position="before"><t t-call="arafa_custom.look_bag"/></xpath>{extra}
 </data>'''
+# The customer's address: Odoo's own widget shows it empty on this database, so it is written out
+adr=lambda p: f'''<t t-esc="', '.join(x.strip() for x in {p}.sudo().contact_address.splitlines() if x.strip())"/>'''
+def fix(p): return f'''
+<xpath expr="//span[@t-esc='{p}']" position="replace"><span class="address-inline">{adr(p)}</span></xpath>'''
+onpay=f'''<data inherit_id="website_sale.address_on_payment">{fix('order.partner_id')}{fix('order.partner_shipping_id')}
+</data>'''
+kanban=f'''<data inherit_id="website_sale.address_kanban">
+<xpath expr="//t[@t-esc='contact']" position="replace"><b t-esc="contact.sudo().name"/><div>{adr('contact')}</div></xpath>
+</data>'''
 cart=page('website_sale.cart','''
 <xpath expr="//div[hasclass('oe_website_sale')]/div[1]" position="before">
 <div class="o_arafa_bag_head"><h1>Your Bag</h1><a href="/shop">Continue Shopping</a></div>
 </xpath>''')
 lines='''<data inherit_id="website_sale.cart_lines">
 <xpath expr="//table[@id='cart_products']//td[hasclass('td-img')]//span[@t-field]" position="attributes"><attribute name="t-field">line.product_id.image_512</attribute></xpath>
+<!-- Odoo shows the price of one piece here, so say so when there is more than one -->
+<xpath expr="//table[@id='cart_products']//td[hasclass('td-price')]" position="inside"><small t-if="line.product_uom_qty &gt; 1" class="o_arafa_each" t-esc="'per metre' if line.product_uom.category_id == request.env.ref('uom.uom_categ_length').sudo() else 'each'"/></xpath>
 </data>'''
 card=open(D+'look_card.xml').read()
-for n,x in(('look_base',base),('look_card',card),('look_product',prod),('look_shop',shop),('look_bag',bag),('look_cart',cart),('look_cart_lines',lines),('look_checkout',page('website_sale.checkout')),('look_address',page('website_sale.address')),('look_payment',page('website_sale.payment')),('look_confirmation',page('website_sale.confirmation'))): etree.fromstring(x);open(D+n+'.xml','w').write(x);print(n,len(x))
+for n,x in(('look_base',base),('look_card',card),('look_product',prod),('look_shop',shop),('look_bag',bag),('look_cart',cart),('look_cart_lines',lines),('look_checkout',page('website_sale.checkout')),('look_address',page('website_sale.address')),('look_payment',page('website_sale.payment')),('look_confirmation',page('website_sale.confirmation',fix('order.partner_invoice_id')+fix('order.partner_shipping_id'))),('look_address_on_payment',onpay),('look_address_kanban',kanban)): etree.fromstring(x);open(D+n+'.xml','w').write(x);print(n,len(x))
