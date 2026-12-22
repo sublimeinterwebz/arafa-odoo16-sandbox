@@ -126,7 +126,7 @@ $ar-head-gap: 20px;
         .form-control:focus, .form-select:focus { border-color: $ar-primary; box-shadow: 0 0 0 1px $ar-primary; }
         .form-check-input:checked { background-color: $ar-primary; border-color: $ar-primary; }
         .s_website_form_label, .oe_login_form label, .oe_signup_form label, .oe_reset_password_form label, .o_portal_details label { @include ar-label; color: $ar-ink; padding-bottom: 6px; }
-        .input-group .btn { min-height: 48px; }
+        .input-group:not(.css_quantity) .btn { min-height: 48px; }
         .btn-lg { font-size: 13px; }
         .btn-link { color: $ar-primary; }
     }

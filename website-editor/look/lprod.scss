@@ -260,7 +260,7 @@ $ar-head-gap: 20px;
             padding-top: 16px;
             border-top: 1px solid $ar-line;
             .accordion-item { background: transparent; }
-            .accordion-button { font: 500 22px/28px $ar-serif !important; text-transform: none !important; color: $ar-ink !important; min-height: 32px; }
+            .accordion-button { font: 500 22px/28px $ar-serif !important; font-variant-numeric: lining-nums !important; text-transform: none !important; color: $ar-ink !important; min-height: 32px; }
             .accordion-button .border-top { visibility: hidden; }
             .accordion-body { padding: 10px 0 0 !important; font-size: 15px; line-height: 24px; color: $ar-ink2; }
             ul { padding-left: 18px; margin: 0; }

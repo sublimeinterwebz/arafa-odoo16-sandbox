@@ -53,7 +53,7 @@
 #wrapwrap main .form-control:focus, #wrapwrap main .form-select:focus { border-color: #543825; box-shadow: 0 0 0 1px #543825; }
 #wrapwrap main .form-check-input:checked { background-color: #543825; border-color: #543825; }
 #wrapwrap main .s_website_form_label, #wrapwrap main .oe_login_form label, #wrapwrap main .oe_signup_form label, #wrapwrap main .oe_reset_password_form label, #wrapwrap main .o_portal_details label { font: 600 11px/16px Raleway, "Helvetica Neue", Arial, sans-serif; letter-spacing: .8px; text-transform: uppercase; color: #1E1B19; padding-bottom: 6px; }
-#wrapwrap main .input-group .btn { min-height: 48px; }
+#wrapwrap main .input-group:not(.css_quantity) .btn { min-height: 48px; }
 #wrapwrap main .btn-lg { font-size: 13px; }
 #wrapwrap main .btn-link { color: #543825; }
 #wrapwrap .s_website_form_submit .btn, #wrapwrap .oe_login_form .btn-primary, #wrapwrap .oe_signup_form .btn-primary, #wrapwrap .oe_reset_password_form .btn-primary { width: 100%; }

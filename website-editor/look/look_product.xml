@@ -89,7 +89,7 @@
 #wrapwrap .o_wsale_product_page #product_detail .css_quantity .form-control { border: 0; min-height: 0; height: 46px; min-width: 40px; padding: 0; background: transparent; box-shadow: none; }
 #wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion { margin: 20px 0 0 !important; padding-top: 16px; border-top: 1px solid #D4C3BB; }
 #wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion .accordion-item { background: transparent; }
-#wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion .accordion-button { font: 500 22px/28px "Playfair Display", Georgia, serif !important; text-transform: none !important; color: #1E1B19 !important; min-height: 32px; }
+#wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion .accordion-button { font: 500 22px/28px "Playfair Display", Georgia, serif !important; font-variant-numeric: lining-nums !important; text-transform: none !important; color: #1E1B19 !important; min-height: 32px; }
 #wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion .accordion-button .border-top { visibility: hidden; }
 #wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion .accordion-body { padding: 10px 0 0 !important; font-size: 15px; line-height: 24px; color: #50453E; }
 #wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion ul { padding-left: 18px; margin: 0; }
