@@ -1,5 +1,37 @@
 (function () {
   function all(root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); }
+  // A highlight that slides to the chosen item of a row. Returns its move function.
+  function glide(row, items, chosen, line) {
+    var pill = document.createElement('span');
+    pill.className = 'o_arafa_glide';
+    pill.setAttribute('aria-hidden', 'true');
+    row.appendChild(pill);
+    row.classList.add('o_arafa_glides');
+    function place() {
+      var el = items.filter(function (i) { return i.getAttribute(chosen) === 'true'; })[0];
+      if (!el) { return; }
+      var h = line ? 2 : el.offsetHeight;
+      pill.style.width = el.offsetWidth + 'px';
+      pill.style.height = h + 'px';
+      pill.style.transform = 'translate(' + el.offsetLeft + 'px,' + (el.offsetTop + el.offsetHeight - h) + 'px)';
+    }
+    function settle() {
+      // Resizing or late fonts: follow at once, without sliding
+      pill.classList.remove('o_arafa_glide_on');
+      place();
+    }
+    settle();
+    if (window.ResizeObserver) {
+      var sizes = new ResizeObserver(settle);
+      items.forEach(function (i) { sizes.observe(i); });
+    }
+    return function (el) {
+      pill.classList.add('o_arafa_glide_on');
+      place();
+      // Bring a half-hidden item fully into view on phones
+      row.scrollTo({ left: el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' });
+    };
+  }
   function init() {
     // Hero: dots follow the swipe and choose a slide
     all(document, '.o_arafa_hero').forEach(function (hero) {
@@ -62,6 +94,7 @@
         el.addEventListener('click', function () {
           tab = el.dataset.tab;
           tabs.forEach(function (t) { t.setAttribute('aria-selected', t === el ? 'true' : 'false'); });
+          moveTab(el);
           render();
         });
       });
@@ -73,9 +106,12 @@
         el.addEventListener('click', function () {
           categ = id;
           chips.forEach(function (c) { c.setAttribute('aria-pressed', c === el ? 'true' : 'false'); });
+          moveChip(el);
           render();
         });
       });
+      var moveTab = glide(sec.querySelector('.o_arafa_tabs'), tabs, 'aria-selected', true);
+      var moveChip = glide(sec.querySelector('.o_arafa_chips'), chips, 'aria-pressed', false);
       render();
     });
     // Shop The Look: hotspot and list item highlight each other
