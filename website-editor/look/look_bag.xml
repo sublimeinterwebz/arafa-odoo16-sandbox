@@ -46,7 +46,7 @@
 #wrapwrap .oe_website_sale .o_arafa_each { display: block; font-size: 13px; line-height: 18px; color: #50453E; }
 #wrapwrap .oe_website_sale .td-action a { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: #1E1B19; font-size: 20px; }
 #wrapwrap .oe_website_sale .td-qty .css_quantity { display: inline-flex; flex: none; flex-wrap: nowrap; width: auto; height: 40px; margin: 0 !important; overflow: hidden; border: 1px solid #D4C3BB; border-radius: 2px; background: #FFFFFF; }
-#wrapwrap .oe_website_sale .td-qty .css_quantity a.btn { flex: none; display: inline-flex !important; align-items: center; justify-content: center; width: 40px; height: 38px; min-height: 0; padding: 0; border: 0; background: transparent; font-size: 12px; color: #1E1B19; }
+#wrapwrap .oe_website_sale .td-qty .css_quantity a.btn { flex: none; text-decoration: none; display: inline-flex !important; align-items: center; justify-content: center; width: 40px; height: 38px; min-height: 0; padding: 0; border: 0; background: transparent; font-size: 12px; color: #1E1B19; }
 #wrapwrap .oe_website_sale .td-qty .css_quantity input { flex: none; width: 40px !important; min-width: 0; max-width: none; height: 38px; min-height: 0; padding: 0; border: 0; text-align: center; background: transparent; font-size: 16px; }
 #wrapwrap .oe_website_sale .td-qty .css_quantity .text-muted { padding: 8px 14px; }
 #wrapwrap .oe_website_sale h5.js_cart_lines { font: 500 22px/28px "Playfair Display", Georgia, serif; color: #1E1B19 !important; margin: 32px 0 12px; }

@@ -157,7 +157,7 @@ $ar-head-gap: 20px;
     .td-qty .css_quantity {
         display: inline-flex; flex: none; flex-wrap: nowrap; width: auto; height: 40px; margin: 0 !important; overflow: hidden;
         border: 1px solid $ar-line; border-radius: 2px; background: $ar-s-lowest;
-        a.btn { flex: none; display: inline-flex !important; align-items: center; justify-content: center; width: 40px; height: 38px; min-height: 0; padding: 0; border: 0; background: transparent; font-size: 12px; color: $ar-ink; }
+        a.btn { flex: none; text-decoration: none; display: inline-flex !important; align-items: center; justify-content: center; width: 40px; height: 38px; min-height: 0; padding: 0; border: 0; background: transparent; font-size: 12px; color: $ar-ink; }
         input { flex: none; width: 40px !important; min-width: 0; max-width: none; height: 38px; min-height: 0; padding: 0; border: 0; text-align: center; background: transparent; font-size: 16px; }
         .text-muted { padding: 8px 14px; }
     }
