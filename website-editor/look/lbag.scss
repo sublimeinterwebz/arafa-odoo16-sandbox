@@ -118,6 +118,8 @@ $ar-head-gap: 20px;
         .td-action { position: absolute; top: 0; right: 0; width: 44px; }
         @include ar-desktop { grid-template-columns: 128px minmax(0, 1fr) auto; padding: 16px; }
     }
+    // Odoo hides the photos on phones; the design shows them
+    table .td-img { display: block !important; }
     .td-img img {
         display: block; width: 96px !important; height: 116px !important; max-width: none !important; max-height: none !important;
         object-fit: cover; border-radius: 2px !important; background: $ar-s-high;
