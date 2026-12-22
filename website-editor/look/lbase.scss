@@ -273,6 +273,12 @@ $ar-head-gap: 20px;
 // Mobile header: brand on the left, bag and menu on the right, on one row.
 #wrapwrap > header#top {
     #top_menu_container { flex-wrap: wrap; }
+    @media (min-width: 992px) {
+        #top_menu_container { flex-wrap: nowrap; }
+        .navbar-nav .nav-link { white-space: nowrap; }
+    }
+    // Between tablet and wide screens the button would push the bag to a second row. The menu has the same link.
+    @media (min-width: 992px) and (max-width: 1399.98px) { #top_menu_container > .oe_structure_solo { display: none; } }
     .o_arafa_mobile_bag {
         flex-direction: row;
         .divider { display: none; }

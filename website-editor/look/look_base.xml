@@ -63,6 +63,8 @@
 #wrapwrap footer#bottom .form-control, #wrapwrap footer.o_footer .form-control { background-color: transparent; border-color: rgba(248, 239, 235, 0.3); color: #fff; }
 #wrapwrap footer#bottom .btn-primary, #wrapwrap footer.o_footer .btn-primary { background-color: #E8BEA4; border-color: #E8BEA4; color: #1E1B19; }
 #wrapwrap header#top #top_menu_container { flex-wrap: wrap; }
+@media (min-width: 992px) { #wrapwrap header#top #top_menu_container { flex-wrap: nowrap; } #wrapwrap header#top .navbar-nav .nav-link { white-space: nowrap; } }
+@media (min-width: 992px) and (max-width: 1399.98px) { #wrapwrap header#top #top_menu_container .oe_structure_solo { display: none; } }
 #wrapwrap header#top .o_arafa_mobile_bag { flex-direction: row; }
 #wrapwrap header#top .o_arafa_mobile_bag .divider { display: none; }
 #wrapwrap header#top .o_arafa_mobile_bag .nav-link { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 10px; border: 1px solid #D4C3BB; border-radius: 2px; background: #FAF2EE; }
