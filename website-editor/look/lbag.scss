@@ -1,0 +1,266 @@
+// Benzion Arafa design tokens (from the Stitch design system)
+$ar-primary: #543825;
+$ar-primary-c: #6E4F3A;
+$ar-secondary: #59614C;
+$ar-sec-c: #DAE3C8;
+$ar-on-sec-c: #5D6650;
+$ar-tertiary: #6A2C18;
+$ar-bg: #FFF8F5;
+$ar-s-lowest: #FFFFFF;
+$ar-s-low: #FAF2EE;
+$ar-s: #F5ECE9;
+$ar-s-high: #EFE6E3;
+$ar-s-highest: #E9E1DD;
+$ar-ink: #1E1B19;
+$ar-ink2: #50453E;
+$ar-outline: #82746D;
+$ar-line: #D4C3BB;
+$ar-inv: #34302D;
+$ar-inv-ink: #F8EFEB;
+$ar-inv-primary: #E8BEA4;
+$ar-err: #BA1A1A;
+
+$ar-serif: "Playfair Display", Georgia, serif;
+$ar-sans: Raleway, "Helvetica Neue", Arial, sans-serif;
+
+$ar-ease: cubic-bezier(.2, 0, 0, 1);
+$ar-desktop: 900px;
+
+// Uniform section rhythm (Hussain's rule): 32px mobile, 56px desktop,
+// 20px under section headings.
+$ar-sec-y: 32px;
+$ar-sec-y-lg: 56px;
+$ar-head-gap: 20px;
+
+@mixin ar-label {
+    font: 600 11px/16px $ar-sans;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+}
+@mixin ar-label-lg {
+    font: 600 13px/18px $ar-sans;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+}
+@mixin ar-ellipsis {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+@mixin ar-lining {
+    font-variant-numeric: lining-nums;
+    font-feature-settings: "lnum" 1;
+}
+@mixin ar-desktop {
+    @media (min-width: $ar-desktop) { @content; }
+}
+// Cart, address, payment and confirmation pages. Styling only: the forms,
+// buttons and payment steps are Odoo's own.
+#wrapwrap .oe_website_sale {
+    padding-top: 16px !important;
+    padding-bottom: $ar-sec-y !important;
+    @include ar-desktop { padding-top: 16px !important; padding-bottom: $ar-sec-y-lg !important; }
+
+    // ---- Steps: one quiet line of labels ------------------------------------
+    .wizard { border-bottom: 1px solid $ar-line; margin-bottom: 20px; }
+    .progress-wizard {
+        display: flex; gap: 20px; padding: 0; margin: 0; overflow-x: auto; scrollbar-width: none;
+        a { display: block; flex: none; }
+        .progress-wizard-step { width: auto; float: none; padding: 0; margin: 0; display: block; }
+        .progress-wizard-bar, .progress-wizard-dot { display: none !important; }
+        .progress-wizard-steplabel {
+            @include ar-label;
+            display: block !important;
+            margin: 0; padding: 12px 0; font-size: 11px;
+            color: $ar-outline;
+            border-bottom: 2px solid transparent;
+        }
+        .complete .progress-wizard-steplabel { color: $ar-secondary; }
+        .active .progress-wizard-steplabel { color: $ar-ink; border-color: $ar-primary; }
+    }
+
+    // ---- Headings ------------------------------------------------------------
+    .o_arafa_bag_head {
+        display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 20px;
+        h1 { font: 500 32px/40px $ar-serif; margin: 0; }
+        a { @include ar-label; color: $ar-ink; white-space: nowrap; text-decoration: none; }
+        @include ar-desktop { h1 { font-size: 40px; line-height: 48px; } }
+    }
+    h2.o_page_header, h3, h4.o_arafa_h {
+        font: 500 24px/32px $ar-serif;
+        margin: 0 0 $ar-head-gap !important; padding: 0; border: 0;
+        strong { font-weight: 500; }
+        a { font: 600 14px/20px $ar-sans; margin: 0 !important; text-decoration: underline; text-underline-offset: 3px; }
+        small { font: 400 14px/20px $ar-sans; }
+    }
+    .all_shipping, .row + .row h3 { margin-top: 12px; }
+    #delivery_carrier, #payment_method { margin-top: $ar-sec-y !important; }
+
+    // ---- Bag lines ------------------------------------------------------------
+    table#cart_products, table#suggested_products {
+        display: block; border: 0; margin-bottom: 20px;
+        --bs-table-accent-bg: transparent; --bs-table-striped-bg: transparent;
+        thead { display: none; }
+        tbody { display: block; border: 0; }
+        td { box-shadow: none !important; background: transparent !important; border: 0; padding: 0; text-align: left !important; }
+    }
+    table.js_cart_lines#cart_products tr {
+        position: relative;
+        display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; grid-template-rows: 1fr auto; column-gap: 16px; row-gap: 12px;
+        padding: 12px; margin-bottom: 12px;
+        border: 1px solid $ar-line; border-radius: 2px; background: $ar-s-low;
+        .td-img { grid-row: 1 / 3; grid-column: 1; }
+        .td-product_name { grid-row: 1; grid-column: 2 / 4; padding-right: 44px !important; min-width: 0; }
+        .td-qty { grid-row: 2; grid-column: 2; }
+        .td-price { grid-row: 2; grid-column: 3; align-self: center; text-align: right !important; }
+        .td-action { position: absolute; top: 0; right: 0; width: 44px; }
+        @include ar-desktop { grid-template-columns: 128px minmax(0, 1fr) auto; padding: 16px; }
+    }
+    .td-img img {
+        display: block; width: 96px !important; height: 116px !important; max-width: none !important; max-height: none !important;
+        object-fit: cover; border-radius: 2px !important; background: $ar-s-high;
+        @include ar-desktop { width: 128px !important; height: 128px !important; }
+    }
+    .td-product_name {
+        a { text-decoration: none; }
+        strong { font: 600 16px/22px $ar-sans; color: $ar-ink; }
+        .text-muted { font-size: 14px; line-height: 20px; }
+        .badge { background: transparent !important; border: 0 !important; padding: 0 !important; color: $ar-secondary !important; font: 500 13px/18px $ar-sans !important; }
+    }
+    .td-price {
+        font: 600 16px/22px $ar-sans; @include ar-lining; color: $ar-tertiary; white-space: nowrap;
+        del { display: block; margin: 0 !important; font-size: 13px; line-height: 18px; font-weight: 400; color: $ar-outline !important; }
+        small { font-weight: 400; }
+    }
+    .td-action a { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: $ar-ink; font-size: 20px; }
+    .td-qty .css_quantity {
+        display: inline-flex; flex-wrap: nowrap; width: auto; height: 40px; margin: 0 !important;
+        border: 1px solid $ar-line; border-radius: 2px; background: $ar-s-lowest;
+        a.btn { display: inline-flex !important; align-items: center; justify-content: center; width: 40px; height: 38px; padding: 0; font-size: 12px; color: $ar-ink; }
+        input { flex: none; width: 40px !important; min-width: 0; max-width: none; height: 38px; min-height: 0; padding: 0; border: 0; text-align: center; background: transparent; font-size: 16px; }
+        .text-muted { padding: 8px 14px; }
+    }
+
+    // Suggested accessories under the bag
+    h5.js_cart_lines { font: 500 22px/28px $ar-serif; color: $ar-ink !important; margin: $ar-sec-y 0 12px; }
+    table#suggested_products tr {
+        display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; column-gap: 12px; align-items: center;
+        padding: 8px 12px 8px 8px; margin-bottom: 8px; border: 1px solid $ar-line; border-radius: 2px; background: $ar-s-lowest;
+        .td-img { grid-row: 1 / 3; img { width: 56px !important; height: 56px !important; } }
+        .td-product_name { grid-column: 2; align-self: end; .text-muted { display: none !important; } a { @include ar-ellipsis; } strong { font-size: 15px; line-height: 20px; } }
+        .td-price { grid-column: 2; grid-row: 2; align-self: start; font-size: 14px; line-height: 20px; del { display: inline; margin-right: 6px !important; } }
+        td:last-child { grid-column: 3; grid-row: 1 / 3; width: auto !important; }
+        .btn { @include ar-label; min-height: 40px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid $ar-line; color: $ar-ink; text-decoration: none; strong { font-weight: 600; } }
+    }
+
+    // ---- Summary -------------------------------------------------------------
+    .card { background: $ar-s-lowest; border: 1px solid $ar-line; border-radius: 2px; box-shadow: none; }
+    .js_cart_summary, .oe_cart ~ div .card, .order-xl-2 .card { background: $ar-s-low; }
+    .js_cart_summary .card-body, .order-xl-2 .card-body { padding: 16px !important; @include ar-desktop { padding: 24px !important; } }
+    .js_cart_summary {
+        h4 { font: 500 24px/32px $ar-serif; margin: 0 0 12px; display: block !important; }
+        hr { display: none !important; }
+        .btn-secondary { background: $ar-primary; border-color: $ar-primary; color: #fff; width: 100%; margin-top: 16px; float: none !important; @media (min-width: 1200px) { display: inline-flex !important; } }
+    }
+    #cart_total {
+        table, tbody { display: block; border: 0; }
+        tr { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 6px 0; }
+        #empty, tr:empty { display: none; }
+        td { display: block; width: auto; padding: 0 !important; border: 0 !important; text-align: left !important; font-size: 15px; line-height: 22px; color: $ar-ink2; box-shadow: none !important; background: transparent !important; }
+        td:last-child:not(:first-child) { text-align: right !important; }
+        td:only-child { width: 100%; }
+        .text-danger, .text-danger td { color: $ar-secondary !important; }
+        #order_total {
+            border-top: 1px solid $ar-line; margin-top: 8px; padding-top: 14px;
+            td { color: $ar-ink; strong { font-weight: 600; } }
+            .monetary_field, .monetary_field * { font: 500 26px/32px $ar-serif; @include ar-lining; color: $ar-tertiary; }
+        }
+        .oe_website_sale_gift_card { padding: 0; }
+        .show_coupon { font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+        .input-group .form-control { min-height: 44px; }
+        .input-group .btn { min-height: 44px !important; }
+    }
+    .toggle_summary { font-size: 16px; line-height: 28px; cursor: pointer; b { font-weight: 600; } .fa { border: 0; } .monetary_field { color: $ar-tertiary; font-weight: 600; } }
+    .toggle_summary_div {
+        margin-top: 12px;
+        table#cart_products tr { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid $ar-line; }
+        .td-img img { width: 56px !important; height: 56px !important; }
+        .td-product_name strong { font-size: 14px; line-height: 20px; font-weight: 500; }
+        .td-qty { font-size: 14px; color: $ar-ink2; div::before { content: "\00d7 "; } }
+        .td-price { font-size: 14px; text-align: right !important; br { display: none; } }
+    }
+
+    // ---- Address form -------------------------------------------------------
+    label.col-form-label { @include ar-label; color: $ar-ink; padding: 0 0 8px; }
+    .label-optional::after { text-transform: none; letter-spacing: 0; font-weight: 400; color: $ar-ink2; }
+    .form-control:not(.quantity), .form-select { min-height: 48px; border: 1px solid $ar-line; border-radius: 2px; background-color: $ar-s-lowest; font-size: 16px; color: $ar-ink; }
+    .form-control:focus, .form-select:focus { border-color: $ar-primary; box-shadow: 0 0 0 1px $ar-primary; }
+    .is-invalid { border-color: $ar-err !important; }
+    .form-check-input, input[type="checkbox"] { accent-color: $ar-primary; }
+    .form-check-input:checked { background-color: $ar-primary; border-color: $ar-primary; }
+    .checkbox label { display: flex; align-items: center; gap: 10px; min-height: 44px; flex-wrap: wrap; input { width: 20px; height: 20px; margin: 0; } }
+
+    // ---- Address, delivery and payment choices -----------------------------
+    .card-body address, .card-body [itemprop="address"] { margin: 0; line-height: 24px; }
+    .one_kanban .card.border-primary { border-color: $ar-primary !important; box-shadow: 0 0 0 1px $ar-primary; background: $ar-s-low; }
+    .one_kanban .card-body { min-height: 0 !important; }
+    .one_kanban .card-footer { background: transparent; border: 0; padding-top: 0; .btn { width: 100%; } }
+    #address_on_payment { margin-top: 12px; @media (min-width: 1200px) { margin-top: 0; } }
+    #shipping_and_billing { line-height: 24px; b { font-weight: 600; } a { font-weight: 600; } }
+    #delivery_method, #payment_method .card { background: transparent; }
+    #payment_method .o_payment_form .card, #delivery_method.card, #delivery_method .card { border: 0; background: transparent; }
+    .o_payment_option_card, #delivery_method li.list-group-item {
+        position: relative;
+        display: flex !important; flex-wrap: wrap; align-items: center; column-gap: 12px;
+        min-height: 60px; padding: 12px 16px !important; margin-bottom: 8px;
+        border: 1px solid $ar-line !important; border-radius: 2px !important; background: $ar-s-lowest !important;
+        label, label b { margin: 0; font: 600 16px/22px $ar-sans; color: $ar-ink; }
+        &:has(input[type="radio"]:checked) { border-color: $ar-primary !important; box-shadow: 0 0 0 1px $ar-primary; background: $ar-s-low !important; }
+        input[type="radio"] { appearance: none; flex: none; width: 20px; height: 20px; margin: 0; border: 1.5px solid $ar-outline; border-radius: 50%; background: $ar-s-lowest; }
+        input[type="radio"]:checked { border-color: $ar-primary; background: radial-gradient(circle, $ar-primary 0 5px, $ar-s-lowest 5.5px); }
+    }
+    .o_payment_option_card {
+        > label, > .payment_option_name { flex: 1; }
+        label { display: flex; align-items: center; gap: 12px; }
+        p { margin: 0; }
+        .payment_option_help, > div, > .text-muted, .o_payment_option_help { flex: 0 0 100%; padding-left: 32px !important; margin: 0; font-size: 14px; line-height: 20px; }
+    }
+    #delivery_method .list-group { border: 0; }
+    .o_wsale_delivery_badge_price, #delivery_method .badge { background: transparent !important; color: $ar-tertiary !important; font: 600 15px/22px $ar-sans; padding: 0; margin-left: auto; float: none !important; }
+    .o_payment_form .card-footer { background: transparent; border: 0; }
+
+    // ---- Notices ------------------------------------------------------------
+    .alert { border-radius: 2px; border: 0; }
+    .alert-info, .bg-info, .alert-success { background-color: $ar-sec-c !important; color: $ar-ink !important; }
+    .alert-warning, .bg-warning { background-color: #F6E3D3 !important; color: $ar-ink !important; }
+    h5.text-danger { font: 600 15px/22px $ar-sans; color: $ar-err !important; margin-bottom: 16px; }
+    .alert-danger, .bg-danger { background-color: #F9DEDC !important; color: $ar-ink !important; }
+    .border-warning { border-color: $ar-line !important; box-shadow: none !important; }
+    .text-info, .text-warning { color: $ar-ink2 !important; }
+    h6 { font: 600 15px/20px $ar-sans; }
+    div.js_cart_lines.alert { background: transparent !important; font: 500 24px/32px $ar-serif; text-align: center; padding: $ar-sec-y-lg 0; }
+
+    // ---- Buttons ------------------------------------------------------------
+    .oe_cart .btn-primary .fa-chevron-right, .btn-secondary .fa-chevron-left { font-size: 11px; }
+    @media (max-width: 767.98px) {
+        .o_arafa_bag_go, form.checkout_autoformat .d-flex.justify-content-between, .oe_cart .d-flex.justify-content-between.mt-3 { flex-direction: column-reverse; gap: 12px; .btn { width: 100%; margin: 0 !important; } }
+        [name="o_payment_submit_button"], #payment_method .float-end, #payment_method .float-start { width: 100%; float: none !important; .btn { width: 100%; } }
+        #payment_method .float-end { margin-top: 12px !important; }
+    }
+
+    // ---- Confirmation --------------------------------------------------------
+    h1 { font: 500 32px/40px $ar-serif; @include ar-lining; margin-bottom: 12px; em { font-style: normal; } }
+    .thanks_msg h2 { font: 500 22px/30px $ar-serif; color: $ar-secondary; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .oe_website_sale_tx_status .card { border: 0; .card-header { background: transparent; border: 0; padding: 16px; p { margin: 0; } } }
+    .oe_cart table.table:not(#cart_products):not(#suggested_products) td { background: transparent; box-shadow: none; border-color: $ar-line; padding: 12px 0; }
+}
+// The bag page has its own title link and summary button, so Odoo's second set is hidden.
+#wrapwrap .o_arafa_bag_head ~ .row .oe_cart .d-flex.justify-content-between a[href="/shop"] { display: none; }
+@media (min-width: 1200px) { #wrapwrap .o_arafa_bag_head ~ .row .oe_cart a.btn-primary[href*="checkout"] { display: none; } }
+@media (max-width: 1199.98px) {
+    #wrapwrap .o_arafa_bag_head ~ .row .oe_cart .d-flex.justify-content-between div { width: 100%; .btn-primary { width: 100%; } }
+    #wrapwrap .o_arafa_bag_head ~ .row .oe_cart .d-flex.justify-content-between div:first-child:not(.flex-column) { display: none; }
+}
+@media (min-width: 1200px) { #wrapwrap .oe_website_sale .order-xl-2 { width: 400px; } }

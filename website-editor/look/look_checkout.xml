@@ -1,0 +1,3 @@
+<data inherit_id="website_sale.checkout">
+<xpath expr="//div[@id='wrap']" position="before"><t t-call="arafa_custom.look_bag"/></xpath>
+</data>

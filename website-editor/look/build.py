@@ -94,5 +94,22 @@ shop=f'''<data inherit_id="website_sale.products">
 </div>
 </xpath>
 </data>'''
+# Cart, address, payment and confirmation: one shared style sheet and a small view per page
+bag=f'''<t t-name="arafa_custom.look_bag">
+<t t-call="arafa_custom.look_base"/>
+<style t-ignore="true" type="text/css">
+{css(D+'lbag.scss')}
+</style>
+</t>'''
+def page(inherit,extra=''): return f'''<data inherit_id="{inherit}">
+<xpath expr="//div[@id='wrap']" position="before"><t t-call="arafa_custom.look_bag"/></xpath>{extra}
+</data>'''
+cart=page('website_sale.cart','''
+<xpath expr="//div[hasclass('oe_website_sale')]/div[1]" position="before">
+<div class="o_arafa_bag_head"><h1>Your Bag</h1><a href="/shop">Continue Shopping</a></div>
+</xpath>''')
+lines='''<data inherit_id="website_sale.cart_lines">
+<xpath expr="//table[@id='cart_products']//td[hasclass('td-img')]//span[@t-field]" position="attributes"><attribute name="t-field">line.product_id.image_512</attribute></xpath>
+</data>'''
 card=open(D+'look_card.xml').read()
-for n,x in(('look_base',base),('look_card',card),('look_product',prod),('look_shop',shop)): etree.fromstring(x);open(D+n+'.xml','w').write(x);print(n,len(x))
+for n,x in(('look_base',base),('look_card',card),('look_product',prod),('look_shop',shop),('look_bag',bag),('look_cart',cart),('look_cart_lines',lines),('look_checkout',page('website_sale.checkout')),('look_address',page('website_sale.address')),('look_payment',page('website_sale.payment')),('look_confirmation',page('website_sale.confirmation'))): etree.fromstring(x);open(D+n+'.xml','w').write(x);print(n,len(x))

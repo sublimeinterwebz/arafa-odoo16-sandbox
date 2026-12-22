@@ -1,0 +1,6 @@
+<data inherit_id="website_sale.cart">
+<xpath expr="//div[@id='wrap']" position="before"><t t-call="arafa_custom.look_bag"/></xpath>
+<xpath expr="//div[hasclass('oe_website_sale')]/div[1]" position="before">
+<div class="o_arafa_bag_head"><h1>Your Bag</h1><a href="/shop">Continue Shopping</a></div>
+</xpath>
+</data>

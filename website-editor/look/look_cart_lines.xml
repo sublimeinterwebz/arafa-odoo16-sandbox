@@ -1,0 +1,3 @@
+<data inherit_id="website_sale.cart_lines">
+<xpath expr="//table[@id='cart_products']//td[hasclass('td-img')]//span[@t-field]" position="attributes"><attribute name="t-field">line.product_id.image_512</attribute></xpath>
+</data>
