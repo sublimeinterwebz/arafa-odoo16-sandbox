@@ -270,6 +270,39 @@ $ar-head-gap: 20px;
     }
 }
 
+// The Shop menu
+#wrapwrap > header#top .o_mega_menu {
+    background-color: $ar-bg !important;
+    border: 0;
+    border-bottom: 1px solid $ar-line;
+    border-radius: 0;
+    section { padding: 8px 0 16px !important; background: transparent !important; }
+    h4 {
+        margin: 0;
+        font: 500 20px/28px $ar-serif;
+        text-transform: none !important;
+        letter-spacing: 0;
+        a { color: $ar-ink; font-weight: 500; text-decoration: none; text-transform: capitalize; &:hover { color: $ar-tertiary; } }
+    }
+    .s_hr { padding: 6px 0 4px !important; hr { margin: 0; border-top: 1px solid $ar-line !important; opacity: 1; } }
+    nav a {
+        display: block;
+        padding: 8px 0 !important;
+        border: 0 !important;
+        font: 500 15px/22px $ar-sans;
+        color: $ar-ink2;
+        text-decoration: none;
+        &:hover { color: $ar-primary; }
+    }
+    @media (max-width: 991.98px) {
+        padding: 0;
+        border: 0;
+        .container { padding: 0 15px; }
+        .row > div { padding-top: 14px !important; padding-bottom: 4px !important; }
+        nav a { padding: 11px 0 !important; }
+    }
+}
+
 // Mobile header: brand on the left, bag and menu on the right, on one row.
 #wrapwrap > header#top {
     #top_menu_container { flex-wrap: wrap; }

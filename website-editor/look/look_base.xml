@@ -62,6 +62,16 @@
 #wrapwrap footer#bottom .s_social_media a i, #wrapwrap footer.o_footer .s_social_media a i { background-color: rgba(248, 239, 235, 0.12); color: #F8EFEB; }
 #wrapwrap footer#bottom .form-control, #wrapwrap footer.o_footer .form-control { background-color: transparent; border-color: rgba(248, 239, 235, 0.3); color: #fff; }
 #wrapwrap footer#bottom .btn-primary, #wrapwrap footer.o_footer .btn-primary { background-color: #E8BEA4; border-color: #E8BEA4; color: #1E1B19; }
+#wrapwrap header#top .o_mega_menu { background-color: #FFF8F5 !important; border: 0; border-bottom: 1px solid #D4C3BB; border-radius: 0; }
+#wrapwrap header#top .o_mega_menu section { padding: 8px 0 16px !important; background: transparent !important; }
+#wrapwrap header#top .o_mega_menu h4 { margin: 0; font: 500 20px/28px "Playfair Display", Georgia, serif; text-transform: none !important; letter-spacing: 0; }
+#wrapwrap header#top .o_mega_menu h4 a { color: #1E1B19; font-weight: 500; text-decoration: none; text-transform: capitalize; }
+#wrapwrap header#top .o_mega_menu h4 a:hover { color: #6A2C18; }
+#wrapwrap header#top .o_mega_menu .s_hr { padding: 6px 0 4px !important; }
+#wrapwrap header#top .o_mega_menu .s_hr hr { margin: 0; border-top: 1px solid #D4C3BB !important; opacity: 1; }
+#wrapwrap header#top .o_mega_menu nav a { display: block; padding: 8px 0 !important; border: 0 !important; font: 500 15px/22px Raleway, "Helvetica Neue", Arial, sans-serif; color: #50453E; text-decoration: none; }
+#wrapwrap header#top .o_mega_menu nav a:hover { color: #543825; }
+@media (max-width: 991.98px) { #wrapwrap header#top .o_mega_menu { padding: 0; border: 0; } #wrapwrap header#top .o_mega_menu .container { padding: 0 15px; } #wrapwrap header#top .o_mega_menu .row div { padding-top: 14px !important; padding-bottom: 4px !important; } #wrapwrap header#top .o_mega_menu nav a { padding: 11px 0 !important; } }
 #wrapwrap header#top #top_menu_container { flex-wrap: wrap; }
 @media (min-width: 992px) { #wrapwrap header#top #top_menu_container { flex-wrap: nowrap; } #wrapwrap header#top .navbar-nav .nav-link { white-space: nowrap; } }
 @media (min-width: 992px) and (max-width: 1399.98px) { #wrapwrap header#top #top_menu_container .oe_structure_solo { display: none; } }
