@@ -98,7 +98,7 @@ $ar-head-gap: 20px;
     // ---- Quantity boxes (bag and product page) --------------------------
     // No blue glow after a tap; a keyboard user still sees where they are
     .css_quantity {
-        .btn { -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation; }
+        .btn { -webkit-tap-highlight-color: transparent; text-decoration: none !important; user-select: none; touch-action: manipulation; }
         .btn, .btn:focus, .btn:active, input, input:focus { box-shadow: none !important; }
         // The tint is for the press only; phones keep hover and focus on after a tap
         .btn, .btn:hover, .btn:focus { background-color: transparent !important; }
