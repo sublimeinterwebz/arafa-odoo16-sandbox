@@ -343,6 +343,8 @@
 <t t-set="Variant" t-value="request.env['product.product']"/>
 <t t-set="look_dom" t-value="[('website_hidden', '=', False), ('is_published', '=', True), ('sale_ok', '=', True)]"/>
 <!-- Shop The Look: exact variants in the photo, then the marker position (left %, top %) -->
+<!-- ?v= makes the product page open on this exact design -->
+<t t-set="look_url" t-value="lambda v: v.website_url.replace('#', '?v=%s#' % v.id)"/>
 <t t-set="look" t-value="[([55808], 44, 45), ([58583, 58578], 58, 64), ([60409], 73, 54)]"/>
 <section t-ignore="true" class="o_arafa_sec o_arafa_band o_arafa_look o_not_editable"><div class="container">
 <h2 class="o_arafa_display">Shop The Look</h2><div class="o_arafa_look_media"><div class="o_arafa_look_stage">
@@ -356,14 +358,14 @@
 <t t-set="uom" t-value="vs[0].sudo().uom_id"/>
 <t t-set="by_length" t-value="uom.category_id == request.env.ref('uom.uom_categ_length').sudo()"/>
 <div class="o_arafa_lbox" t-att-id="'o_arafa_look_%s' % spot_index" t-att-data-index="str(spot_index)" t-att-data-unit="uom.name if by_length else ''" role="group" t-att-aria-label="vs[0].name" hidden="hidden">
-<a class="o_arafa_lbox_pic" t-att-href="cur.website_url" tabindex="-1" aria-hidden="true"><img t-att-src="website.image_url(cur, 'image_256')" alt="" loading="lazy"/></a>
-<div class="o_arafa_lbox_text"><a class="o_arafa_lbox_name o_arafa_ellipsis" t-att-href="cur.website_url" t-esc="vs[0].name"/>
+<a class="o_arafa_lbox_pic" t-att-href="look_url(cur)" tabindex="-1" aria-hidden="true"><img t-att-src="website.image_url(cur, 'image_256')" alt="" loading="lazy"/></a>
+<div class="o_arafa_lbox_text"><a class="o_arafa_lbox_name o_arafa_ellipsis" t-att-href="look_url(cur)" t-esc="vs[0].name"/>
 <p t-if="common" class="o_arafa_lbox_color o_arafa_ellipsis" t-esc="' · '.join(common.mapped('name'))"/>
 <t t-foreach="vs" t-as="v"><t t-set="info" t-value="v._get_combination_info_variant()"/>
 <p class="o_arafa_lbox_price" t-att-data-variant="v.id" t-att-hidden="None if v == cur else 'hidden'"><strong t-esc="info['price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/><span t-if="by_length"> / <t t-esc="uom.name"/></span> <del t-if="info['has_discounted_price']" class="o_arafa_strike" t-esc="info['list_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/></p></t></div>
 <button type="button" class="o_arafa_lbox_add" t-att-data-product="cur.id" t-att-disabled="None if free[cur.id] else 'disabled'" t-esc="'Add' if free[cur.id] else 'Sold out'"/>
 <div t-if="len(vs) &gt; 1" class="o_arafa_lbox_sizes" role="group" aria-label="Size in metres"><span>Size (m)</span>
-<button t-foreach="vs" t-as="v" type="button" t-att-data-variant="v.id" t-att-data-url="v.website_url" t-att-aria-pressed="'true' if v == cur else 'false'" t-att-disabled="None if free[v.id] else 'disabled'" t-esc="' '.join((v.product_template_attribute_value_ids - common).mapped('name'))"/></div>
+<button t-foreach="vs" t-as="v" type="button" t-att-data-variant="v.id" t-att-data-url="look_url(v)" t-att-aria-pressed="'true' if v == cur else 'false'" t-att-disabled="None if free[v.id] else 'disabled'" t-esc="' '.join((v.product_template_attribute_value_ids - common).mapped('name'))"/></div>
 <p class="o_arafa_lbox_note" role="status" hidden="hidden"><span/> <a href="/shop/cart">View bag</a></p>
 </div></t></t></div></div></section>
 <div class="oe_structure">

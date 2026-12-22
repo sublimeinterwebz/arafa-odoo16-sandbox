@@ -1,0 +1,279 @@
+// Benzion Arafa design tokens (from the Stitch design system)
+$ar-primary: #543825;
+$ar-primary-c: #6E4F3A;
+$ar-secondary: #59614C;
+$ar-sec-c: #DAE3C8;
+$ar-on-sec-c: #5D6650;
+$ar-tertiary: #6A2C18;
+$ar-bg: #FFF8F5;
+$ar-s-lowest: #FFFFFF;
+$ar-s-low: #FAF2EE;
+$ar-s: #F5ECE9;
+$ar-s-high: #EFE6E3;
+$ar-s-highest: #E9E1DD;
+$ar-ink: #1E1B19;
+$ar-ink2: #50453E;
+$ar-outline: #82746D;
+$ar-line: #D4C3BB;
+$ar-inv: #34302D;
+$ar-inv-ink: #F8EFEB;
+$ar-inv-primary: #E8BEA4;
+$ar-err: #BA1A1A;
+
+$ar-serif: "Playfair Display", Georgia, serif;
+$ar-sans: Raleway, "Helvetica Neue", Arial, sans-serif;
+
+$ar-ease: cubic-bezier(.2, 0, 0, 1);
+$ar-desktop: 900px;
+
+// Uniform section rhythm (Hussain's rule): 32px mobile, 56px desktop,
+// 20px under section headings.
+$ar-sec-y: 32px;
+$ar-sec-y-lg: 56px;
+$ar-head-gap: 20px;
+
+@mixin ar-label {
+    font: 600 11px/16px $ar-sans;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+}
+@mixin ar-label-lg {
+    font: 600 13px/18px $ar-sans;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+}
+@mixin ar-ellipsis {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+@mixin ar-lining {
+    font-variant-numeric: lining-nums;
+    font-feature-settings: "lnum" 1;
+}
+@mixin ar-desktop {
+    @media (min-width: $ar-desktop) { @content; }
+}
+// Product page in the new look. Styling, plus the small markup in look_product.
+#wrapwrap .o_wsale_product_page {
+    #product_detail {
+        padding-top: 14px !important;
+        padding-bottom: $ar-sec-y !important;
+        @include ar-desktop { padding-top: 24px !important; padding-bottom: $ar-sec-y-lg !important; }
+        // Top row: breadcrumb only, as in the design
+        .row:first-child {
+            .o_wsale_products_searchbar_form { display: none; }
+            .col-lg-6:first-child:not(:has(.o_pricelist_dropdown:not(.d-none))) { display: none !important; }
+            .breadcrumb { margin: 0 !important; flex-wrap: nowrap; min-width: 0; }
+            .breadcrumb-item { white-space: nowrap; }
+            .breadcrumb-item.active { color: $ar-ink; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+        }
+        // Photos
+        .o_wsale_product_images { margin-top: 14px !important; }
+        #o-carousel-product {
+            margin-bottom: 0 !important;
+            .o_carousel_product_outer {
+                aspect-ratio: 1;
+                height: auto !important;
+                max-height: none !important;
+                border: 1px solid $ar-line;
+                border-radius: 4px;
+                overflow: hidden;
+                background: #fff;
+            }
+            .carousel-item { background: #fff; }
+            .carousel-control-prev, .carousel-control-next {
+                width: 60px;
+                opacity: 1;
+                span {
+                    display: grid;
+                    place-items: center;
+                    width: 40px;
+                    height: 40px;
+                    border: 0;
+                    border-radius: 50%;
+                    background: $ar-bg;
+                    color: $ar-ink;
+                    font-size: 14px;
+                    box-shadow: 0 2px 8px rgba(30, 27, 25, .18);
+                }
+            }
+            .carousel-indicators { gap: 8px; margin: 0; }
+            .carousel-indicators [data-bs-target] {
+                border: 1px solid $ar-line;
+                border-radius: 2px;
+                background-color: #fff;
+                opacity: 1;
+                &.active { border-color: $ar-primary; outline: 1px solid $ar-primary; }
+            }
+        }
+        // Details
+        #product_details {
+            margin-top: 12px;
+            @include ar-desktop { margin-top: 14px !important; padding-left: 36px; }
+        }
+        .o_arafa_pcat { margin: 0; color: $ar-ink2; a { color: inherit; text-decoration: none; } }
+        h1 {
+            font: 500 28px/34px $ar-serif;
+            margin: 8px 0 6px;
+            @include ar-desktop { font-size: 36px; line-height: 44px; }
+        }
+        // Five empty stars say nothing: ratings show once there is one
+        .o_product_page_reviews_link:not(:has(.fa-star, .fa-star-half-o)) { display: none; }
+        .product_price {
+            margin: 0 0 18px !important;
+            h3 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin: 0; }
+            h3.css_non_editable_mode_hidden { display: none; }
+            .oe_price { font: 500 24px/32px $ar-serif; color: $ar-tertiary; @include ar-lining; }
+            .oe_default_price {
+                margin: 0 !important;
+                color: $ar-outline !important;
+                font: 400 15px/22px $ar-sans;
+                @include ar-lining;
+            }
+            .d-none { display: none !important; }
+        }
+
+        // Buying comes before reading: options, stock, buttons, description
+        .js_main_product {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 20px !important;
+            .js_add_cart_variants { order: 1; }
+            .css_not_available_msg { order: 2; margin: 0 0 12px; }
+            .availability_messages { order: 3; }
+            #o_wsale_cta_wrapper { order: 4; }
+            #contact_us_wrapper { order: 5; }
+            #ecommDescAccordion { order: 6; }
+        }
+        .js_add_cart_variants {
+            .variant_attribute { border-top: 1px solid $ar-line; padding: 14px 0 16px; margin: 0 !important; }
+            .attribute_name {
+                @include ar-label;
+                display: block;
+                margin: 0 0 10px;
+                color: $ar-ink2;
+                &::after { display: none; }
+                .o_arafa_chosen { float: right; color: $ar-ink; text-transform: none; letter-spacing: .15px; font: 500 13px/16px $ar-sans; @include ar-lining; }
+            }
+            .o_wsale_product_attribute { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
+            .js_attribute_value { margin: 0 !important; padding: 0; }
+            .js_attribute_value label { padding: 0; margin: 0 !important; }
+            // Plain radio options become pills
+            .form-check { padding: 0; margin: 0 !important; min-height: 0; position: relative; }
+            .form-check-input[type=radio] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+            .radio_input_value {
+                display: flex;
+                margin: 0 !important;
+                align-items: center;
+                gap: 8px;
+                min-height: 44px;
+                padding: 0 14px;
+                border: 1px solid $ar-line;
+                border-radius: 2px;
+                background: $ar-s-lowest;
+                color: $ar-ink;
+                font: 500 14px/20px $ar-sans;
+                letter-spacing: .15px;
+                text-transform: none;
+                @include ar-lining;
+                transition: border-color .15s, background-color .15s, color .15s;
+                img { width: 32px; height: 32px; margin-left: -8px; border-radius: 2px; object-fit: cover; object-position: left center; }
+                .badge { background: none !important; color: inherit; padding: 0; font-weight: 500; }
+            }
+            .form-check-input:hover + .radio_input_value { border-color: $ar-primary; }
+            .form-check-input:checked + .radio_input_value { background: $ar-primary; border-color: $ar-primary; color: #fff; span { color: #fff; } }
+            .form-check-input:focus-visible + .radio_input_value { outline: 2px solid $ar-primary; outline-offset: 2px; }
+            .css_not_available .radio_input_value { opacity: .5; text-decoration: line-through; }
+            .form-select { min-height: 48px; }
+            .css_attribute_color {
+                width: 36px;
+                height: 36px;
+                border-radius: 2px;
+                border: 1px solid rgba(30, 27, 25, .16);
+                &::before { display: none; }
+                &.active { border-color: #fff; outline: 2px solid $ar-primary; outline-offset: 1px; box-shadow: none; }
+            }
+        }
+        .availability_messages {
+            @include ar-lining;
+            div, span { font: 600 13px/18px $ar-sans; }
+            .text-warning { color: $ar-tertiary !important; }
+            .text-success { color: $ar-secondary !important; }
+            .text-danger { color: $ar-err !important; }
+            &:not(:empty) { margin-bottom: 10px; }
+        }
+        // Quantity and Add to cart on one row, the rest below at full width
+        #o_wsale_cta_wrapper {
+            gap: 10px;
+            #add_to_cart_wrap:not(.d-none) { display: contents !important; }
+            .css_quantity { order: 1; flex: none; width: 132px; margin: 0 !important; }
+            #add_to_cart { order: 2; flex: 1 1 160px !important; margin: 0; }
+            .o_we_buy_now { order: 3; flex: 1 1 100%; margin: 0 !important; }
+            .o_we_buy_now .fa { display: none; }
+            div:has(#order_sample_btn) { order: 4; flex: 1 1 100%; max-width: none !important; margin: 0 !important; }
+            #product_option_block { order: 5; margin: 0; }
+            .custom_product_share_wrapper { order: 6; flex: 1 1 100%; margin: 6px 0 0 !important; padding-top: 14px !important; border-color: $ar-line !important; }
+            .btn span { font-weight: 600 !important; }
+            #order_sample_btn { gap: 0; white-space: pre-wrap; .oe_currency_value { margin: 0; } }
+            .o_we_buy_now, #order_sample_btn { @include ar-label-lg; min-height: 48px; padding: 0 20px; }
+            #add_to_cart, .o_we_buy_now { white-space: nowrap; }
+            .custom_product_share_wrapper .btn {
+                min-height: 0;
+                padding: 0;
+                gap: 0;
+                width: 40px !important;
+                height: 40px !important;
+                border: 1px solid $ar-line;
+                color: $ar-ink;
+                background: transparent;
+                &:hover { border-color: $ar-primary; background: $ar-s; }
+            }
+        }
+        .css_quantity {
+            border: 1px solid $ar-line;
+            border-radius: 2px;
+            background: $ar-s-lowest;
+            height: 48px;
+            flex-wrap: nowrap;
+            .btn { border: 0; width: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: $ar-ink; }
+            .form-control { border: 0; min-height: 0; height: 46px; min-width: 40px; padding: 0; background: transparent; box-shadow: none; }
+        }
+        // Description
+        #ecommDescAccordion {
+            margin: 20px 0 0 !important;
+            padding-top: 16px;
+            border-top: 1px solid $ar-line;
+            .accordion-item { background: transparent; }
+            .accordion-button { @include ar-label; font-size: 11px !important; color: $ar-ink !important; min-height: 24px; }
+            .accordion-button .border-top { visibility: hidden; }
+            .accordion-body { padding: 10px 0 0 !important; font-size: 15px; line-height: 24px; color: $ar-ink2; }
+            ul { padding-left: 18px; margin: 0; }
+            li::marker { color: $ar-outline; }
+            p { margin-bottom: 10px; }
+        }
+        #o_product_terms_and_share {
+            margin: 0 !important;
+            padding: 12px 14px;
+            border: 1px solid $ar-line;
+            border-radius: 2px;
+            background: $ar-s-low;
+            font-size: 14px;
+            line-height: 22px;
+        }
+    }
+    .o_shop_discussion_rating {
+        border-top: 1px solid $ar-line;
+        #o_product_page_reviews { padding-top: 24px; padding-bottom: 24px; }
+        .o_product_page_reviews_title {
+            align-items: center;
+            color: $ar-ink;
+            h3 { margin: 0 !important; font-size: 22px; line-height: 28px; }
+            .fa { align-self: center !important; font-size: 16px; color: $ar-ink; }
+        }
+        #o_product_page_reviews_content { padding-top: 20px; }
+        hr { display: none; }
+    }
+}

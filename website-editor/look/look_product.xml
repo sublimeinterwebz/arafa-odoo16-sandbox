@@ -1,0 +1,151 @@
+<data inherit_id="website_sale.product">
+<xpath expr="//section[@id='product_detail']" position="before">
+<t t-call="arafa_custom.look_base"/>
+<style t-ignore="true" type="text/css">
+#wrapwrap .o_wsale_product_page #product_detail { padding-top: 14px !important; padding-bottom: 32px !important; }
+@media (min-width: 900px) { #wrapwrap .o_wsale_product_page #product_detail { padding-top: 24px !important; padding-bottom: 56px !important; } }
+#wrapwrap .o_wsale_product_page #product_detail .row:first-child .o_wsale_products_searchbar_form { display: none; }
+#wrapwrap .o_wsale_product_page #product_detail .row:first-child .col-lg-6:first-child:not(:has(.o_pricelist_dropdown:not(.d-none))) { display: none !important; }
+#wrapwrap .o_wsale_product_page #product_detail .row:first-child .breadcrumb { margin: 0 !important; flex-wrap: nowrap; min-width: 0; }
+#wrapwrap .o_wsale_product_page #product_detail .row:first-child .breadcrumb-item { white-space: nowrap; }
+#wrapwrap .o_wsale_product_page #product_detail .row:first-child .breadcrumb-item.active { color: #1E1B19; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#wrapwrap .o_wsale_product_page #product_detail .o_wsale_product_images { margin-top: 14px !important; }
+#wrapwrap .o_wsale_product_page #product_detail #o-carousel-product { margin-bottom: 0 !important; }
+#wrapwrap .o_wsale_product_page #product_detail #o-carousel-product .o_carousel_product_outer { aspect-ratio: 1; height: auto !important; max-height: none !important; border: 1px solid #D4C3BB; border-radius: 4px; overflow: hidden; background: #fff; }
+#wrapwrap .o_wsale_product_page #product_detail #o-carousel-product .carousel-item { background: #fff; }
+#wrapwrap .o_wsale_product_page #product_detail #o-carousel-product .carousel-control-prev, #wrapwrap .o_wsale_product_page #product_detail #o-carousel-product .carousel-control-next { width: 60px; opacity: 1; }
+#wrapwrap .o_wsale_product_page #product_detail #o-carousel-product .carousel-control-prev span, #wrapwrap .o_wsale_product_page #product_detail #o-carousel-product .carousel-control-next span { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #FFF8F5; color: #1E1B19; font-size: 14px; box-shadow: 0 2px 8px rgba(30, 27, 25, 0.18); }
+#wrapwrap .o_wsale_product_page #product_detail #o-carousel-product .carousel-indicators { gap: 8px; margin: 0; }
+#wrapwrap .o_wsale_product_page #product_detail #o-carousel-product .carousel-indicators [data-bs-target] { border: 1px solid #D4C3BB; border-radius: 2px; background-color: #fff; opacity: 1; }
+#wrapwrap .o_wsale_product_page #product_detail #o-carousel-product .carousel-indicators .active[data-bs-target] { border-color: #543825; outline: 1px solid #543825; }
+#wrapwrap .o_wsale_product_page #product_detail #product_details { margin-top: 12px; }
+@media (min-width: 900px) { #wrapwrap .o_wsale_product_page #product_detail #product_details { margin-top: 14px !important; padding-left: 36px; } }
+#wrapwrap .o_wsale_product_page #product_detail .o_arafa_pcat { margin: 0; color: #50453E; }
+#wrapwrap .o_wsale_product_page #product_detail .o_arafa_pcat a { color: inherit; text-decoration: none; }
+#wrapwrap .o_wsale_product_page #product_detail h1 { font: 500 28px/34px "Playfair Display", Georgia, serif; margin: 8px 0 6px; }
+@media (min-width: 900px) { #wrapwrap .o_wsale_product_page #product_detail h1 { font-size: 36px; line-height: 44px; } }
+#wrapwrap .o_wsale_product_page #product_detail .o_product_page_reviews_link:not(:has(.fa-star, .fa-star-half-o)) { display: none; }
+#wrapwrap .o_wsale_product_page #product_detail .product_price { margin: 0 0 18px !important; }
+#wrapwrap .o_wsale_product_page #product_detail .product_price h3 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin: 0; }
+#wrapwrap .o_wsale_product_page #product_detail .product_price h3.css_non_editable_mode_hidden { display: none; }
+#wrapwrap .o_wsale_product_page #product_detail .product_price .oe_price { font: 500 24px/32px "Playfair Display", Georgia, serif; color: #6A2C18; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+#wrapwrap .o_wsale_product_page #product_detail .product_price .oe_default_price { margin: 0 !important; color: #82746D !important; font: 400 15px/22px Raleway, "Helvetica Neue", Arial, sans-serif; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+#wrapwrap .o_wsale_product_page #product_detail .product_price .d-none { display: none !important; }
+#wrapwrap .o_wsale_product_page #product_detail .js_main_product { display: flex; flex-direction: column; margin-bottom: 20px !important; }
+#wrapwrap .o_wsale_product_page #product_detail .js_main_product .js_add_cart_variants { order: 1; }
+#wrapwrap .o_wsale_product_page #product_detail .js_main_product .css_not_available_msg { order: 2; margin: 0 0 12px; }
+#wrapwrap .o_wsale_product_page #product_detail .js_main_product .availability_messages { order: 3; }
+#wrapwrap .o_wsale_product_page #product_detail .js_main_product #o_wsale_cta_wrapper { order: 4; }
+#wrapwrap .o_wsale_product_page #product_detail .js_main_product #contact_us_wrapper { order: 5; }
+#wrapwrap .o_wsale_product_page #product_detail .js_main_product #ecommDescAccordion { order: 6; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .variant_attribute { border-top: 1px solid #D4C3BB; padding: 14px 0 16px; margin: 0 !important; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .attribute_name { font: 600 11px/16px Raleway, "Helvetica Neue", Arial, sans-serif; letter-spacing: .8px; text-transform: uppercase; display: block; margin: 0 0 10px; color: #50453E; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .attribute_name::after { display: none; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .attribute_name .o_arafa_chosen { float: right; color: #1E1B19; text-transform: none; letter-spacing: .15px; font: 500 13px/16px Raleway, "Helvetica Neue", Arial, sans-serif; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_wsale_product_attribute { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .js_attribute_value { margin: 0 !important; padding: 0; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .js_attribute_value label { padding: 0; margin: 0 !important; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .form-check { padding: 0; margin: 0 !important; min-height: 0; position: relative; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .form-check-input[type=radio] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .radio_input_value { display: flex; margin: 0 !important; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid #D4C3BB; border-radius: 2px; background: #FFFFFF; color: #1E1B19; font: 500 14px/20px Raleway, "Helvetica Neue", Arial, sans-serif; letter-spacing: .15px; text-transform: none; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; transition: border-color .15s, background-color .15s, color .15s; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .radio_input_value img { width: 32px; height: 32px; margin-left: -8px; border-radius: 2px; object-fit: cover; object-position: left center; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .radio_input_value .badge { background: none !important; color: inherit; padding: 0; font-weight: 500; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .form-check-input:hover + .radio_input_value { border-color: #543825; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .form-check-input:checked + .radio_input_value { background: #543825; border-color: #543825; color: #fff; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .form-check-input:checked + .radio_input_value span { color: #fff; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .form-check-input:focus-visible + .radio_input_value { outline: 2px solid #543825; outline-offset: 2px; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .css_not_available .radio_input_value { opacity: .5; text-decoration: line-through; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .form-select { min-height: 48px; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .css_attribute_color { width: 36px; height: 36px; border-radius: 2px; border: 1px solid rgba(30, 27, 25, 0.16); }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .css_attribute_color::before { display: none; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .css_attribute_color.active { border-color: #fff; outline: 2px solid #543825; outline-offset: 1px; box-shadow: none; }
+#wrapwrap .o_wsale_product_page #product_detail .availability_messages { font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+#wrapwrap .o_wsale_product_page #product_detail .availability_messages div, #wrapwrap .o_wsale_product_page #product_detail .availability_messages span { font: 600 13px/18px Raleway, "Helvetica Neue", Arial, sans-serif; }
+#wrapwrap .o_wsale_product_page #product_detail .availability_messages .text-warning { color: #6A2C18 !important; }
+#wrapwrap .o_wsale_product_page #product_detail .availability_messages .text-success { color: #59614C !important; }
+#wrapwrap .o_wsale_product_page #product_detail .availability_messages .text-danger { color: #BA1A1A !important; }
+#wrapwrap .o_wsale_product_page #product_detail .availability_messages:not(:empty) { margin-bottom: 10px; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper { gap: 10px; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #add_to_cart_wrap:not(.d-none) { display: contents !important; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .css_quantity { order: 1; flex: none; width: 132px; margin: 0 !important; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #add_to_cart { order: 2; flex: 1 1 160px !important; margin: 0; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .o_we_buy_now { order: 3; flex: 1 1 100%; margin: 0 !important; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .o_we_buy_now .fa { display: none; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper div:has(#order_sample_btn) { order: 4; flex: 1 1 100%; max-width: none !important; margin: 0 !important; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #product_option_block { order: 5; margin: 0; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .custom_product_share_wrapper { order: 6; flex: 1 1 100%; margin: 6px 0 0 !important; padding-top: 14px !important; border-color: #D4C3BB !important; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .btn span { font-weight: 600 !important; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #order_sample_btn { gap: 0; white-space: pre-wrap; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #order_sample_btn .oe_currency_value { margin: 0; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .o_we_buy_now, #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #order_sample_btn { font: 600 13px/18px Raleway, "Helvetica Neue", Arial, sans-serif; letter-spacing: .8px; text-transform: uppercase; min-height: 48px; padding: 0 20px; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #add_to_cart, #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .o_we_buy_now { white-space: nowrap; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .custom_product_share_wrapper .btn { min-height: 0; padding: 0; gap: 0; width: 40px !important; height: 40px !important; border: 1px solid #D4C3BB; color: #1E1B19; background: transparent; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .custom_product_share_wrapper .btn:hover { border-color: #543825; background: #F5ECE9; }
+#wrapwrap .o_wsale_product_page #product_detail .css_quantity { border: 1px solid #D4C3BB; border-radius: 2px; background: #FFFFFF; height: 48px; flex-wrap: nowrap; }
+#wrapwrap .o_wsale_product_page #product_detail .css_quantity .btn { border: 0; width: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: #1E1B19; }
+#wrapwrap .o_wsale_product_page #product_detail .css_quantity .form-control { border: 0; min-height: 0; height: 46px; min-width: 40px; padding: 0; background: transparent; box-shadow: none; }
+#wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion { margin: 20px 0 0 !important; padding-top: 16px; border-top: 1px solid #D4C3BB; }
+#wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion .accordion-item { background: transparent; }
+#wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion .accordion-button { font: 600 11px/16px Raleway, "Helvetica Neue", Arial, sans-serif; letter-spacing: .8px; text-transform: uppercase; font-size: 11px !important; color: #1E1B19 !important; min-height: 24px; }
+#wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion .accordion-button .border-top { visibility: hidden; }
+#wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion .accordion-body { padding: 10px 0 0 !important; font-size: 15px; line-height: 24px; color: #50453E; }
+#wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion ul { padding-left: 18px; margin: 0; }
+#wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion li::marker { color: #82746D; }
+#wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion p { margin-bottom: 10px; }
+#wrapwrap .o_wsale_product_page #product_detail #o_product_terms_and_share { margin: 0 !important; padding: 12px 14px; border: 1px solid #D4C3BB; border-radius: 2px; background: #FAF2EE; font-size: 14px; line-height: 22px; }
+#wrapwrap .o_wsale_product_page .o_shop_discussion_rating { border-top: 1px solid #D4C3BB; }
+#wrapwrap .o_wsale_product_page .o_shop_discussion_rating #o_product_page_reviews { padding-top: 24px; padding-bottom: 24px; }
+#wrapwrap .o_wsale_product_page .o_shop_discussion_rating .o_product_page_reviews_title { align-items: center; color: #1E1B19; }
+#wrapwrap .o_wsale_product_page .o_shop_discussion_rating .o_product_page_reviews_title h3 { margin: 0 !important; font-size: 22px; line-height: 28px; }
+#wrapwrap .o_wsale_product_page .o_shop_discussion_rating .o_product_page_reviews_title .fa { align-self: center !important; font-size: 16px; color: #1E1B19; }
+#wrapwrap .o_wsale_product_page .o_shop_discussion_rating #o_product_page_reviews_content { padding-top: 20px; }
+#wrapwrap .o_wsale_product_page .o_shop_discussion_rating hr { display: none; }
+</style>
+<style t-ignore="true" t-if="product.sudo().uom_id.category_id == request.env.ref('uom.uom_categ_length').sudo()" type="text/css">
+#wrapwrap #product_detail .product_price .oe_price::after { content: " / m"; font: 400 15px/22px Raleway, Arial, sans-serif; color: #50453E; }
+#wrapwrap #product_detail #o-carousel-product .o_carousel_product_outer { aspect-ratio: 3 / 2; }
+</style>
+</xpath>
+<xpath expr="//h1[@itemprop='name']" position="before">
+<t t-set="_ar_categ" t-value="category or product.public_categ_ids[:1]"/>
+<p t-if="_ar_categ" class="o_arafa_label o_arafa_pcat"><a t-attf-href="/shop/category/#{slug(_ar_categ)}" t-esc="_ar_categ.name"/></p>
+</xpath>
+<xpath expr="//section[@id='product_detail']" position="after">
+<!-- Colour options named only by a code get a small photo of that colour -->
+<t t-foreach="product.attribute_line_ids" t-as="_ar_line"><t t-if="_ar_line.attribute_id.display_type == 'radio' and 'color' in _ar_line.attribute_id.name.lower()">
+<t t-foreach="_ar_line.product_template_value_ids" t-as="_ar_val"><t t-set="_ar_var" t-value="product.product_variant_ids.filtered(lambda v: _ar_val in v.product_template_attribute_value_ids and not v.website_hidden)[:1]"/>
+<i t-if="_ar_var and _ar_var.with_context(bin_size=True).image_variant_128" class="d-none" t-att-data-ar-swatch="_ar_val.id" t-att-data-src="website.image_url(_ar_var, 'image_128')"/></t></t></t>
+<script t-ignore="true" type="text/javascript">
+(function () {
+  // The description starts open; shoppers can still fold it
+  var body = document.getElementById('collapseEcommDesc');
+  var head = document.querySelector('#headingEcommDesc .accordion-button');
+  if (body) { body.classList.add('show'); }
+  if (head) { head.classList.remove('collapsed'); head.setAttribute('aria-expanded', 'true'); }
+  // Colour photos on options that only have a code
+  document.querySelectorAll('[data-ar-swatch]').forEach(function (el) {
+    var input = document.querySelector('#product_detail input[data-value_id="' + el.dataset.arSwatch + '"]');
+    if (!input) { return; }
+    var img = document.createElement('img');
+    img.src = el.dataset.src;
+    img.alt = '';
+    input.parentNode.querySelector('.radio_input_value').prepend(img);
+  });
+  // Colour squares: name the chosen one next to the heading
+  document.querySelectorAll('#product_detail .variant_attribute').forEach(function (li) {
+    if (!li.querySelector('.css_attribute_color')) { return; }
+    var name = document.createElement('span');
+    name.className = 'o_arafa_chosen';
+    function show() {
+      var input = li.querySelector('input:checked');
+      name.textContent = input ? input.dataset.value_name : '';
+    }
+    li.querySelector('.attribute_name').appendChild(name);
+    li.addEventListener('change', show);
+    show();
+  });
+})();
+
+</script>
+</xpath>
+</data>
