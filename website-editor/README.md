@@ -1,7 +1,8 @@
 # New homepage built with the website editor (no module)
 
-`page.xml` is the full view of the `/arafa-home` page on staging. It needs no
-installed module beyond `ecom_enhance`, which the server already has.
+`page.xml` is the full view of the homepage on staging (at `/`, first built at `/arafa-home`).
+It needs no installed module beyond `ecom_enhance`, which the server already has, and the
+views in `look/`, which hold its styles and script.
 
 - To install it by hand: create a page at `/arafa-home`, open Site > HTML/CSS
   Editor, and paste `page.xml`, replacing each `{{img:name.jpg}}` with the URL of
@@ -11,8 +12,8 @@ installed module beyond `ecom_enhance`, which the server already has.
   "Arafa's Pick" to choose them; otherwise the shop order is used.
   Each tab holds up to 8 products overall and up to 8 per top-level category.
 - When a product has no main photo, its first visible variant photo is shown.
-- Styles and scripts apply to this page only. The script avoids `<`, `>` and `&`
-  so the XML editor keeps it intact (`page.js` is a readable copy).
+- Styles and script are in `look/look_home.xml` and `look/look_home_end.xml`, apart from the page so that the
+  website search never shows them (`page.js` is a readable copy of the script).
 
 Shop The Look shows fixed variants (the ones in the photo), listed with their
 marker positions in the `look` line of `page.xml`. Changing the photo

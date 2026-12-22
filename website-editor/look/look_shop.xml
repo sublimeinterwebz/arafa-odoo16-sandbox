@@ -1,7 +1,6 @@
 <data inherit_id="website_sale.products">
 <xpath expr="//div[hasclass('o_wsale_products_main_row')]" position="attributes"><attribute name="t-if">False</attribute></xpath>
 <xpath expr="//div[hasclass('o_wsale_products_main_row')]" position="before">
-<t t-call="arafa_custom.look_base"/>
 <style t-ignore="true" type="text/css">
 #wrapwrap .o_wsale_products_page .o_arafa_shop { padding: 12px 0 32px; scroll-margin-top: 72px; }
 @media (min-width: 900px) { #wrapwrap .o_wsale_products_page .o_arafa_shop { padding: 20px 0 56px; } }

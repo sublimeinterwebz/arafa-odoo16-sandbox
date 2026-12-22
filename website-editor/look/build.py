@@ -7,6 +7,14 @@ def css(f):
     c=re.sub(r'\n+','\n',c).replace(' > ',' ').strip(); assert not set('<>&')&set(c)
     return c
 F='https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..700;1,400..700&amp;family=Raleway:wght@400;500;600;700&amp;display=swap'
+pages=f'''<data inherit_id="website.layout">
+<xpath expr="//div[@id='wrapwrap']" position="before">
+<t t-call="arafa_custom.look_base"/>
+<style t-ignore="true" type="text/css">
+{css(D+'lpages.scss')}
+</style>
+</xpath>
+</data>'''
 base=f'''<t t-name="arafa_custom.look_base">
 <link t-ignore="true" rel="stylesheet" href="{F}"/>
 <style t-ignore="true" type="text/css">
@@ -18,7 +26,6 @@ base=f'''<t t-name="arafa_custom.look_base">
 </t>'''
 prod=f'''<data inherit_id="website_sale.product">
 <xpath expr="//section[@id='product_detail']" position="before">
-<t t-call="arafa_custom.look_base"/>
 <style t-ignore="true" type="text/css">
 {css(D+'lprod.scss')}
 </style>
@@ -67,7 +74,6 @@ prod=f'''<data inherit_id="website_sale.product">
 shop=f'''<data inherit_id="website_sale.products">
 <xpath expr="//div[hasclass('o_wsale_products_main_row')]" position="attributes"><attribute name="t-if">False</attribute></xpath>
 <xpath expr="//div[hasclass('o_wsale_products_main_row')]" position="before">
-<t t-call="arafa_custom.look_base"/>
 <style t-ignore="true" type="text/css">
 {css(D+'lshop.scss')}
 </style>
@@ -111,7 +117,6 @@ shop=f'''<data inherit_id="website_sale.products">
 </data>'''
 # Cart, address, payment and confirmation: one shared style sheet and a small view per page
 bag=f'''<t t-name="arafa_custom.look_bag">
-<t t-call="arafa_custom.look_base"/>
 <style t-ignore="true" type="text/css">
 {css(D+'lbag.scss')}
 </style>
@@ -138,4 +143,4 @@ lines='''<data inherit_id="website_sale.cart_lines">
 <xpath expr="//table[@id='cart_products']//td[hasclass('td-price')]" position="inside"><small t-if="line.product_uom_qty &gt; 1" class="o_arafa_each" t-esc="'per metre' if line.product_uom.category_id == request.env.ref('uom.uom_categ_length').sudo() else 'each'"/></xpath>
 </data>'''
 card=open(D+'look_card.xml').read()
-for n,x in(('look_base',base),('look_card',card),('look_product',prod),('look_shop',shop),('look_bag',bag),('look_cart',cart),('look_cart_lines',lines),('look_checkout',page('website_sale.checkout')),('look_address',page('website_sale.address')),('look_payment',page('website_sale.payment')),('look_confirmation',page('website_sale.confirmation',fix('order.partner_invoice_id')+fix('order.partner_shipping_id'))),('look_address_on_payment',onpay),('look_address_kanban',kanban)): etree.fromstring(x);open(D+n+'.xml','w').write(x);print(n,len(x))
+for n,x in(('look_base',base),('look_site',pages),('look_card',card),('look_product',prod),('look_shop',shop),('look_bag',bag),('look_cart',cart),('look_cart_lines',lines),('look_checkout',page('website_sale.checkout')),('look_address',page('website_sale.address')),('look_payment',page('website_sale.payment')),('look_confirmation',page('website_sale.confirmation',fix('order.partner_invoice_id')+fix('order.partner_shipping_id'))),('look_address_on_payment',onpay),('look_address_kanban',kanban)): etree.fromstring(x);open(D+n+'.xml','w').write(x);print(n,len(x))

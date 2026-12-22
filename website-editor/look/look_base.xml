@@ -181,6 +181,8 @@
 </style>
 <script t-ignore="true" type="text/javascript">
 (function () {
+  // The site view and a page must never both start this
+  if (window.o_arafa_glide) { return; }
   function all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
   function make(tag, cls, parent) {
     var el = document.createElement(tag);
@@ -422,6 +424,10 @@
   });
 
   function init() {
+    // A title band without a title (only a stock photo) is not shown
+    if (!document.body.classList.contains('editor_enable')) {
+      all('#wrap section.s_title').forEach(function (s) { if (!s.textContent.replace(/[\s\u200b]/g, '')) { s.hidden = true; } });
+    }
     // Header: search and bag, always in reach
     var toggler = document.querySelector('#top .navbar-toggler');
     if (!toggler) { return; }

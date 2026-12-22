@@ -1,0 +1,179 @@
+// Benzion Arafa design tokens (from the Stitch design system)
+$ar-primary: #543825;
+$ar-primary-c: #6E4F3A;
+$ar-secondary: #59614C;
+$ar-sec-c: #DAE3C8;
+$ar-on-sec-c: #5D6650;
+$ar-tertiary: #6A2C18;
+$ar-bg: #FFF8F5;
+$ar-s-lowest: #FFFFFF;
+$ar-s-low: #FAF2EE;
+$ar-s: #F5ECE9;
+$ar-s-high: #EFE6E3;
+$ar-s-highest: #E9E1DD;
+$ar-ink: #1E1B19;
+$ar-ink2: #50453E;
+$ar-outline: #82746D;
+$ar-line: #D4C3BB;
+$ar-inv: #34302D;
+$ar-inv-ink: #F8EFEB;
+$ar-inv-primary: #E8BEA4;
+$ar-err: #BA1A1A;
+
+$ar-serif: "Playfair Display", Georgia, serif;
+$ar-sans: Raleway, "Helvetica Neue", Arial, sans-serif;
+
+$ar-ease: cubic-bezier(.2, 0, 0, 1);
+$ar-desktop: 900px;
+
+// Uniform section rhythm (Hussain's rule): 32px mobile, 56px desktop,
+// 20px under section headings.
+$ar-sec-y: 32px;
+$ar-sec-y-lg: 56px;
+$ar-head-gap: 20px;
+
+@mixin ar-label {
+    font: 600 11px/16px $ar-sans;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+}
+@mixin ar-label-lg {
+    font: 600 13px/18px $ar-sans;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+}
+@mixin ar-ellipsis {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+@mixin ar-lining {
+    font-variant-numeric: lining-nums;
+    font-feature-settings: "lnum" 1;
+}
+@mixin ar-desktop {
+    @media (min-width: $ar-desktop) { @content; }
+}
+
+// Every other page a customer can reach: information pages, contact, sign-in, account and orders.
+#wrapwrap {
+    &.o_portal { background-color: $ar-bg !important; }
+    // Colours chosen in the page editor follow the new palette
+    main .text-o-color-1, main .text-o-color-2 { color: $ar-primary !important; }
+    main .text-o-color-3, main .text-o-color-4, main .text-o-color-5 { color: $ar-ink !important; }
+    main .bg-o-color-1, main .bg-o-color-2, main .o_cc4, main .o_cc5 { background-color: $ar-primary !important; color: #fff; }
+    main .o_cc2, main .o_cc3, main .bg-200, main .bg-100, main .bg-light { background-color: $ar-s-low !important; }
+    main .bg-white { background-color: transparent !important; }
+
+    // ---- Page titles: one quiet band, without the stock photos --------------------
+    main section.s_title {
+        padding-top: $ar-sec-y !important; padding-bottom: 0 !important;
+        @include ar-desktop { padding-top: $ar-sec-y-lg !important; }
+        h1, h2, h3 { margin: 0; font: 500 32px/40px $ar-serif; color: $ar-ink !important; text-align: left !important; @include ar-desktop { font-size: 42px; line-height: 52px; } }
+        h1 *, h2 *, h3 * { font-size: inherit !important; font-weight: 500; color: inherit !important; }
+        &.parallax, &.oe_img_bg {
+            background: $ar-s-low !important; border-bottom: 1px solid $ar-line;
+            padding-bottom: $ar-sec-y !important;
+            .s_parallax_bg, .o_we_bg_filter { display: none !important; }
+        }
+    }
+
+    // ---- Text, pictures and lists --------------------------------------------------
+    main section.s_text_block, main section.s_text_image, main section.s_faq_collapse {
+        padding-top: 24px !important; padding-bottom: 24px !important;
+        @include ar-desktop { padding-top: 40px !important; padding-bottom: 40px !important; }
+        h1, h2, h3, h4, h5 { font: 500 22px/30px $ar-serif; margin: 28px 0 10px; color: $ar-ink; }
+        h1 { font-size: 28px; line-height: 36px; margin-top: 0; }
+        p, li { font-size: 16px; line-height: 26px; color: $ar-ink2; }
+        li { margin-bottom: 8px; }
+        strong, b { font-weight: 600; color: $ar-ink; }
+        img { border-radius: 4px; }
+    }
+    main section.s_text_block .container { @include ar-desktop { .col-lg-12, .o_colored_level { max-width: 760px; } } }
+    main .accordion-item, main .s_faq_collapse .card {
+        border: 0; border-bottom: 1px solid $ar-line; border-radius: 0; background: transparent;
+        .card-header, .accordion-button { padding: 16px 0; background: transparent; border: 0; box-shadow: none; color: $ar-ink; font: 600 16px/24px $ar-sans; text-decoration: none; }
+        .card-body, .accordion-body { padding: 0 0 16px; }
+    }
+    // The first heading of a page without its own title band
+    main section.s_title[hidden] + section h1:first-child { font: 500 32px/40px $ar-serif; @include ar-desktop { font-size: 42px; line-height: 52px; } }
+    main hr { border-top-color: $ar-line !important; color: $ar-line; opacity: 1; }
+    .o_portal_wrap h3 + hr, .o_portal_wrap .border-bottom, .o_portal_wrap .border-top { border-color: $ar-line !important; }
+    main .s_text_image .row { [class*="col-"] { @media (max-width: 991.98px) { padding-top: 0 !important; padding-bottom: 16px !important; } } }
+    main .rounded-circle.bg-primary { color: #fff; width: 88px; height: 88px; line-height: 88px; font-size: 36px; }
+    // Page not found
+    main section:has(img[src*="http_routing/404"]) {
+        padding-top: $ar-sec-y !important; padding-bottom: $ar-sec-y !important; text-align: center;
+        .col-lg-4 { display: none; }
+        .col-lg-8 { width: 100%; text-align: center !important; }
+        h2 { font: 500 32px/40px $ar-serif; }
+        .s_hr { padding: 8px 0 !important; }
+        hr { border: 0; }
+    }
+    main .s_company_team img { border: 0 !important; }
+
+    // ---- Forms ---------------------------------------------------------------------
+    main {
+        .form-control:not(.quantity):not(textarea), .form-select { min-height: 48px; }
+        .form-control:not(.quantity), .form-select { border: 1px solid $ar-line; border-radius: 2px; background-color: $ar-s-lowest; color: $ar-ink; font-size: 16px; }
+        .form-control:focus, .form-select:focus { border-color: $ar-primary; box-shadow: 0 0 0 1px $ar-primary; }
+        .form-check-input:checked { background-color: $ar-primary; border-color: $ar-primary; }
+        .s_website_form_label, .oe_login_form label, .oe_signup_form label, .oe_reset_password_form label, .o_portal_details label { @include ar-label; color: $ar-ink; padding-bottom: 6px; }
+        .input-group .btn { min-height: 48px; }
+        .btn-lg { font-size: 13px; }
+        .btn-link { color: $ar-primary; }
+    }
+    .s_website_form_submit .btn, .oe_login_form .btn-primary, .oe_signup_form .btn-primary, .oe_reset_password_form .btn-primary { width: 100%; }
+
+    // Sign in, sign up, new password
+    .oe_website_login_container {
+        max-width: 440px; margin: 0 auto; padding: $ar-sec-y 15px;
+        @include ar-desktop { padding: $ar-sec-y-lg 0; }
+        .oe_login_form, .oe_signup_form, .oe_reset_password_form { max-width: none; margin: 0; padding: 0; }
+        &::before { display: block; margin-bottom: 20px; font: 500 32px/40px $ar-serif; color: $ar-ink; }
+        &:has(.oe_login_form)::before { content: "Sign in"; }
+        &:has(.oe_signup_form)::before { content: "Create an account"; }
+        &:has(.oe_reset_password_form)::before { content: "Reset your password"; }
+        .btn-link { font: 500 14px/20px $ar-sans; text-decoration: underline; text-underline-offset: 3px; padding: 10px 0; }
+    }
+
+    // ---- Account and order pages ----------------------------------------------------
+    #wrap.o_portal_wrap, .o_portal_wrap { background: transparent !important; }
+    .o_portal_wrap {
+        padding-top: 16px;
+        padding-bottom: $ar-sec-y;
+        @include ar-desktop { padding-bottom: $ar-sec-y-lg; }
+        > .container h3, .o_portal_my_home h3, h2, h3, h4 { font: 500 24px/32px $ar-serif; }
+        .o_portal_navbar, .o_portal_submenu { background: transparent !important; border: 0; padding-left: 0; padding-right: 0; }
+        .o_portal_docs {
+            box-shadow: none; border: 1px solid $ar-line; border-radius: 4px; overflow: hidden;
+            .list-group-item { min-height: 52px; background: $ar-s-lowest; border-color: $ar-line; color: $ar-ink; text-decoration: none; &:hover { background: $ar-s-low; } }
+        }
+        .table {
+            --bs-table-striped-bg: transparent; --bs-table-hover-bg: #{$ar-s-low};
+            thead, thead th { @include ar-label; color: $ar-ink2; background: transparent !important; border-color: $ar-line; }
+            td { border-color: $ar-line; vertical-align: middle; }
+        }
+        .o_portal_my_doc_table, .table-responsive { border: 1px solid $ar-line !important; border-radius: 4px; box-shadow: none; background: $ar-s-lowest; }
+        .o_portal_contact_details, .o_portal_my_details { hr { border-color: $ar-line; opacity: 1; } }
+        .card, .bg-white { background: $ar-s-lowest !important; box-shadow: none !important; border-color: $ar-line; }
+        .o_portal_sidebar_content, .o_portal_sale_sidebar .bg-white { border-radius: 4px; }
+        h2.mb-0, [data-id="total_amount"] { font: 500 28px/36px $ar-serif; color: $ar-tertiary; }
+    }
+    main .breadcrumb { padding: 12px 0; margin: 0; background: transparent; border: 0 !important; box-shadow: none !important; }
+    main .badge.text-bg-success, main .badge.bg-success, main .text-bg-success { background: $ar-sec-c !important; color: $ar-ink !important; }
+    main .badge.text-bg-info, main .badge.bg-info, main .badge.text-bg-warning, main .badge.text-bg-secondary { background: $ar-s-highest !important; color: $ar-ink !important; }
+    main .alert { border-radius: 2px; }
+    main .alert-secondary, main .alert-info { background: $ar-s-high; border: 0; color: $ar-ink; }
+    main .alert-success { background: $ar-sec-c; border: 0; color: $ar-ink; }
+    main .alert-warning { background: #F6E3D3; border: 0; color: $ar-ink; }
+    main .alert-danger { background: #F9DEDC; border: 0; color: $ar-ink; }
+    main .nav-pills .nav-link.active, main .nav-tabs .nav-link.active { background: $ar-primary; color: #fff; }
+    main .dropdown-menu { border-color: $ar-line; border-radius: 2px; }
+    main .dropdown-item.active, main .dropdown-item:active { background: $ar-primary; color: #fff; }
+}
+// Windows that open over a page
+.modal .modal-content { border: 0; border-radius: 4px; }
+body:not(.editor_enable) .modal .btn-primary { background: $ar-primary; border-color: $ar-primary; border-radius: 2px; }

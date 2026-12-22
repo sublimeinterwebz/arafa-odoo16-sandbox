@@ -1,6 +1,5 @@
 <data inherit_id="website_sale.product">
 <xpath expr="//section[@id='product_detail']" position="before">
-<t t-call="arafa_custom.look_base"/>
 <style t-ignore="true" type="text/css">
 #wrapwrap .o_wsale_product_page #product_detail { padding-top: 14px !important; padding-bottom: 32px !important; }
 @media (min-width: 900px) { #wrapwrap .o_wsale_product_page #product_detail { padding-top: 24px !important; padding-bottom: 56px !important; } }
