@@ -147,6 +147,8 @@
 #wrapwrap .o_arafa_card .o_arafa_sw { flex: none; width: 26px; height: 28px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
 #wrapwrap .o_arafa_card .o_arafa_sw i { display: block; width: 18px; height: 18px; border-radius: 2px; border: 1px solid rgba(30, 27, 25, 0.2); background-size: 200% auto; background-position: left center; }
 #wrapwrap .o_arafa_card .o_arafa_sw[aria-pressed=true] i { outline: 1px solid #1E1B19; outline-offset: 2px; }
+#wrapwrap .o_arafa_card .o_designs .o_arafa_sw { width: 28px; height: 34px; }
+#wrapwrap .o_arafa_card .o_designs .o_arafa_sw i { width: 21px; height: 28px; background-size: cover; background-position: center; }
 #wrapwrap .o_arafa_card .o_arafa_swmore { margin-left: 4px; font-size: 12px; color: #50453E; text-decoration: none; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
 #wrapwrap .o_arafa_toast { position: fixed; z-index: 1040; left: 50%; bottom: 20px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 30px); padding: 12px 16px; border-radius: 4px; background: #34302D; color: #F8EFEB; font-size: 14px; line-height: 20px; box-shadow: 0 6px 24px rgba(30, 27, 25, 0.25); }
 #wrapwrap .o_arafa_toast[hidden] { display: none; }
@@ -186,6 +188,8 @@
 #wrapwrap .o_arafa_pick_row button.o_out { opacity: .45; text-decoration: line-through; }
 #wrapwrap .o_arafa_pick_row .o_colour { width: 36px; height: 36px; padding: 0; border-color: rgba(30, 27, 25, 0.2); background-size: 200% 100%; background-position: left center; }
 #wrapwrap .o_arafa_pick_row .o_colour[aria-pressed="true"] { border-color: #fff; outline: 2px solid #543825; background-color: #FFFFFF; }
+#wrapwrap .o_arafa_pick_row .o_colour.o_photo { width: 48px; height: 64px; background-size: cover; background-position: center; }
+#wrapwrap .o_arafa_pick_row button[hidden] { display: none; }
 #wrapwrap .o_nophoto { background: linear-gradient(135deg, #FFFFFF 48%, #82746D 49%, #82746D 51%, #FFFFFF 52%) !important; }
 #wrapwrap .o_arafa_pick_foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding-top: 12px; border-top: 1px solid #D4C3BB; }
 #wrapwrap .o_arafa_pick_foot .btn { min-height: 44px !important; }
@@ -357,22 +361,25 @@
         chosen.textContent = g.colour ? (o ? (bare(g, o) ? '' : o[1]) : '') : '';
       });
       g.options.forEach(function (o) {
-        var b = make('button', g.colour ? 'o_colour' : '', row);
+        var b = make('button', (g.colour ? 'o_colour' : '') + (g.photo ? ' o_photo' : ''), row);
         b.type = 'button';
         if (g.colour) {
           b.setAttribute('aria-label', o[1]);
           b.title = bare(g, o) ? '' : o[1];
           if (o[2]) { b.style.backgroundColor = o[2]; } else if (o[3]) { b.style.backgroundImage = 'url(' + o[3] + ')'; } else { b.classList.add('o_nophoto'); b.title = 'Photo coming soon'; }
         } else { b.textContent = o[1]; }
-        values.push({ el: b, id: o[0], group: ids });
+        values.push({ el: b, id: o[0], group: ids, photo: g.photo });
       });
     });
     function draw() {
       names.forEach(function (f) { f(); });
+      var design = values.filter(function (v) { return v.photo ? now[1].indexOf(v.id) !== -1 : false; })[0];
       values.forEach(function (v) {
         v.el.setAttribute('aria-pressed', now[1].indexOf(v.id) !== -1 ? 'true' : 'false');
         var m = match(v);
         v.el.classList.toggle('o_out', m ? !m[2] : true);
+        // With photo designs, only the sizes this design is made in
+        if (design) { if (!v.photo) { v.el.hidden = !data.variants.some(function (i) { return i[1].indexOf(design.id) !== -1 ? i[1].indexOf(v.id) !== -1 : false; }); } }
       });
       go.disabled = !now[2];
       go.textContent = now[2] ? 'Add to bag' : 'Sold out';

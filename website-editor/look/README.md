@@ -22,6 +22,10 @@ Each page is one website view that can be switched off on its own.
 - `look_product` needs `ecom_enhance` (accordion, sample and share blocks are only styled; if missing, nothing breaks).
 - Colour options: use display type Color, or Radio when the colours only have codes (squares are then cut from the
   variant photos). Never Select, which shows a drop-down. Palace Colors was changed from Select to Radio on staging.
+- One card with many designs inside (Solare): the design attribute's name contains "Design", its display type is Radio and
+  "Show Separately on eCommerce" is off. Photos of the designs replace their codes, the first design value in stock leads
+  the card and the product page, and only sizes that exist for a design are offered. With the switch on, each design gets
+  its own card as before.
 - Frequently Bought Together reads Accessory Products, and Similar Products reads Alternative Products,
   both on the product form (Sales tab). `pairings.json` holds the first set (staging ids).
 - `look_address_on_payment`, `look_address_kanban` and `look_confirmation` also write out the customer's address:

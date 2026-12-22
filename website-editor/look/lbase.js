@@ -157,22 +157,25 @@
         chosen.textContent = g.colour ? (o ? (bare(g, o) ? '' : o[1]) : '') : '';
       });
       g.options.forEach(function (o) {
-        var b = make('button', g.colour ? 'o_colour' : '', row);
+        var b = make('button', (g.colour ? 'o_colour' : '') + (g.photo ? ' o_photo' : ''), row);
         b.type = 'button';
         if (g.colour) {
           b.setAttribute('aria-label', o[1]);
           b.title = bare(g, o) ? '' : o[1];
           if (o[2]) { b.style.backgroundColor = o[2]; } else if (o[3]) { b.style.backgroundImage = 'url(' + o[3] + ')'; } else { b.classList.add('o_nophoto'); b.title = 'Photo coming soon'; }
         } else { b.textContent = o[1]; }
-        values.push({ el: b, id: o[0], group: ids });
+        values.push({ el: b, id: o[0], group: ids, photo: g.photo });
       });
     });
     function draw() {
       names.forEach(function (f) { f(); });
+      var design = values.filter(function (v) { return v.photo ? now[1].indexOf(v.id) !== -1 : false; })[0];
       values.forEach(function (v) {
         v.el.setAttribute('aria-pressed', now[1].indexOf(v.id) !== -1 ? 'true' : 'false');
         var m = match(v);
         v.el.classList.toggle('o_out', m ? !m[2] : true);
+        // With photo designs, only the sizes this design is made in
+        if (design) { if (!v.photo) { v.el.hidden = !data.variants.some(function (i) { return i[1].indexOf(design.id) !== -1 ? i[1].indexOf(v.id) !== -1 : false; }); } }
       });
       go.disabled = !now[2];
       go.textContent = now[2] ? 'Add to bag' : 'Sold out';

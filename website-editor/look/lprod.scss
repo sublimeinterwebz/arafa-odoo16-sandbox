@@ -197,6 +197,18 @@ $ar-head-gap: 20px;
                 }
                 .form-check-input:checked + .radio_input_value { background: $ar-s-lowest; border-color: #fff; outline: 2px solid $ar-primary; outline-offset: 1px; }
             }
+            // Carpet designs: the photo alone, upright, six across on a phone
+            .o_arafa_design {
+                .css_not_available .radio_input_value, &.css_not_available .radio_input_value, .radio_input_value { opacity: 1; }
+                &.css_not_available, .css_not_available { opacity: 1 !important; }
+                &.o_out .radio_input_value { opacity: .45; }
+                .radio_input_value {
+                    width: 48px; height: 64px; min-height: 0; padding: 0; overflow: hidden; border-color: rgba(30, 27, 25, .16);
+                    img { flex: none; width: 100%; height: 100%; margin: 0; border-radius: 0; object-position: center; }
+                    span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+                }
+                .form-check-input:checked + .radio_input_value { background: $ar-s-lowest; border-color: #fff; outline: 2px solid $ar-primary; outline-offset: 1px; }
+            }
             .form-check-input:hover + .radio_input_value { border-color: $ar-primary; }
             .form-check-input:checked + .radio_input_value { background: $ar-primary; border-color: $ar-primary; color: #fff; span { color: #fff; } }
             .form-check-input:focus-visible + .radio_input_value { outline: 2px solid $ar-primary; outline-offset: 2px; }

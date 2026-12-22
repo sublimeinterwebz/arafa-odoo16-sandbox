@@ -599,6 +599,8 @@ $ar-head-gap: 20px;
         }
         &[aria-pressed=true] i { outline: 1px solid $ar-ink; outline-offset: 2px; }
     }
+    // Carpet designs: small upright photos
+    .o_designs .o_arafa_sw { width: 28px; height: 34px; i { width: 21px; height: 28px; background-size: cover; background-position: center; } }
     .o_arafa_swmore { margin-left: 4px; font-size: 12px; color: $ar-ink2; text-decoration: none; @include ar-lining; }
 }
 #wrapwrap .o_arafa_toast {
@@ -698,6 +700,8 @@ $ar-head-gap: 20px;
     .o_colour { width: 36px; height: 36px; padding: 0; border-color: rgba(30, 27, 25, .2); background-size: 200% 100%; background-position: left center; }
     .o_colour[aria-pressed="true"] { border-color: #fff; outline: 2px solid $ar-primary; background-color: $ar-s-lowest; }
 }
+#wrapwrap .o_arafa_pick_row .o_colour.o_photo { width: 48px; height: 64px; background-size: cover; background-position: center; }
+#wrapwrap .o_arafa_pick_row button[hidden] { display: none; }
 #wrapwrap .o_nophoto { background: linear-gradient(135deg, $ar-s-lowest 48%, $ar-outline 49%, $ar-outline 51%, $ar-s-lowest 52%) !important; }
 #wrapwrap .o_arafa_pick_foot {
     display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding-top: 12px; border-top: 1px solid $ar-line;

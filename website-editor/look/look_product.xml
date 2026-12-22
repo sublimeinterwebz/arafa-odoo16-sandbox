@@ -54,6 +54,13 @@
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_coded .radio_input_value img { flex: none; width: 140%; height: 140%; max-width: none; margin: 0; border-radius: 0; align-self: flex-start; }
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_coded .radio_input_value span:not(.o_arafa_empty_colour) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_coded .form-check-input:checked + .radio_input_value { background: #FFFFFF; border-color: #fff; outline: 2px solid #543825; outline-offset: 1px; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_design .css_not_available .radio_input_value, #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_design.css_not_available .radio_input_value, #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_design .radio_input_value { opacity: 1; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_design.css_not_available, #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_design .css_not_available { opacity: 1 !important; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_design.o_out .radio_input_value { opacity: .45; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_design .radio_input_value { width: 48px; height: 64px; min-height: 0; padding: 0; overflow: hidden; border-color: rgba(30, 27, 25, 0.16); }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_design .radio_input_value img { flex: none; width: 100%; height: 100%; margin: 0; border-radius: 0; object-position: center; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_design .radio_input_value span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_design .form-check-input:checked + .radio_input_value { background: #FFFFFF; border-color: #fff; outline: 2px solid #543825; outline-offset: 1px; }
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .form-check-input:hover + .radio_input_value { border-color: #543825; }
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .form-check-input:checked + .radio_input_value { background: #543825; border-color: #543825; color: #fff; }
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .form-check-input:checked + .radio_input_value span { color: #fff; }
@@ -158,10 +165,16 @@
 <t t-set="_alt" t-value="(_alt &amp; _alt_ok)[:8]"/>
 <section t-if="_alt" class="o_arafa_similar o_not_editable"><div class="container"><h2 class="o_arafa_display">Similar Products</h2>
 <t t-set="card_batch" t-value="_alt.ids"/><t t-set="card_variants" t-value="_alt.product_variant_ids.ids"/><div class="o_arafa_grid"><t t-foreach="_alt" t-as="_t"><t t-call="arafa_custom.look_card"><t t-set="card" t-value="_t"/></t></t></div></div></section>
-<!-- Colour options named only by a code get a small photo of that colour -->
-<t t-foreach="product.attribute_line_ids" t-as="_ar_line"><t t-if="_ar_line.attribute_id.display_type == 'radio' and 'color' in _ar_line.attribute_id.name.lower()">
-<t t-foreach="_ar_line.product_template_value_ids" t-as="_ar_val"><t t-set="_ar_var" t-value="product.product_variant_ids.filtered(lambda v: _ar_val in v.product_template_attribute_value_ids and not v.website_hidden)[:1]"/>
-<i t-if="_ar_var" class="d-none" t-att-data-ar-swatch="_ar_val.id" t-att-data-src="website.image_url(_ar_var, 'image_128') if _ar_var.with_context(bin_size=True).image_variant_128 else None"/></t></t></t>
+<!-- Colour or design options named only by a code get a small photo -->
+<t t-foreach="product.attribute_line_ids" t-as="_ar_line"><t t-set="_ar_name" t-value="_ar_line.with_context(lang='en_US').attribute_id.name.lower()"/>
+<t t-set="_ar_photo" t-value="'design' in _ar_name and not _ar_line.show_separately_on_ecom"/>
+<t t-if="_ar_line.attribute_id.display_type == 'radio' and ('color' in _ar_name or _ar_photo)">
+<t t-foreach="_ar_line.product_template_value_ids" t-as="_ar_val"><t t-set="_ar_var" t-value="product.product_variant_ids.filtered(lambda v: _ar_val in v.product_template_attribute_value_ids and not v.website_hidden)"/>
+<t t-if="_ar_photo"><t t-set="_ar_var" t-value="_ar_var.filtered(lambda v: v.image_variant_128) or _ar_var"/></t><t t-set="_ar_var" t-value="_ar_var[:1]"/>
+<i t-if="_ar_var" class="d-none" t-att-data-ar-swatch="_ar_val.id" t-att-data-photo="'1' if _ar_photo else None" t-att-data-src="website.image_url(_ar_var, 'image_256' if _ar_photo else 'image_128') if _ar_var.with_context(bin_size=True).image_variant_128 else None"/></t>
+<!-- Not every design comes in every size: what can be bought, for the script -->
+<t t-if="_ar_photo"><t t-set="_ar_all" t-value="product.product_variant_ids.filtered(lambda v: not v.website_hidden and _ar_line in v.product_template_attribute_value_ids.attribute_line_id)"/>
+<i class="d-none" id="o_arafa_designs" t-att-data-designs="json.dumps(_ar_line.product_template_value_ids.ids)" t-att-data-variants="json.dumps([[v.product_template_attribute_value_ids.ids, 1 if v.allow_out_of_stock_order or v.type != 'product' or v.sudo().with_context(warehouse=website._get_warehouse_available()).free_qty &gt; 0 else 0] for v in _ar_all])"/></t></t></t>
 <script t-ignore="true" type="text/javascript">
 (function () {
   // The description starts open; shoppers can still fold it
@@ -174,7 +187,7 @@
     var input = document.querySelector('#product_detail input[data-value_id="' + el.dataset.arSwatch + '"]');
     if (!input) { return; }
     var value = input.parentNode.querySelector('.radio_input_value');
-    input.closest('.js_attribute_value').classList.add('o_arafa_coded');
+    input.closest('.js_attribute_value').classList.add(el.dataset.photo ? 'o_arafa_design' : 'o_arafa_coded');
     if (!el.dataset.src) {
       value.classList.add('o_nophoto');
       input.title = 'Photo coming soon';
@@ -185,6 +198,41 @@
     img.alt = '';
     value.prepend(img);
   });
+  // Designs as photos: picking one keeps only the sizes it is made in, and moves to one of them when needed
+  var made = document.getElementById('o_arafa_designs');
+  if (made) {
+    var designs = JSON.parse(made.dataset.designs), combos = JSON.parse(made.dataset.variants);
+    var form = document.querySelector('#product_detail .js_add_cart_variants');
+    var picks = function () { return Array.prototype.slice.call(form.querySelectorAll('input[data-value_id]')); };
+    var idOf = function (i) { return Number(i.dataset.value_id); };
+    var isDesign = function (i) { return designs.indexOf(idOf(i)) !== -1; };
+    var fit = function (move) {
+      var on = picks().filter(function (i) { return i.checked; });
+      var design = on.filter(isDesign)[0];
+      if (!design) { return; }
+      var mine = combos.filter(function (c) { return c[0].indexOf(idOf(design)) !== -1; });
+      var others = on.filter(function (i) { return i !== design; });
+      var score = function (c) { return others.filter(function (i) { return c[0].indexOf(idOf(i)) !== -1; }).length * 2 + c[1]; };
+      var best = mine.slice().sort(function (a, b) { return score(b) - score(a); })[0];
+      picks().forEach(function (i) {
+        if (isDesign(i)) {
+          // Faded only when no size of it is left
+          i.closest('.js_attribute_value').classList.toggle('o_out', !combos.some(function (c) { return c[1] ? c[0].indexOf(idOf(i)) !== -1 : false; }));
+          return;
+        }
+        i.closest('.js_attribute_value').classList.toggle('d-none', !mine.some(function (c) { return c[0].indexOf(idOf(i)) !== -1; }));
+        if (move) { if (best) { if (best[0].indexOf(idOf(i)) !== -1) { i.checked = true; } } }
+      });
+    };
+    // Designs first: they decide the sizes
+    var li = form.querySelector('.o_arafa_design').closest('.variant_attribute');
+    li.parentNode.prepend(li);
+    li.querySelector('.attribute_name').textContent = 'Design';
+    // Before Odoo reads the choice, so it always sees a real one
+    form.addEventListener('change', function (ev) { if (ev.target.dataset.value_id) { fit(isDesign(ev.target)); } }, true);
+    fit(true);
+    window.addEventListener('load', function () { [300, 1500].forEach(function (ms) { setTimeout(function () { fit(false); }, ms); }); });
+  }
   // Photo counter, kept right when a new colour brings new photos
   var photos = document.querySelector('.o_wsale_product_images');
   function count(at) {

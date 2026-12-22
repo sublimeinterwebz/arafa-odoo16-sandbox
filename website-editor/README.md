@@ -9,7 +9,8 @@ views in `look/`, which hold its styles and script.
   the uploaded picture.
 - Hero, categories, heritage and assurance are editable blocks.
 - Products and prices are read from the shop. Tag products "Best Seller", "New Arrival" or
-  "Arafa's Pick" to choose them; otherwise the shop order is used.
+  "Arafa's Pick" to choose them; otherwise the shop order is used. Tagged products follow the shop order in every tab.
+  One exception is written into the page: Print Duvet Cover Set (28015, Milky Way) is seventh in Arafa's Picks while tagged.
   Each tab holds up to 8 products overall and up to 8 per top-level category.
 - When a product has no main photo, its first visible variant photo is shown.
 - Styles and script are in `look/look_home.xml` and `look/look_home_end.xml`, apart from the page so that the

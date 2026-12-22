@@ -9,7 +9,7 @@
     var input = document.querySelector('#product_detail input[data-value_id="' + el.dataset.arSwatch + '"]');
     if (!input) { return; }
     var value = input.parentNode.querySelector('.radio_input_value');
-    input.closest('.js_attribute_value').classList.add('o_arafa_coded');
+    input.closest('.js_attribute_value').classList.add(el.dataset.photo ? 'o_arafa_design' : 'o_arafa_coded');
     if (!el.dataset.src) {
       value.classList.add('o_nophoto');
       input.title = 'Photo coming soon';
@@ -20,6 +20,41 @@
     img.alt = '';
     value.prepend(img);
   });
+  // Designs as photos: picking one keeps only the sizes it is made in, and moves to one of them when needed
+  var made = document.getElementById('o_arafa_designs');
+  if (made) {
+    var designs = JSON.parse(made.dataset.designs), combos = JSON.parse(made.dataset.variants);
+    var form = document.querySelector('#product_detail .js_add_cart_variants');
+    var picks = function () { return Array.prototype.slice.call(form.querySelectorAll('input[data-value_id]')); };
+    var idOf = function (i) { return Number(i.dataset.value_id); };
+    var isDesign = function (i) { return designs.indexOf(idOf(i)) !== -1; };
+    var fit = function (move) {
+      var on = picks().filter(function (i) { return i.checked; });
+      var design = on.filter(isDesign)[0];
+      if (!design) { return; }
+      var mine = combos.filter(function (c) { return c[0].indexOf(idOf(design)) !== -1; });
+      var others = on.filter(function (i) { return i !== design; });
+      var score = function (c) { return others.filter(function (i) { return c[0].indexOf(idOf(i)) !== -1; }).length * 2 + c[1]; };
+      var best = mine.slice().sort(function (a, b) { return score(b) - score(a); })[0];
+      picks().forEach(function (i) {
+        if (isDesign(i)) {
+          // Faded only when no size of it is left
+          i.closest('.js_attribute_value').classList.toggle('o_out', !combos.some(function (c) { return c[1] ? c[0].indexOf(idOf(i)) !== -1 : false; }));
+          return;
+        }
+        i.closest('.js_attribute_value').classList.toggle('d-none', !mine.some(function (c) { return c[0].indexOf(idOf(i)) !== -1; }));
+        if (move) { if (best) { if (best[0].indexOf(idOf(i)) !== -1) { i.checked = true; } } }
+      });
+    };
+    // Designs first: they decide the sizes
+    var li = form.querySelector('.o_arafa_design').closest('.variant_attribute');
+    li.parentNode.prepend(li);
+    li.querySelector('.attribute_name').textContent = 'Design';
+    // Before Odoo reads the choice, so it always sees a real one
+    form.addEventListener('change', function (ev) { if (ev.target.dataset.value_id) { fit(isDesign(ev.target)); } }, true);
+    fit(true);
+    window.addEventListener('load', function () { [300, 1500].forEach(function (ms) { setTimeout(function () { fit(false); }, ms); }); });
+  }
   // Photo counter, kept right when a new colour brings new photos
   var photos = document.querySelector('.o_wsale_product_images');
   function count(at) {

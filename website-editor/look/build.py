@@ -62,10 +62,16 @@ prod=f'''<data inherit_id="website_sale.product">
 <t t-set="_alt" t-value="(_alt &amp; _alt_ok)[:8]"/>
 <section t-if="_alt" class="o_arafa_similar o_not_editable"><div class="container"><h2 class="o_arafa_display">Similar Products</h2>
 <t t-set="card_batch" t-value="_alt.ids"/><t t-set="card_variants" t-value="_alt.product_variant_ids.ids"/><div class="o_arafa_grid"><t t-foreach="_alt" t-as="_t"><t t-call="arafa_custom.look_card"><t t-set="card" t-value="_t"/></t></t></div></div></section>
-<!-- Colour options named only by a code get a small photo of that colour -->
-<t t-foreach="product.attribute_line_ids" t-as="_ar_line"><t t-if="_ar_line.attribute_id.display_type == 'radio' and 'color' in _ar_line.attribute_id.name.lower()">
-<t t-foreach="_ar_line.product_template_value_ids" t-as="_ar_val"><t t-set="_ar_var" t-value="product.product_variant_ids.filtered(lambda v: _ar_val in v.product_template_attribute_value_ids and not v.website_hidden)[:1]"/>
-<i t-if="_ar_var" class="d-none" t-att-data-ar-swatch="_ar_val.id" t-att-data-src="website.image_url(_ar_var, 'image_128') if _ar_var.with_context(bin_size=True).image_variant_128 else None"/></t></t></t>
+<!-- Colour or design options named only by a code get a small photo -->
+<t t-foreach="product.attribute_line_ids" t-as="_ar_line"><t t-set="_ar_name" t-value="_ar_line.with_context(lang='en_US').attribute_id.name.lower()"/>
+<t t-set="_ar_photo" t-value="'design' in _ar_name and not _ar_line.show_separately_on_ecom"/>
+<t t-if="_ar_line.attribute_id.display_type == 'radio' and ('color' in _ar_name or _ar_photo)">
+<t t-foreach="_ar_line.product_template_value_ids" t-as="_ar_val"><t t-set="_ar_var" t-value="product.product_variant_ids.filtered(lambda v: _ar_val in v.product_template_attribute_value_ids and not v.website_hidden)"/>
+<t t-if="_ar_photo"><t t-set="_ar_var" t-value="_ar_var.filtered(lambda v: v.image_variant_128) or _ar_var"/></t><t t-set="_ar_var" t-value="_ar_var[:1]"/>
+<i t-if="_ar_var" class="d-none" t-att-data-ar-swatch="_ar_val.id" t-att-data-photo="'1' if _ar_photo else None" t-att-data-src="website.image_url(_ar_var, 'image_256' if _ar_photo else 'image_128') if _ar_var.with_context(bin_size=True).image_variant_128 else None"/></t>
+<!-- Not every design comes in every size: what can be bought, for the script -->
+<t t-if="_ar_photo"><t t-set="_ar_all" t-value="product.product_variant_ids.filtered(lambda v: not v.website_hidden and _ar_line in v.product_template_attribute_value_ids.attribute_line_id)"/>
+<i class="d-none" id="o_arafa_designs" t-att-data-designs="json.dumps(_ar_line.product_template_value_ids.ids)" t-att-data-variants="json.dumps([[v.product_template_attribute_value_ids.ids, 1 if v.allow_out_of_stock_order or v.type != 'product' or v.sudo().with_context(warehouse=website._get_warehouse_available()).free_qty &gt; 0 else 0] for v in _ar_all])"/></t></t></t>
 <script t-ignore="true" type="text/javascript">
 {open(D+'lprod.js').read()}
 </script>

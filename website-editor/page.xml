@@ -87,12 +87,17 @@
 <t t-set="dom_new" t-value="dom + (dom_new if Product.search_count(dom + dom_new) else [])"/>
 <t t-set="best" t-value="Product.search(dom_best, order='website_sequence, id', limit=8)"/>
 <t t-set="picks" t-value="Product.search(dom_picks, order='website_sequence, id', offset=0 if has_picks else 8, limit=8)"/>
-<t t-set="newest" t-value="Product.search(dom_new, order='create_date desc, id desc', limit=8)"/>
+<!-- Tagged new arrivals follow the shop order; without the tag, the newest products come first -->
+<t t-set="new_order" t-value="'website_sequence, id' if Product.search_count(dom + [('product_tag_ids', 'in', tag_new.ids)]) else 'create_date desc, id desc'"/>
+<t t-set="newest" t-value="Product.search(dom_new, order=new_order, limit=8)"/>
+<!-- The Milky Way duvet (Hussain, 2026-12-22) stays with the other duvets here while it is tagged. In the shop its product comes late: it is sold out -->
+<t t-set="milky" t-value="Product.search(dom_picks + [('id', '=', 28015)]) if has_picks else Product"/>
+<t t-if="milky"><t t-set="picks" t-value="picks - milky"/><t t-set="picks" t-value="picks[:6] | milky | picks[6:7]"/></t>
 <t t-foreach="tops" t-as="c">
 <t t-set="in_c" t-value="[('public_categ_ids', 'child_of', c.id)]"/>
 <t t-set="best" t-value="best | Product.search(dom_best + in_c, order='website_sequence, id', limit=8)"/>
 <t t-set="picks" t-value="picks | Product.search(dom_picks + in_c, order='website_sequence, id', limit=8)"/>
-<t t-set="newest" t-value="newest | Product.search(dom_new + in_c, order='create_date desc, id desc', limit=8)"/>
+<t t-set="newest" t-value="newest | Product.search(dom_new + in_c, order=new_order, limit=8)"/>
 </t>
 <t t-set="card_batch" t-value="(best | newest | picks).ids"/><t t-set="card_variants" t-value="(best | newest | picks).product_variant_ids.ids"/>
 <section t-ignore="true" class="o_arafa_sec o_arafa_collections o_not_editable"><div class="container">
