@@ -29,6 +29,14 @@
 #wrapwrap main .accordion-item .card-body, #wrapwrap main .accordion-item .accordion-body, #wrapwrap main .s_faq_collapse .card .card-body, #wrapwrap main .s_faq_collapse .card .accordion-body { padding: 0 0 16px; }
 #wrapwrap main section.s_title[hidden] + section h1:first-child { font: 500 32px/40px "Playfair Display", Georgia, serif; }
 @media (min-width: 900px) { #wrapwrap main section.s_title[hidden] + section h1:first-child { font-size: 42px; line-height: 52px; } }
+#wrapwrap .oe_website_terms_conditions, #wrapwrap .o_website_info section.container { padding-top: 32px; padding-bottom: 32px; }
+#wrapwrap .oe_website_terms_conditions { max-width: 790px; }
+#wrapwrap .oe_website_terms_conditions li { margin-bottom: 12px; line-height: 26px; color: #50453E; }
+#wrapwrap .oe_website_terms_conditions h1 { font: 500 30px/38px "Playfair Display", Georgia, serif; }
+#wrapwrap .o_wevent_index nav.navbar { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+#wrapwrap .o_wevent_index_topbar_filters { background: transparent !important; box-shadow: none !important; }
+#wrapwrap .o_wevent_index_topbar_filters .btn, #wrapwrap .o_wevent_index_topbar_filters .form-control { background: #FFFFFF; border-color: #D4C3BB; color: #1E1B19; }
+#wrapwrap .o_wevent_index_topbar_filters .btn-primary { background: #543825; color: #fff; }
 #wrapwrap main hr { border-top-color: #D4C3BB !important; color: #D4C3BB; opacity: 1; }
 #wrapwrap .o_portal_wrap h3 + hr, #wrapwrap .o_portal_wrap .border-bottom, #wrapwrap .o_portal_wrap .border-top { border-color: #D4C3BB !important; }
 @media (max-width: 991.98px) { #wrapwrap main .s_text_image .row [class*="col-"] { padding-top: 0 !important; padding-bottom: 16px !important; } }

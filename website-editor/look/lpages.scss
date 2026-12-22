@@ -99,6 +99,11 @@ $ar-head-gap: 20px;
     }
     // The first heading of a page without its own title band
     main section.s_title[hidden] + section h1:first-child { font: 500 32px/40px $ar-serif; @include ar-desktop { font-size: 42px; line-height: 52px; } }
+    // Terms and the small Odoo pages come without any space of their own
+    .oe_website_terms_conditions, .o_website_info section.container { padding-top: $ar-sec-y; padding-bottom: $ar-sec-y; }
+    .oe_website_terms_conditions { max-width: 790px; li { margin-bottom: 12px; line-height: 26px; color: $ar-ink2; } h1 { font: 500 30px/38px $ar-serif; } }
+    .o_wevent_index nav.navbar { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+    .o_wevent_index_topbar_filters { background: transparent !important; box-shadow: none !important; .btn, .form-control { background: $ar-s-lowest; border-color: $ar-line; color: $ar-ink; } .btn-primary { background: $ar-primary; color: #fff; } }
     main hr { border-top-color: $ar-line !important; color: $ar-line; opacity: 1; }
     .o_portal_wrap h3 + hr, .o_portal_wrap .border-bottom, .o_portal_wrap .border-top { border-color: $ar-line !important; }
     main .s_text_image .row { [class*="col-"] { @media (max-width: 991.98px) { padding-top: 0 !important; padding-bottom: 16px !important; } } }

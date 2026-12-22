@@ -1,0 +1,10 @@
+<data inherit_id="website.contactus_thanks">
+<xpath expr="//ul[hasclass('list-unstyled')]" position="replace">
+<ul class="list-unstyled mb-0 ps-2">
+<li>Benzione Arafa</li>
+<li><i class="fa fa-map-marker fa-fw me-2"/><span class="o_force_ltr">Head Office @ 14 Beibars St. Azhar Downtown Cairo</span></li>
+<li><i class="fa fa-whatsapp fa-fw me-2"/><span class="o_force_ltr">+2 010-33172224</span></li>
+<li><i class="fa fa-1x fa-fw fa-envelope me-2"/><span>info@arafafabrics.com</span></li>
+</ul>
+</xpath>
+</data>

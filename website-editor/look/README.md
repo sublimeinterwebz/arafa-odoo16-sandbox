@@ -7,6 +7,7 @@ Each page is one website view that can be switched off on its own.
 | `arafa_custom.look_base` | Fonts, colours, buttons, header, footer, phone bag. Called once by `look_site` | none (type QWeb) | 16 |
 | `arafa_custom.look_site` | Puts `look_base` on every page, plus styles for the information, contact, sign-in, account, order and not-found pages | `website.layout` | 100 |
 | `arafa_custom.look_home`, `look_home_end` | Homepage styles and script | none (type QWeb) | 16 |
+| `arafa_custom.look_thanks` | The real store address on the contact thank-you page, in place of Odoo's sample one | `website.contactus_thanks` | 100 |
 | `arafa_custom.look_card` | One product card with colour squares and +. Used by the homepage, shop and Similar Products | none (type QWeb) | 16 |
 | `arafa_custom.look_product` | Product page | `website_sale.product` | 50 |
 | `arafa_custom.look_bag` | Styles shared by the cart, address, payment and confirmation pages | none (type QWeb) | 16 |
