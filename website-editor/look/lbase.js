@@ -141,6 +141,8 @@
       }
       return fits.sort(function (a, b) { return score(b) - score(a); })[0];
     }
+    // Colours known only by a number or code show no name
+    function bare(g, o) { return g.code || /^\d+$/.test(o[1].trim()); }
     var values = [], names = [];
     data.groups.forEach(function (g) {
       var label = make('p', 'o_arafa_label', groups);
@@ -151,14 +153,14 @@
       var ids = g.options.map(function (o) { return o[0]; });
       names.push(function () {
         var o = g.options.filter(function (i) { return now[1].indexOf(i[0]) !== -1; })[0];
-        chosen.textContent = g.colour ? (o ? (g.code ? '' : o[1]) : '') : '';
+        chosen.textContent = g.colour ? (o ? (bare(g, o) ? '' : o[1]) : '') : '';
       });
       g.options.forEach(function (o) {
         var b = make('button', g.colour ? 'o_colour' : '', row);
         b.type = 'button';
         if (g.colour) {
           b.setAttribute('aria-label', o[1]);
-          b.title = g.code ? '' : o[1];
+          b.title = bare(g, o) ? '' : o[1];
           if (o[2]) { b.style.backgroundColor = o[2]; } else if (o[3]) { b.style.backgroundImage = 'url(' + o[3] + ')'; } else { b.classList.add('o_nophoto'); b.title = 'Photo coming soon'; }
         } else { b.textContent = o[1]; }
         values.push({ el: b, id: o[0], group: ids });

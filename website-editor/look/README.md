@@ -19,6 +19,8 @@ Each page is one website view that can be switched off on its own.
 - Undo everything: set `look_site` and all page views to inactive, then undo the homepage switch below.
 - Change: edit the `.scss` or `.js`, run `build.py`, paste the new `.xml`.
 - `look_product` needs `ecom_enhance` (accordion, sample and share blocks are only styled; if missing, nothing breaks).
+- Colour options: use display type Color, or Radio when the colours only have codes (squares are then cut from the
+  variant photos). Never Select, which shows a drop-down. Palace Colors was changed from Select to Radio on staging.
 - Frequently Bought Together reads Accessory Products, and Similar Products reads Alternative Products,
   both on the product form (Sales tab). `pairings.json` holds the first set (staging ids).
 - `look_address_on_payment`, `look_address_kanban` and `look_confirmation` also write out the customer's address:

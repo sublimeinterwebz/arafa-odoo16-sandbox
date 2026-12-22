@@ -45,7 +45,8 @@
     name.className = 'o_arafa_chosen';
     function show() {
       var input = li.querySelector('input:checked');
-      name.textContent = input ? input.dataset.value_name : '';
+      // A bare number says nothing about the colour
+      name.textContent = input ? input.dataset.value_name.trim().replace(/^\d+$/, '') : '';
     }
     li.querySelector('.attribute_name').appendChild(name);
     li.addEventListener('change', show);
