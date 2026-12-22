@@ -24,13 +24,15 @@
 #wrapwrap .oe_website_sale table#cart_products thead, #wrapwrap .oe_website_sale table#suggested_products thead { display: none; }
 #wrapwrap .oe_website_sale table#cart_products tbody, #wrapwrap .oe_website_sale table#suggested_products tbody { display: block; border: 0; }
 #wrapwrap .oe_website_sale table#cart_products td, #wrapwrap .oe_website_sale table#suggested_products td { box-shadow: none !important; background: transparent !important; border: 0; padding: 0; text-align: left !important; }
-#wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; align-content: space-between; gap: 12px; min-height: 142px; padding: 12px 12px 12px 124px; margin-bottom: 12px; border: 1px solid #D4C3BB; border-radius: 2px; background: #FAF2EE; }
-#wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-img { position: absolute; top: 12px; left: 12px; }
-#wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-product_name { flex: 1 0 100%; width: 100%; max-width: 100%; align-self: flex-start; padding-right: 44px !important; min-width: 0; overflow-wrap: anywhere; }
-#wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-qty { flex: none; width: auto; }
-#wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-price { flex: none; width: auto; margin-left: auto; text-align: right !important; }
+#wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr { position: relative; display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 12px; padding: 12px; margin-bottom: 12px; border: 1px solid #D4C3BB; border-radius: 2px; background: #FAF2EE; }
+#wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-product_name { padding-right: 36px !important; min-width: 0; overflow-wrap: anywhere; }
+#wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-qty { align-self: center; }
+#wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-price { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; column-gap: 8px; min-height: 40px; }
+#wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-price del { order: 2; }
+#wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-price .o_arafa_each { order: 1; }
 #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-action { position: absolute; top: 0; right: 0; width: 44px; }
-@media (min-width: 900px) { #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr { min-height: 162px; padding: 16px 16px 16px 160px; } #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-img { top: 16px; left: 16px; } }
+@media (max-width: 899.98px) { #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-img img { width: 108px !important; height: 130px !important; } #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .css_quantity { width: 108px; } #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .css_quantity a.btn, #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .css_quantity input { width: 0 !important; flex: 1 1 0; } }
+@media (min-width: 900px) { #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr { grid-template-columns: 128px minmax(0, 1fr) auto; grid-template-rows: 1fr auto; column-gap: 16px; padding: 16px; } #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-img { grid-row: 1 / 3; } #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-product_name { grid-column: 2 / 4; } #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-qty { grid-column: 2; } #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-price { grid-column: 3; justify-content: flex-end; } }
 #wrapwrap .oe_website_sale table .td-img { display: block !important; }
 #wrapwrap .oe_website_sale .td-img img { display: block; width: 96px !important; height: 116px !important; max-width: none !important; max-height: none !important; object-fit: cover; border-radius: 2px !important; background: #EFE6E3; }
 @media (min-width: 900px) { #wrapwrap .oe_website_sale .td-img img { width: 128px !important; height: 128px !important; } }

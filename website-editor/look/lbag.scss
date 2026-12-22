@@ -107,17 +107,32 @@ $ar-head-gap: 20px;
         td { box-shadow: none !important; background: transparent !important; border: 0; padding: 0; text-align: left !important; }
     }
     table.js_cart_lines#cart_products tr {
-        // Photo on the left, name on top. The price sits beside the quantity when it fits and moves below it when it doesn't
+        // Two rows: photo and name, then the quantity under the photo with the prices level beside it
         position: relative;
-        display: flex; flex-wrap: wrap; align-items: center; align-content: space-between; gap: 12px;
-        min-height: 142px; padding: 12px 12px 12px 124px; margin-bottom: 12px;
+        display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 12px;
+        padding: 12px; margin-bottom: 12px;
         border: 1px solid $ar-line; border-radius: 2px; background: $ar-s-low;
-        .td-img { position: absolute; top: 12px; left: 12px; }
-        .td-product_name { flex: 1 0 100%; width: 100%; max-width: 100%; align-self: flex-start; padding-right: 44px !important; min-width: 0; overflow-wrap: anywhere; }
-        .td-qty { flex: none; width: auto; }
-        .td-price { flex: none; width: auto; margin-left: auto; text-align: right !important; }
+        .td-product_name { padding-right: 36px !important; min-width: 0; overflow-wrap: anywhere; }
+        .td-qty { align-self: center; }
+        .td-price {
+            display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; column-gap: 8px; min-height: 40px;
+            // The price to pay first, then the old one
+            del { order: 2; }
+            .o_arafa_each { order: 1; }
+        }
         .td-action { position: absolute; top: 0; right: 0; width: 44px; }
-        @include ar-desktop { min-height: 162px; padding: 16px 16px 16px 160px; .td-img { top: 16px; left: 16px; } }
+        @media (max-width: 899.98px) {
+            .td-img img { width: 108px !important; height: 130px !important; }
+            .css_quantity { width: 108px; a.btn, input { width: 0 !important; flex: 1 1 0; } }
+        }
+        // Wide screens: everything beside the photo
+        @include ar-desktop {
+            grid-template-columns: 128px minmax(0, 1fr) auto; grid-template-rows: 1fr auto; column-gap: 16px; padding: 16px;
+            .td-img { grid-row: 1 / 3; }
+            .td-product_name { grid-column: 2 / 4; }
+            .td-qty { grid-column: 2; }
+            .td-price { grid-column: 3; justify-content: flex-end; }
+        }
     }
     // Odoo hides the photos on phones; the design shows them
     table .td-img { display: block !important; }
