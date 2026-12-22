@@ -1,0 +1,3 @@
+<data inherit_id="website_sale.total">
+<xpath expr="//t[contains(@t-elif, 'l.discount')]/t[@t-set='total_discount_amount']" position="attributes"><attribute name="t-value">total_discount_amount + l.price_unit * (l.tq or l.product_uom_qty) * l.discount / 100.0</attribute></xpath>
+</data>

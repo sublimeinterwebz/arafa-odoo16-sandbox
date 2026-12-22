@@ -95,6 +95,18 @@ $ar-head-gap: 20px;
     .text-muted { color: $ar-ink2 !important; }
     :focus-visible { outline: 2px solid $ar-primary; outline-offset: 2px; }
 
+    // ---- Quantity boxes (bag and product page) --------------------------
+    // No blue glow after a tap; a keyboard user still sees where they are
+    .css_quantity {
+        .btn { -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation; }
+        .btn, .btn:focus, .btn:active, input, input:focus { box-shadow: none !important; }
+        // The tint is for the press only; phones keep hover and focus on after a tap
+        .btn, .btn:hover, .btn:focus { background-color: transparent !important; }
+        .btn:active { background-color: $ar-s-high !important; }
+        .btn:focus-visible, input:focus-visible { outline: 2px solid $ar-primary; outline-offset: -2px; }
+        input::selection { background: $ar-line; color: $ar-ink; }
+    }
+
     // ---- Buttons --------------------------------------------------------
     .btn {
         border-radius: 2px;

@@ -136,11 +136,33 @@ kanban=f'''<data inherit_id="website_sale.address_kanban">
 cart=page('website_sale.cart','''
 <xpath expr="//div[hasclass('oe_website_sale')]/div[1]" position="before">
 <div class="o_arafa_bag_head"><h1>Your Bag</h1><a href="/shop">Continue Shopping</a></div>
+</xpath>
+<xpath expr="//div[@id='wrap']" position="after">
+<script t-ignore="true" type="text/javascript">
+'''+open(D+'lbag.js').read()+'''
+</script>
 </xpath>''')
 lines='''<data inherit_id="website_sale.cart_lines">
 <xpath expr="//table[@id='cart_products']//td[hasclass('td-img')]//span[@t-field]" position="attributes"><attribute name="t-field">line.product_id.image_512</attribute></xpath>
-<!-- Odoo shows the price of one piece here, so say so when there is more than one -->
-<xpath expr="//table[@id='cart_products']//td[hasclass('td-price')]" position="inside"><small t-if="line.product_uom_qty &gt; 1" class="o_arafa_each" t-esc="'per metre' if line.product_uom.category_id == request.env.ref('uom.uom_categ_length').sudo() else 'each'"/></xpath>
+<!-- Odoo shows the price of one piece here. The bag shows what the whole line costs, from Odoo's own line totals.
+     data-each lets the bag script show a new quantity before the shop has answered. -->
+<xpath expr="//table[@id='cart_products']//td[hasclass('td-price')]/t[@groups][1]" position="before">
+<t t-set="_sum" t-value="line.price_total if request.env.user.has_group('account.group_show_line_subtotals_tax_included') else line.price_subtotal"/>
+<t t-set="_old" t-value="line.price_unit * ((line.tq if 'tq' in line._fields else 0) or line.product_uom_qty)"/>
+<t t-set="_step" t-value="line.product_uom_qty or 1"/>
+<t t-set="_each" t-value="_old / _step * (1 - (line.discount or 0) / 100) * (_sum / line.price_subtotal if line.price_subtotal else 1)"/>
+<span class="o_arafa_sum_now" t-att-data-each="repr(_each)" t-att-data-reward="'1' if line.is_reward_line else None" t-esc="_sum" t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"/>
+<del t-if="line.discount &gt; 0 and not line.is_reward_line" class="o_arafa_sum_old" t-att-data-each="repr(_old / _step)" t-esc="_old" t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"/>
+</xpath>
+<xpath expr="//table[@id='cart_products']//td[hasclass('td-price')]/t[@groups='account.group_show_line_subtotals_tax_excluded']" position="replace"/>
+<xpath expr="//table[@id='cart_products']//td[hasclass('td-price')]/t[@groups='account.group_show_line_subtotals_tax_included']" position="replace"/>
+<xpath expr="//table[@id='cart_products']//td[hasclass('td-price')]/t[@t-if='line.discount']" position="replace"/>
+<!-- Fabric: the number in the box is metres -->
+<xpath expr="//table[@id='cart_products']//td[hasclass('td-product_name')]/div[1]" position="after"><div t-if="line.product_uom.category_id == request.env.ref('uom.uom_categ_length').sudo()" class="o_arafa_unit">Sold by the metre</div></xpath>
+</data>'''
+# The client's view multiplies the discount by the number of pieces twice, so subtotal and discount were too high from 2 pieces up
+total='''<data inherit_id="website_sale.total">
+<xpath expr="//t[contains(@t-elif, 'l.discount')]/t[@t-set='total_discount_amount']" position="attributes"><attribute name="t-value">total_discount_amount + l.price_unit * (l.tq or l.product_uom_qty) * l.discount / 100.0</attribute></xpath>
 </data>'''
 card=open(D+'look_card.xml').read()
-for n,x in(('look_base',base),('look_site',pages),('look_card',card),('look_product',prod),('look_shop',shop),('look_bag',bag),('look_cart',cart),('look_cart_lines',lines),('look_checkout',page('website_sale.checkout')),('look_address',page('website_sale.address')),('look_payment',page('website_sale.payment')),('look_confirmation',page('website_sale.confirmation',fix('order.partner_invoice_id')+fix('order.partner_shipping_id'))),('look_address_on_payment',onpay),('look_address_kanban',kanban)): etree.fromstring(x);open(D+n+'.xml','w').write(x);print(n,len(x))
+for n,x in(('look_base',base),('look_site',pages),('look_card',card),('look_product',prod),('look_shop',shop),('look_bag',bag),('look_cart',cart),('look_cart_lines',lines),('look_total',total),('look_checkout',page('website_sale.checkout')),('look_address',page('website_sale.address')),('look_payment',page('website_sale.payment')),('look_confirmation',page('website_sale.confirmation',fix('order.partner_invoice_id')+fix('order.partner_shipping_id'))),('look_address_on_payment',onpay),('look_address_kanban',kanban)): etree.fromstring(x);assert n!='look_cart' or not re.search('[<>&]',open(D+'lbag.js').read());open(D+n+'.xml','w').write(x);print(n,len(x))

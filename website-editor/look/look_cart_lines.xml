@@ -1,5 +1,18 @@
 <data inherit_id="website_sale.cart_lines">
 <xpath expr="//table[@id='cart_products']//td[hasclass('td-img')]//span[@t-field]" position="attributes"><attribute name="t-field">line.product_id.image_512</attribute></xpath>
-<!-- Odoo shows the price of one piece here, so say so when there is more than one -->
-<xpath expr="//table[@id='cart_products']//td[hasclass('td-price')]" position="inside"><small t-if="line.product_uom_qty &gt; 1" class="o_arafa_each" t-esc="'per metre' if line.product_uom.category_id == request.env.ref('uom.uom_categ_length').sudo() else 'each'"/></xpath>
+<!-- Odoo shows the price of one piece here. The bag shows what the whole line costs, from Odoo's own line totals.
+     data-each lets the bag script show a new quantity before the shop has answered. -->
+<xpath expr="//table[@id='cart_products']//td[hasclass('td-price')]/t[@groups][1]" position="before">
+<t t-set="_sum" t-value="line.price_total if request.env.user.has_group('account.group_show_line_subtotals_tax_included') else line.price_subtotal"/>
+<t t-set="_old" t-value="line.price_unit * ((line.tq if 'tq' in line._fields else 0) or line.product_uom_qty)"/>
+<t t-set="_step" t-value="line.product_uom_qty or 1"/>
+<t t-set="_each" t-value="_old / _step * (1 - (line.discount or 0) / 100) * (_sum / line.price_subtotal if line.price_subtotal else 1)"/>
+<span class="o_arafa_sum_now" t-att-data-each="repr(_each)" t-att-data-reward="'1' if line.is_reward_line else None" t-esc="_sum" t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"/>
+<del t-if="line.discount &gt; 0 and not line.is_reward_line" class="o_arafa_sum_old" t-att-data-each="repr(_old / _step)" t-esc="_old" t-options="{'widget': 'monetary', 'display_currency': website_sale_order.currency_id}"/>
+</xpath>
+<xpath expr="//table[@id='cart_products']//td[hasclass('td-price')]/t[@groups='account.group_show_line_subtotals_tax_excluded']" position="replace"/>
+<xpath expr="//table[@id='cart_products']//td[hasclass('td-price')]/t[@groups='account.group_show_line_subtotals_tax_included']" position="replace"/>
+<xpath expr="//table[@id='cart_products']//td[hasclass('td-price')]/t[@t-if='line.discount']" position="replace"/>
+<!-- Fabric: the number in the box is metres -->
+<xpath expr="//table[@id='cart_products']//td[hasclass('td-product_name')]/div[1]" position="after"><div t-if="line.product_uom.category_id == request.env.ref('uom.uom_categ_length').sudo()" class="o_arafa_unit">Sold by the metre</div></xpath>
 </data>

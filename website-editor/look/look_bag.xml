@@ -20,6 +20,7 @@
 #wrapwrap .oe_website_sale h2.o_page_header small, #wrapwrap .oe_website_sale h3 small, #wrapwrap .oe_website_sale h4.o_arafa_h small { font: 400 14px/20px Raleway, "Helvetica Neue", Arial, sans-serif; }
 #wrapwrap .oe_website_sale .row + .row h3.o_page_header { margin-top: 32px !important; }
 #wrapwrap .oe_website_sale #delivery_carrier, #wrapwrap .oe_website_sale #payment_method { margin-top: 32px !important; }
+#wrapwrap .oe_website_sale #data_warning .btn-close { font-size: 0; background-size: 14px; }
 #wrapwrap .oe_website_sale table#cart_products, #wrapwrap .oe_website_sale table#suggested_products { display: block; border: 0; margin-bottom: 20px; --bs-table-accent-bg: transparent; --bs-table-striped-bg: transparent; }
 #wrapwrap .oe_website_sale table#cart_products thead, #wrapwrap .oe_website_sale table#suggested_products thead { display: none; }
 #wrapwrap .oe_website_sale table#cart_products tbody, #wrapwrap .oe_website_sale table#suggested_products tbody { display: block; border: 0; }
@@ -28,9 +29,8 @@
 #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-product_name { padding-right: 36px !important; min-width: 0; overflow-wrap: anywhere; }
 #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-qty { align-self: center; }
 #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-price { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; column-gap: 8px; min-height: 40px; }
-#wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-price del { order: 2; }
-#wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-price .o_arafa_each { order: 1; }
 #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-action { position: absolute; top: 0; right: 0; width: 44px; }
+#wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr.o_arafa_leaving { opacity: .4; pointer-events: none; }
 @media (max-width: 899.98px) { #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-img img { width: 108px !important; height: 130px !important; } #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .css_quantity { width: 108px; } #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .css_quantity a.btn, #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .css_quantity input { width: 0 !important; flex: 1 1 0; } }
 @media (min-width: 900px) { #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr { grid-template-columns: 128px minmax(0, 1fr) auto; grid-template-rows: 1fr auto; column-gap: 16px; padding: 16px; } #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-img { grid-row: 1 / 3; } #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-product_name { grid-column: 2 / 4; } #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-qty { grid-column: 2; } #wrapwrap .oe_website_sale table#cart_products.js_cart_lines tr .td-price { grid-column: 3; justify-content: flex-end; } }
 #wrapwrap .oe_website_sale table .td-img { display: block !important; }
@@ -43,7 +43,7 @@
 #wrapwrap .oe_website_sale .td-price { font: 600 16px/22px Raleway, "Helvetica Neue", Arial, sans-serif; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; color: #6A2C18; white-space: nowrap; }
 #wrapwrap .oe_website_sale .td-price del { display: block; margin: 0 !important; font-size: 13px; line-height: 18px; font-weight: 400; color: #82746D !important; }
 #wrapwrap .oe_website_sale .td-price small { font-weight: 400; }
-#wrapwrap .oe_website_sale .o_arafa_each { display: block; font-size: 13px; line-height: 18px; color: #50453E; }
+#wrapwrap .oe_website_sale .o_arafa_unit { font-size: 14px; line-height: 20px; color: #50453E; }
 #wrapwrap .oe_website_sale .td-action a { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: #1E1B19; font-size: 20px; }
 #wrapwrap .oe_website_sale .td-qty .css_quantity { display: inline-flex; flex: none; flex-wrap: nowrap; width: auto; height: 40px; margin: 0 !important; overflow: hidden; border: 1px solid #D4C3BB; border-radius: 2px; background: #FFFFFF; }
 #wrapwrap .oe_website_sale .td-qty .css_quantity a.btn { flex: none; text-decoration: none; display: inline-flex !important; align-items: center; justify-content: center; width: 40px; height: 38px; min-height: 0; padding: 0; border: 0; background: transparent; font-size: 12px; color: #1E1B19; }

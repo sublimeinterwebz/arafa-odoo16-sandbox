@@ -98,6 +98,8 @@ $ar-head-gap: 20px;
     .row + .row h3.o_page_header { margin-top: $ar-sec-y !important; }
     #delivery_carrier, #payment_method { margin-top: $ar-sec-y !important; }
 
+    #data_warning .btn-close { font-size: 0; background-size: 14px; } // Odoo prints a second cross in it
+
     // ---- Bag lines ------------------------------------------------------------
     table#cart_products, table#suggested_products {
         display: block; border: 0; margin-bottom: 20px;
@@ -116,11 +118,10 @@ $ar-head-gap: 20px;
         .td-qty { align-self: center; }
         .td-price {
             display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; column-gap: 8px; min-height: 40px;
-            // The price to pay first, then the old one
-            del { order: 2; }
-            .o_arafa_each { order: 1; }
+            // The total to pay first, then the old one
         }
         .td-action { position: absolute; top: 0; right: 0; width: 44px; }
+        &.o_arafa_leaving { opacity: .4; pointer-events: none; }
         @media (max-width: 899.98px) {
             .td-img img { width: 108px !important; height: 130px !important; }
             .css_quantity { width: 108px; a.btn, input { width: 0 !important; flex: 1 1 0; } }
@@ -152,7 +153,7 @@ $ar-head-gap: 20px;
         del { display: block; margin: 0 !important; font-size: 13px; line-height: 18px; font-weight: 400; color: $ar-outline !important; }
         small { font-weight: 400; }
     }
-    .o_arafa_each { display: block; font-size: 13px; line-height: 18px; color: $ar-ink2; }
+    .o_arafa_unit { font-size: 14px; line-height: 20px; color: $ar-ink2; }
     .td-action a { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: $ar-ink; font-size: 20px; }
     .td-qty .css_quantity {
         display: inline-flex; flex: none; flex-wrap: nowrap; width: auto; height: 40px; margin: 0 !important; overflow: hidden;

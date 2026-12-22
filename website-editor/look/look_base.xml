@@ -11,6 +11,12 @@
 #wrapwrap .bg-primary { background-color: #543825 !important; }
 #wrapwrap .text-muted { color: #50453E !important; }
 #wrapwrap :focus-visible { outline: 2px solid #543825; outline-offset: 2px; }
+#wrapwrap .css_quantity .btn { -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation; }
+#wrapwrap .css_quantity .btn, #wrapwrap .css_quantity .btn:focus, #wrapwrap .css_quantity .btn:active, #wrapwrap .css_quantity input, #wrapwrap .css_quantity input:focus { box-shadow: none !important; }
+#wrapwrap .css_quantity .btn, #wrapwrap .css_quantity .btn:hover, #wrapwrap .css_quantity .btn:focus { background-color: transparent !important; }
+#wrapwrap .css_quantity .btn:active { background-color: #EFE6E3 !important; }
+#wrapwrap .css_quantity .btn:focus-visible, #wrapwrap .css_quantity input:focus-visible { outline: 2px solid #543825; outline-offset: -2px; }
+#wrapwrap .css_quantity input::selection { background: #D4C3BB; color: #1E1B19; }
 #wrapwrap .btn { border-radius: 2px; transition: background-color .15s ease-out, color .15s, border-color .15s; }
 #wrapwrap .btn-primary, #wrapwrap .btn-secondary, #wrapwrap .btn-outline-primary, #wrapwrap .btn-outline-secondary { font: 600 13px/18px Raleway, "Helvetica Neue", Arial, sans-serif; letter-spacing: .8px; text-transform: uppercase; }
 #wrapwrap .btn-primary:not(.btn-sm):not(.dropdown-toggle), #wrapwrap .btn-secondary:not(.btn-sm):not(.dropdown-toggle), #wrapwrap .btn-outline-primary:not(.btn-sm):not(.dropdown-toggle), #wrapwrap .btn-outline-secondary:not(.btn-sm):not(.dropdown-toggle) { min-height: 48px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
@@ -223,6 +229,7 @@
     clearTimeout(timer);
     timer = setTimeout(function () { toast.hidden = true; }, 6000);
   }
+  window.o_arafa_say = say;
   // Adds variants one after the other. Resolves with the shop's stock warnings, if any.
   function add(ids) {
     var notes = [];

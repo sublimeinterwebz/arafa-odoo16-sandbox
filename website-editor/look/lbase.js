@@ -29,6 +29,7 @@
     clearTimeout(timer);
     timer = setTimeout(function () { toast.hidden = true; }, 6000);
   }
+  window.o_arafa_say = say;
   // Adds variants one after the other. Resolves with the shop's stock warnings, if any.
   function add(ids) {
     var notes = [];

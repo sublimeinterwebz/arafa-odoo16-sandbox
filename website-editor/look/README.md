@@ -11,7 +11,8 @@ Each page is one website view that can be switched off on its own.
 | `arafa_custom.look_card` | One product card with colour squares and +. Used by the homepage, shop and Similar Products | none (type QWeb) | 16 |
 | `arafa_custom.look_product` | Product page | `website_sale.product` | 50 |
 | `arafa_custom.look_bag` | Styles shared by the cart, address, payment and confirmation pages | none (type QWeb) | 16 |
-| `arafa_custom.look_cart`, `look_cart_lines`, `look_checkout`, `look_address`, `look_payment`, `look_confirmation`, `look_address_on_payment`, `look_address_kanban` | One small view per page, calling `look_bag`. Styling only, no change to forms or payment | `website_sale.` + the same name | 100 |
+| `arafa_custom.look_cart`, `look_cart_lines`, `look_checkout`, `look_address`, `look_payment`, `look_confirmation`, `look_address_on_payment`, `look_address_kanban` | One small view per page, calling `look_bag`. Styling only, no change to forms or payment. The bag shows line totals, and `lbag.js` (in `look_cart`) shows a tap on + or - at once and saves it behind | `website_sale.` + the same name | 100 |
+| `arafa_custom.look_total` | Corrects Subtotal and Total Discount in the order summary: the `ecom_enhance` view counts the number of pieces twice from 2 up. The Total was always right | `website_sale.total` | 100 |
 | `arafa_custom.look_shop` | Shop and category pages | `website_sale.products` | 100 |
 
 - Install: create the views that inherit nothing first, then `look_site`, the page views and the homepage, with the matching `.xml` as the architecture.
