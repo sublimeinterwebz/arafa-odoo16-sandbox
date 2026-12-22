@@ -32,6 +32,15 @@
       row.scrollTo({ left: el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' });
     };
   }
+  // Show a new bag count in the header without reloading
+  function setBag(count) {
+    all(document, '.my_cart_quantity, .o_arafa_bag span').forEach(function (el) {
+      el.textContent = count;
+      el.classList.remove('d-none');
+    });
+    // Odoo keeps the count here for the next page
+    try { sessionStorage.setItem('website_sale_cart_quantity', count); } catch (e) { return; }
+  }
   function init() {
     // Hero: dots follow the swipe and choose a slide
     all(document, '.o_arafa_hero').forEach(function (hero) {
@@ -114,14 +123,75 @@
       var moveChip = glide(sec.querySelector('.o_arafa_chips'), chips, 'aria-pressed', false);
       render();
     });
-    // Shop The Look: hotspot and list item highlight each other
+    // Shop The Look: markers open a product box over the photo
     all(document, '.o_arafa_look').forEach(function (sec) {
-      function select(index) {
-        all(sec, '[data-index]').forEach(function (el) { el.classList.toggle('o_active', el.dataset.index === index); });
+      var hots = all(sec, '.o_arafa_hot'), boxes = all(sec, '.o_arafa_lbox');
+      function open(index) {
+        hots.forEach(function (el) {
+          var on = el.dataset.index === index;
+          el.setAttribute('aria-expanded', on ? 'true' : 'false');
+          if (on) { el.classList.add('o_seen'); }
+        });
+        boxes.forEach(function (el) { el.hidden = el.dataset.index !== index; });
       }
-      all(sec, '.o_arafa_hot').forEach(function (el) { el.addEventListener('click', function () { select(el.dataset.index); }); });
-      all(sec, '.o_arafa_look_item').forEach(function (el) { el.addEventListener('mouseenter', function () { select(el.dataset.index); }); });
-      select('0');
+      hots.forEach(function (el) {
+        el.addEventListener('click', function () {
+          open(el.getAttribute('aria-expanded') === 'true' ? null : el.dataset.index);
+        });
+      });
+      sec.querySelector('.o_arafa_look_stage img').addEventListener('click', function () { open(null); });
+      sec.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape') { return; }
+        var hot = sec.querySelector('.o_arafa_hot[aria-expanded=true]');
+        open(null);
+        if (hot) { hot.focus(); }
+      });
+      boxes.forEach(function (box) {
+        var add = box.querySelector('.o_arafa_lbox_add'), note = box.querySelector('.o_arafa_lbox_note');
+        var sizes = all(box, '.o_arafa_lbox_sizes button');
+        function say(text, bag) {
+          note.querySelector('span').textContent = text;
+          note.querySelector('a').hidden = !bag;
+          note.hidden = false;
+        }
+        sizes.forEach(function (el) {
+          el.addEventListener('click', function () {
+            var id = el.dataset.variant;
+            sizes.forEach(function (s) { s.setAttribute('aria-pressed', s === el ? 'true' : 'false'); });
+            all(box, '.o_arafa_lbox_price').forEach(function (p) { p.hidden = p.dataset.variant !== id; });
+            all(box, 'a.o_arafa_lbox_pic, a.o_arafa_lbox_name').forEach(function (a) { a.href = el.dataset.url; });
+            add.dataset.product = id;
+            note.hidden = true;
+          });
+        });
+        add.addEventListener('click', function () {
+          add.disabled = true;
+          fetch('/shop/cart/update_json', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { product_id: Number(add.dataset.product), add_qty: 1, display: false } })
+          }).then(function (r) { return r.json(); }).then(function (data) {
+            var res = data.result;
+            if (!res) { throw new Error('cart'); }
+            if (res.cart_quantity === undefined) { throw new Error('cart'); }
+            setBag(res.cart_quantity);
+            var unit = box.dataset.unit;
+            say(res.warning || (res.quantity + (unit ? ' ' + unit : '') + ' in your bag'), true);
+          }).catch(function () {
+            say('Could not add this. Please try again.', false);
+          }).then(function () { add.disabled = false; });
+        });
+      });
+      // The markers start pulsing the first time the photo is scrolled into view
+      var media = sec.querySelector('.o_arafa_look_media');
+      if (!window.IntersectionObserver) { media.classList.add('o_pulse'); return; }
+      var seen = new IntersectionObserver(function (entries) {
+        if (entries.some(function (e) { return e.isIntersecting; })) {
+          media.classList.add('o_pulse');
+          seen.disconnect();
+        }
+      }, { threshold: 0.4 });
+      seen.observe(media);
     });
     // Phone header: keep the bag next to the menu button
     var toggler = document.querySelector('#top .navbar-toggler');

@@ -13,3 +13,8 @@ installed module beyond `ecom_enhance`, which the server already has.
 - When a product has no main photo, its first visible variant photo is shown.
 - Styles and scripts apply to this page only. The script avoids `<`, `>` and `&`
   so the XML editor keeps it intact (`page.js` is a readable copy).
+
+Shop The Look shows fixed variants (the ones in the photo), listed with their
+marker positions in the `look` line of `page.xml`. Changing the photo
+(`shop-the-look-living.jpg`) means changing that line too. Prices, stock and
+sizes are read live.
