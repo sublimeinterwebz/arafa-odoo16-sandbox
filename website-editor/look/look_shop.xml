@@ -1,0 +1,50 @@
+<data inherit_id="website_sale.products">
+<xpath expr="//div[hasclass('o_wsale_products_main_row')]" position="attributes"><attribute name="t-if">False</attribute></xpath>
+<xpath expr="//div[hasclass('o_wsale_products_main_row')]" position="before">
+<t t-call="arafa_custom.look_base"/>
+<style t-ignore="true" type="text/css">
+#wrapwrap .o_wsale_products_page .o_arafa_shop { padding: 12px 0 32px; }
+@media (min-width: 900px) { #wrapwrap .o_wsale_products_page .o_arafa_shop { padding: 20px 0 56px; } }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 6px 0 14px; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_head h1 { margin: 0; font: 500 28px/36px "Playfair Display", Georgia, serif; min-width: 0; }
+@media (min-width: 900px) { #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_head h1 { font-size: 42px; line-height: 52px; } }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_head span { flex: none; font-size: 13px; color: #50453E; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_bar { margin: 0 -15px; padding: 12px 15px; border-top: 1px solid #D4C3BB; border-bottom: 1px solid #D4C3BB; }
+@media (min-width: 900px) { #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_bar { margin: 0; padding: 14px 0; } }
+#wrapwrap .o_wsale_products_page .o_arafa_shop a.o_arafa_chip { display: inline-flex; align-items: center; height: 36px; text-decoration: none; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_subs { gap: 18px; margin-top: 6px; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_subs a { flex: none; padding: 10px 0; color: #50453E; text-decoration: none; border-bottom: 2px solid transparent; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_subs a:hover { color: #1E1B19; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_subs a[aria-current] { color: #1E1B19; border-color: #543825; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+@media (min-width: 900px) { #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_tools { grid-template-columns: 1fr 240px; } }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_tools .form-control, #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_tools .form-select { min-height: 44px; padding-left: 12px; text-overflow: ellipsis; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_note { margin: 16px 0 0; color: #50453E; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_intro:empty { display: none; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_pager { display: flex; justify-content: center; margin-top: 28px; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_pager ul { margin: 0; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_pager .page-link { min-width: 40px; min-height: 40px; display: grid; place-items: center; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+</style>
+<t t-set="_tops" t-value="request.env['product.public.category'].search([('parent_id', '=', False)] + website.website_domain())"/>
+<t t-set="_root" t-value="category.parents_and_self[:1] if category else False"/>
+<t t-set="_title" t-value="category.name if category else 'Search results' if search else 'All Collections'"/>
+<div class="o_arafa_shop">
+<nav class="o_arafa_crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <t t-if="category"><a href="/shop">Shop</a> / <t t-foreach="category.parents_and_self[:-1]" t-as="_p"><a t-attf-href="/shop/category/#{slug(_p)}" t-esc="_p.name"/> / </t></t><span t-esc="_title"/></nav>
+<div class="o_arafa_shop_head"><h1 t-esc="_title"/><span><t t-esc="search_count"/> item<t t-if="search_count != 1">s</t></span></div>
+<div class="o_arafa_shop_bar">
+<nav class="o_arafa_chips" aria-label="Categories"><a class="o_arafa_chip o_arafa_label" href="/shop" t-att-aria-pressed="'false' if category else 'true'">All</a>
+<a t-foreach="_tops" t-as="_c" class="o_arafa_chip o_arafa_label" t-attf-href="/shop/category/#{slug(_c)}" t-att-aria-pressed="'true' if _root and _c.id == _root.id else 'false'" t-esc="_c.name"/></nav>
+<nav t-if="_root and _root.child_id" class="o_arafa_chips o_arafa_subs" t-attf-aria-label="In #{_root.name}">
+<a t-foreach="_root.child_id" t-as="_c" class="o_arafa_label" t-attf-href="/shop/category/#{slug(_c)}" t-att-aria-current="'page' if category.id == _c.id else None" t-esc="_c.name"/></nav>
+<form class="o_arafa_shop_tools" method="get" t-attf-action="/shop#{'/category/' + slug(category) if category else ''}">
+<input type="search" name="search" class="form-control" t-att-value="original_search or search or ''" t-attf-placeholder="Search #{category.name if category else 'products'}" aria-label="Search"/>
+<select name="order" class="form-select" aria-label="Sort products" onchange="this.form.submit()"><option t-foreach="website_sale_sortable" t-as="_s" t-att-value="_s[0]" t-att-selected="'selected' if _s[0] == request.params.get('order', '') else None" t-esc="_s[1]"/></select></form>
+</div>
+<p t-if="original_search and products" class="o_arafa_shop_note">No results for “<t t-esc="original_search"/>”. Showing results for “<t t-esc="search"/>”.</p>
+<div t-if="category" class="o_arafa_shop_intro" id="category_header" data-editor-message="Drag building blocks here to customize the header of this category." t-field="category.website_description"/>
+<div t-if="search_product" class="o_arafa_grid"><t t-foreach="search_product" t-as="_p"><t t-call="arafa_custom.look_card"><t t-set="card" t-value="_p"/></t></t></div>
+<p t-else="" class="o_arafa_empty">Nothing found<t t-if="search"> for “<t t-esc="search"/>”</t>. <a href="/shop">See all collections</a></p>
+<div class="o_arafa_shop_pager"><t t-call="website.pager"/></div>
+</div>
+</xpath>
+</data>

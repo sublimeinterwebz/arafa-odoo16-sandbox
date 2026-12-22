@@ -62,14 +62,8 @@ $ar-head-gap: 20px;
         padding-top: 14px !important;
         padding-bottom: $ar-sec-y !important;
         @include ar-desktop { padding-top: 24px !important; padding-bottom: $ar-sec-y-lg !important; }
-        // Top row: breadcrumb only, as in the design
-        .row:first-child {
-            .o_wsale_products_searchbar_form { display: none; }
-            .col-lg-6:first-child:not(:has(.o_pricelist_dropdown:not(.d-none))) { display: none !important; }
-            .breadcrumb { margin: 0 !important; flex-wrap: nowrap; min-width: 0; }
-            .breadcrumb-item { white-space: nowrap; }
-            .breadcrumb-item.active { color: $ar-ink; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-        }
+        // Own breadcrumb replaces the top row (search is in the header now)
+        .o_arafa_crumb + .row { display: none; }
         // Photos
         .o_wsale_product_images { margin-top: 14px !important; }
         #o-carousel-product {
@@ -211,15 +205,14 @@ $ar-head-gap: 20px;
             #add_to_cart_wrap:not(.d-none) { display: contents !important; }
             .css_quantity { order: 1; flex: none; width: 132px; margin: 0 !important; }
             #add_to_cart { order: 2; flex: 1 1 160px !important; margin: 0; }
-            .o_we_buy_now { order: 3; flex: 1 1 100%; margin: 0 !important; }
-            .o_we_buy_now .fa { display: none; }
+            .o_we_buy_now { display: none !important; } // Hussain, 2026-12-22: Add to cart is enough
             div:has(#order_sample_btn) { order: 4; flex: 1 1 100%; max-width: none !important; margin: 0 !important; }
             #product_option_block { order: 5; margin: 0; }
             .custom_product_share_wrapper { order: 6; flex: 1 1 100%; margin: 6px 0 0 !important; padding-top: 14px !important; border-color: $ar-line !important; }
             .btn span { font-weight: 600 !important; }
             #order_sample_btn { display: block !important; text-align: center; line-height: 46px; padding: 0 12px; span { line-height: inherit; } }
-            .o_we_buy_now, #order_sample_btn { @include ar-label-lg; min-height: 48px; padding: 0 20px; }
-            #add_to_cart, .o_we_buy_now { white-space: nowrap; }
+            #order_sample_btn { @include ar-label-lg; min-height: 48px; padding: 0 20px; }
+            #add_to_cart { white-space: nowrap; }
             .custom_product_share_wrapper .btn {
                 min-height: 0;
                 padding: 0;
@@ -247,7 +240,7 @@ $ar-head-gap: 20px;
             padding-top: 16px;
             border-top: 1px solid $ar-line;
             .accordion-item { background: transparent; }
-            .accordion-button { @include ar-label; font-size: 11px !important; color: $ar-ink !important; min-height: 24px; }
+            .accordion-button { font: 500 22px/28px $ar-serif !important; text-transform: none !important; color: $ar-ink !important; min-height: 32px; }
             .accordion-button .border-top { visibility: hidden; }
             .accordion-body { padding: 10px 0 0 !important; font-size: 15px; line-height: 24px; color: $ar-ink2; }
             ul { padding-left: 18px; margin: 0; }
@@ -255,15 +248,75 @@ $ar-head-gap: 20px;
             p { margin-bottom: 10px; }
         }
         #o_product_terms_and_share {
+            display: block !important;
             margin: 0 !important;
             padding: 12px 14px;
             border: 1px solid $ar-line;
             border-radius: 2px;
             background: $ar-s-low;
             font-size: 14px;
-            line-height: 22px;
+            line-height: 20px;
+            .o_arafa_note { display: flex; gap: 10px; align-items: baseline; }
+            .o_arafa_note + .o_arafa_note { margin-top: 8px; }
+            .o_arafa_note .fa { width: 18px; text-align: center; color: $ar-primary; font-size: 15px; }
+        }
+        // Frequently Bought Together
+        .o_arafa_fbt {
+            margin-top: 28px;
+            .o_arafa_label { color: $ar-secondary; margin: 0; }
+            h2 { font: 500 22px/28px $ar-serif; margin: 4px 0 14px; }
+            label {
+                display: grid;
+                grid-template-columns: 20px 56px minmax(0, 1fr) auto;
+                gap: 12px;
+                align-items: center;
+                margin: 0 0 8px;
+                padding: 10px 12px;
+                border: 1px solid $ar-line;
+                border-radius: 2px;
+                background: $ar-s-lowest;
+                cursor: pointer;
+            }
+            input { width: 20px; height: 20px; margin: 0; }
+            img { width: 56px; height: 56px; object-fit: cover; border-radius: 2px; background: #fff; }
+            a { color: $ar-ink; text-decoration: none; font-weight: 600; font-size: 15px; line-height: 20px; &:hover { color: $ar-tertiary; } }
+            small { display: block; font-size: 13px; line-height: 18px; color: $ar-ink2; @include ar-lining; }
+            .o_arafa_fbt_price { font-weight: 600; font-size: 15px; white-space: nowrap; @include ar-lining; }
+        }
+        .o_arafa_fbt_sum {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin: 14px 0 12px;
+            color: $ar-ink2;
+            @include ar-lining;
+            b { font: 500 22px/28px $ar-serif; color: $ar-tertiary; @include ar-lining; }
+        }
+        .o_arafa_fbt_add { width: 100%; gap: 0 !important; white-space: pre; }
+    }
+    // Similar Products: a row to swipe on phones, a grid on larger screens
+    .o_arafa_similar {
+        border-top: 1px solid $ar-line;
+        padding: $ar-sec-y 0;
+        @include ar-desktop { padding: $ar-sec-y-lg 0; }
+        .o_arafa_grid { margin-top: 0; }
+        @media (max-width: 699.98px) {
+            .o_arafa_grid {
+                display: flex;
+                gap: 12px;
+                overflow-x: auto;
+                scroll-snap-type: x mandatory;
+                scrollbar-width: none;
+                margin: 0 -15px;
+                padding: 0 15px;
+                scroll-padding: 0 15px;
+                &::-webkit-scrollbar { display: none; }
+            }
+            .o_arafa_card { flex: 0 0 44%; scroll-snap-align: start; }
         }
     }
+    // The shop module's own versions of the same row
+    .s_ecom_alt_products, #oe_structure_website_sale_recommended_products { display: none !important; }
     .o_shop_discussion_rating {
         border-top: 1px solid $ar-line;
         #o_product_page_reviews { padding-top: 24px; padding-bottom: 24px; }
@@ -277,3 +330,4 @@ $ar-head-gap: 20px;
         hr { display: none; }
     }
 }
+

@@ -4,11 +4,7 @@
 <style t-ignore="true" type="text/css">
 #wrapwrap .o_wsale_product_page #product_detail { padding-top: 14px !important; padding-bottom: 32px !important; }
 @media (min-width: 900px) { #wrapwrap .o_wsale_product_page #product_detail { padding-top: 24px !important; padding-bottom: 56px !important; } }
-#wrapwrap .o_wsale_product_page #product_detail .row:first-child .o_wsale_products_searchbar_form { display: none; }
-#wrapwrap .o_wsale_product_page #product_detail .row:first-child .col-lg-6:first-child:not(:has(.o_pricelist_dropdown:not(.d-none))) { display: none !important; }
-#wrapwrap .o_wsale_product_page #product_detail .row:first-child .breadcrumb { margin: 0 !important; flex-wrap: nowrap; min-width: 0; }
-#wrapwrap .o_wsale_product_page #product_detail .row:first-child .breadcrumb-item { white-space: nowrap; }
-#wrapwrap .o_wsale_product_page #product_detail .row:first-child .breadcrumb-item.active { color: #1E1B19; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#wrapwrap .o_wsale_product_page #product_detail .o_arafa_crumb + .row { display: none; }
 #wrapwrap .o_wsale_product_page #product_detail .o_wsale_product_images { margin-top: 14px !important; }
 #wrapwrap .o_wsale_product_page #product_detail #o-carousel-product { margin-bottom: 0 !important; }
 #wrapwrap .o_wsale_product_page #product_detail #o-carousel-product .o_carousel_product_outer { aspect-ratio: 1; height: auto !important; max-height: none !important; border: 1px solid #D4C3BB; border-radius: 4px; overflow: hidden; background: #fff; }
@@ -69,16 +65,15 @@
 #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #add_to_cart_wrap:not(.d-none) { display: contents !important; }
 #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .css_quantity { order: 1; flex: none; width: 132px; margin: 0 !important; }
 #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #add_to_cart { order: 2; flex: 1 1 160px !important; margin: 0; }
-#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .o_we_buy_now { order: 3; flex: 1 1 100%; margin: 0 !important; }
-#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .o_we_buy_now .fa { display: none; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .o_we_buy_now { display: none !important; }
 #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper div:has(#order_sample_btn) { order: 4; flex: 1 1 100%; max-width: none !important; margin: 0 !important; }
 #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #product_option_block { order: 5; margin: 0; }
 #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .custom_product_share_wrapper { order: 6; flex: 1 1 100%; margin: 6px 0 0 !important; padding-top: 14px !important; border-color: #D4C3BB !important; }
 #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .btn span { font-weight: 600 !important; }
 #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #order_sample_btn { display: block !important; text-align: center; line-height: 46px; padding: 0 12px; }
 #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #order_sample_btn span { line-height: inherit; }
-#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .o_we_buy_now, #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #order_sample_btn { font: 600 13px/18px Raleway, "Helvetica Neue", Arial, sans-serif; letter-spacing: .8px; text-transform: uppercase; min-height: 48px; padding: 0 20px; }
-#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #add_to_cart, #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .o_we_buy_now { white-space: nowrap; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #order_sample_btn { font: 600 13px/18px Raleway, "Helvetica Neue", Arial, sans-serif; letter-spacing: .8px; text-transform: uppercase; min-height: 48px; padding: 0 20px; }
+#wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper #add_to_cart { white-space: nowrap; }
 #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .custom_product_share_wrapper .btn { min-height: 0; padding: 0; gap: 0; width: 40px !important; height: 40px !important; border: 1px solid #D4C3BB; color: #1E1B19; background: transparent; }
 #wrapwrap .o_wsale_product_page #product_detail #o_wsale_cta_wrapper .custom_product_share_wrapper .btn:hover { border-color: #543825; background: #F5ECE9; }
 #wrapwrap .o_wsale_product_page #product_detail .css_quantity { border: 1px solid #D4C3BB; border-radius: 2px; background: #FFFFFF; height: 48px; flex-wrap: nowrap; }
@@ -86,13 +81,34 @@
 #wrapwrap .o_wsale_product_page #product_detail .css_quantity .form-control { border: 0; min-height: 0; height: 46px; min-width: 40px; padding: 0; background: transparent; box-shadow: none; }
 #wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion { margin: 20px 0 0 !important; padding-top: 16px; border-top: 1px solid #D4C3BB; }
 #wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion .accordion-item { background: transparent; }
-#wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion .accordion-button { font: 600 11px/16px Raleway, "Helvetica Neue", Arial, sans-serif; letter-spacing: .8px; text-transform: uppercase; font-size: 11px !important; color: #1E1B19 !important; min-height: 24px; }
+#wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion .accordion-button { font: 500 22px/28px "Playfair Display", Georgia, serif !important; text-transform: none !important; color: #1E1B19 !important; min-height: 32px; }
 #wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion .accordion-button .border-top { visibility: hidden; }
 #wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion .accordion-body { padding: 10px 0 0 !important; font-size: 15px; line-height: 24px; color: #50453E; }
 #wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion ul { padding-left: 18px; margin: 0; }
 #wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion li::marker { color: #82746D; }
 #wrapwrap .o_wsale_product_page #product_detail #ecommDescAccordion p { margin-bottom: 10px; }
-#wrapwrap .o_wsale_product_page #product_detail #o_product_terms_and_share { margin: 0 !important; padding: 12px 14px; border: 1px solid #D4C3BB; border-radius: 2px; background: #FAF2EE; font-size: 14px; line-height: 22px; }
+#wrapwrap .o_wsale_product_page #product_detail #o_product_terms_and_share { display: block !important; margin: 0 !important; padding: 12px 14px; border: 1px solid #D4C3BB; border-radius: 2px; background: #FAF2EE; font-size: 14px; line-height: 20px; }
+#wrapwrap .o_wsale_product_page #product_detail #o_product_terms_and_share .o_arafa_note { display: flex; gap: 10px; align-items: baseline; }
+#wrapwrap .o_wsale_product_page #product_detail #o_product_terms_and_share .o_arafa_note + .o_arafa_note { margin-top: 8px; }
+#wrapwrap .o_wsale_product_page #product_detail #o_product_terms_and_share .o_arafa_note .fa { width: 18px; text-align: center; color: #543825; font-size: 15px; }
+#wrapwrap .o_wsale_product_page #product_detail .o_arafa_fbt { margin-top: 28px; }
+#wrapwrap .o_wsale_product_page #product_detail .o_arafa_fbt .o_arafa_label { color: #59614C; margin: 0; }
+#wrapwrap .o_wsale_product_page #product_detail .o_arafa_fbt h2 { font: 500 22px/28px "Playfair Display", Georgia, serif; margin: 4px 0 14px; }
+#wrapwrap .o_wsale_product_page #product_detail .o_arafa_fbt label { display: grid; grid-template-columns: 20px 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; margin: 0 0 8px; padding: 10px 12px; border: 1px solid #D4C3BB; border-radius: 2px; background: #FFFFFF; cursor: pointer; }
+#wrapwrap .o_wsale_product_page #product_detail .o_arafa_fbt input { width: 20px; height: 20px; margin: 0; }
+#wrapwrap .o_wsale_product_page #product_detail .o_arafa_fbt img { width: 56px; height: 56px; object-fit: cover; border-radius: 2px; background: #fff; }
+#wrapwrap .o_wsale_product_page #product_detail .o_arafa_fbt a { color: #1E1B19; text-decoration: none; font-weight: 600; font-size: 15px; line-height: 20px; }
+#wrapwrap .o_wsale_product_page #product_detail .o_arafa_fbt a:hover { color: #6A2C18; }
+#wrapwrap .o_wsale_product_page #product_detail .o_arafa_fbt small { display: block; font-size: 13px; line-height: 18px; color: #50453E; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+#wrapwrap .o_wsale_product_page #product_detail .o_arafa_fbt .o_arafa_fbt_price { font-weight: 600; font-size: 15px; white-space: nowrap; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+#wrapwrap .o_wsale_product_page #product_detail .o_arafa_fbt_sum { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 12px; color: #50453E; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+#wrapwrap .o_wsale_product_page #product_detail .o_arafa_fbt_sum b { font: 500 22px/28px "Playfair Display", Georgia, serif; color: #6A2C18; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+#wrapwrap .o_wsale_product_page #product_detail .o_arafa_fbt_add { width: 100%; gap: 0 !important; white-space: pre; }
+#wrapwrap .o_wsale_product_page .o_arafa_similar { border-top: 1px solid #D4C3BB; padding: 32px 0; }
+@media (min-width: 900px) { #wrapwrap .o_wsale_product_page .o_arafa_similar { padding: 56px 0; } }
+#wrapwrap .o_wsale_product_page .o_arafa_similar .o_arafa_grid { margin-top: 0; }
+@media (max-width: 699.98px) { #wrapwrap .o_wsale_product_page .o_arafa_similar .o_arafa_grid { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -15px; padding: 0 15px; scroll-padding: 0 15px; } #wrapwrap .o_wsale_product_page .o_arafa_similar .o_arafa_grid::-webkit-scrollbar { display: none; } #wrapwrap .o_wsale_product_page .o_arafa_similar .o_arafa_card { flex: 0 0 44%; scroll-snap-align: start; } }
+#wrapwrap .o_wsale_product_page .s_ecom_alt_products, #wrapwrap .o_wsale_product_page #oe_structure_website_sale_recommended_products { display: none !important; }
 #wrapwrap .o_wsale_product_page .o_shop_discussion_rating { border-top: 1px solid #D4C3BB; }
 #wrapwrap .o_wsale_product_page .o_shop_discussion_rating #o_product_page_reviews { padding-top: 24px; padding-bottom: 24px; }
 #wrapwrap .o_wsale_product_page .o_shop_discussion_rating .o_product_page_reviews_title { align-items: center; color: #1E1B19; }
@@ -106,11 +122,34 @@
 #wrapwrap .o_wsale_product_page #product_detail #o-carousel-product .o_carousel_product_outer { aspect-ratio: 3 / 2; }
 </style>
 </xpath>
+<xpath expr="//section[@id='product_detail']/*[1]" position="before">
+<t t-set="_ar_categ" t-value="category or product.public_categ_ids.filtered(lambda c: not c.parent_id)[:1] or product.public_categ_ids[:1]"/>
+<nav class="o_arafa_crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <t t-if="_ar_categ"><a t-attf-href="/shop/category/#{slug(_ar_categ)}" t-esc="_ar_categ.name"/> / </t><span t-esc="product.name"/></nav>
+</xpath>
 <xpath expr="//h1[@itemprop='name']" position="before">
-<t t-set="_ar_categ" t-value="category or product.public_categ_ids[:1]"/>
 <p t-if="_ar_categ" class="o_arafa_label o_arafa_pcat"><a t-attf-href="/shop/category/#{slug(_ar_categ)}" t-esc="_ar_categ.name"/></p>
 </xpath>
+<xpath expr="//div[@id='o_product_terms_and_share']" position="after">
+<!-- Accessory Products on the product form, up to three, one per product, in stock only -->
+<t t-set="_acc" t-value="request.env['product.product'].search(website.sale_product_domain() + [('id', 'in', product.sudo().accessory_product_ids.ids), ('is_published', '=', True), ('website_hidden', '=', False), ('product_tmpl_id', '!=', product.id)])"/>
+<t t-set="_acc" t-value="_acc.filtered(lambda v: v.allow_out_of_stock_order or v.type != 'product' or v.sudo().with_context(warehouse=website._get_warehouse_available()).free_qty &gt; 0)"/>
+<t t-set="_acc" t-value="[(_acc &amp; t.product_variant_ids)[0] for t in _acc.product_tmpl_id][:3]"/>
+<section t-if="_acc" class="o_arafa_fbt o_not_editable" aria-label="Frequently Bought Together">
+<p class="o_arafa_label">Complete the Room</p><h2>Frequently Bought Together</h2>
+<t t-foreach="_acc" t-as="_a"><t t-set="_info" t-value="_a._get_combination_info_variant()"/><t t-set="_auom" t-value="_a.sudo().uom_id"/><t t-set="_metre" t-value="_auom.category_id == request.env.ref('uom.uom_categ_length').sudo()"/>
+<label><input type="checkbox" class="form-check-input" checked="checked" t-att-value="_a.id" t-att-data-price="_info['price']" t-att-aria-label="_a.name"/><img t-att-src="website.image_url(_a, 'image_128')" alt="" loading="lazy"/>
+<span style="min-width: 0"><a class="o_arafa_ellipsis" t-att-href="_a.website_url.replace('#', '?v=%s#' % _a.id)" t-esc="_a.name"/><small t-if="_metre or _a.product_template_attribute_value_ids" class="o_arafa_ellipsis" t-esc="' · '.join(_a.product_template_attribute_value_ids.mapped('name') + (['1 ' + _auom.name] if _metre else []))"/></span>
+<span class="o_arafa_fbt_price" t-esc="_info['price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/></label></t>
+<div class="o_arafa_fbt_sum"><span>Selected (<span class="o_arafa_fbt_count" t-esc="len(_acc)"/>)</span><b class="o_arafa_fbt_total" t-esc="0.0" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/></div>
+<button type="button" class="btn btn-outline-primary o_arafa_fbt_add">Add Selected (<span class="o_arafa_fbt_n" t-esc="len(_acc)"/>) to Cart</button></section>
+</xpath>
 <xpath expr="//section[@id='product_detail']" position="after">
+<!-- Alternative Products on the product form, up to eight, in stock only -->
+<t t-set="_alt" t-value="request.env['product.template'].search(website.sale_product_domain() + [('id', 'in', product.sudo().alternative_product_ids.ids), ('is_published', '=', True), ('id', '!=', product.id)], order='website_sequence, id')"/>
+<t t-set="_alt_ok" t-value="_alt.product_variant_ids.filtered(lambda v: not v.website_hidden and (v.allow_out_of_stock_order or v.type != 'product' or v.sudo().with_context(warehouse=website._get_warehouse_available()).free_qty &gt; 0)).product_tmpl_id"/>
+<t t-set="_alt" t-value="(_alt &amp; _alt_ok)[:8]"/>
+<section t-if="_alt" class="o_arafa_similar o_not_editable"><div class="container"><h2 class="o_arafa_display">Similar Products</h2>
+<div class="o_arafa_grid"><t t-foreach="_alt" t-as="_t"><t t-call="arafa_custom.look_card"><t t-set="card" t-value="_t"/></t></t></div></div></section>
 <!-- Colour options named only by a code get a small photo of that colour -->
 <t t-foreach="product.attribute_line_ids" t-as="_ar_line"><t t-if="_ar_line.attribute_id.display_type == 'radio' and 'color' in _ar_line.attribute_id.name.lower()">
 <t t-foreach="_ar_line.product_template_value_ids" t-as="_ar_val"><t t-set="_ar_var" t-value="product.product_variant_ids.filtered(lambda v: _ar_val in v.product_template_attribute_value_ids and not v.website_hidden)[:1]"/>
@@ -144,6 +183,36 @@
     li.addEventListener('change', show);
     show();
   });
+  // Delivery and returns lines, one row each with an icon
+  var terms = document.querySelector('#o_product_terms_and_share p');
+  if (terms) {
+    var lines = terms.innerText.split('\n').map(function (t) { return t.trim(); }).filter(Boolean);
+    terms.textContent = '';
+    lines.forEach(function (text) {
+      var row = document.createElement('span'), icon = document.createElement('i'), body = document.createElement('span');
+      row.className = 'o_arafa_note';
+      icon.className = 'fa ' + (/ship|deliver.*day|شحن/i.test(text) ? 'fa-truck' : /guarantee|ضمان/i.test(text) ? 'fa-shield' : 'fa-check');
+      body.textContent = text;
+      row.appendChild(icon);
+      row.appendChild(body);
+      terms.appendChild(row);
+    });
+  }
+  // Frequently Bought Together: running total of the ticked items
+  var fbt = document.querySelector('.o_arafa_fbt');
+  if (fbt) {
+    var total = fbt.querySelector('.o_arafa_fbt_total .oe_currency_value') || fbt.querySelector('.o_arafa_fbt_total');
+    var sum = function () {
+      var on = Array.prototype.slice.call(fbt.querySelectorAll('input:checked'));
+      var value = on.reduce(function (t, i) { return t + Number(i.dataset.price); }, 0);
+      total.textContent = value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      fbt.querySelector('.o_arafa_fbt_count').textContent = on.length;
+      fbt.querySelector('.o_arafa_fbt_n').textContent = on.length;
+      fbt.querySelector('.o_arafa_fbt_add').disabled = !on.length;
+    };
+    fbt.addEventListener('change', sum);
+    sum();
+  }
 })();
 
 </script>

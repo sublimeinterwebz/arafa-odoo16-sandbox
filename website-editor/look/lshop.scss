@@ -1,0 +1,99 @@
+// Benzion Arafa design tokens (from the Stitch design system)
+$ar-primary: #543825;
+$ar-primary-c: #6E4F3A;
+$ar-secondary: #59614C;
+$ar-sec-c: #DAE3C8;
+$ar-on-sec-c: #5D6650;
+$ar-tertiary: #6A2C18;
+$ar-bg: #FFF8F5;
+$ar-s-lowest: #FFFFFF;
+$ar-s-low: #FAF2EE;
+$ar-s: #F5ECE9;
+$ar-s-high: #EFE6E3;
+$ar-s-highest: #E9E1DD;
+$ar-ink: #1E1B19;
+$ar-ink2: #50453E;
+$ar-outline: #82746D;
+$ar-line: #D4C3BB;
+$ar-inv: #34302D;
+$ar-inv-ink: #F8EFEB;
+$ar-inv-primary: #E8BEA4;
+$ar-err: #BA1A1A;
+
+$ar-serif: "Playfair Display", Georgia, serif;
+$ar-sans: Raleway, "Helvetica Neue", Arial, sans-serif;
+
+$ar-ease: cubic-bezier(.2, 0, 0, 1);
+$ar-desktop: 900px;
+
+// Uniform section rhythm (Hussain's rule): 32px mobile, 56px desktop,
+// 20px under section headings.
+$ar-sec-y: 32px;
+$ar-sec-y-lg: 56px;
+$ar-head-gap: 20px;
+
+@mixin ar-label {
+    font: 600 11px/16px $ar-sans;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+}
+@mixin ar-label-lg {
+    font: 600 13px/18px $ar-sans;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+}
+@mixin ar-ellipsis {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+@mixin ar-lining {
+    font-variant-numeric: lining-nums;
+    font-feature-settings: "lnum" 1;
+}
+@mixin ar-desktop {
+    @media (min-width: $ar-desktop) { @content; }
+}
+
+// Shop and category pages, as the design's category gallery
+#wrapwrap .o_wsale_products_page .o_arafa_shop {
+    padding: 12px 0 $ar-sec-y;
+    @include ar-desktop { padding: 20px 0 $ar-sec-y-lg; }
+    .o_arafa_shop_head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 6px 0 14px;
+        h1 { margin: 0; font: 500 28px/36px $ar-serif; min-width: 0; @include ar-desktop { font-size: 42px; line-height: 52px; } }
+        span { flex: none; font-size: 13px; color: $ar-ink2; @include ar-lining; }
+    }
+    .o_arafa_shop_bar {
+        margin: 0 -15px;
+        padding: 12px 15px;
+        border-top: 1px solid $ar-line;
+        border-bottom: 1px solid $ar-line;
+        @include ar-desktop { margin: 0; padding: 14px 0; }
+    }
+    a.o_arafa_chip { display: inline-flex; align-items: center; height: 36px; text-decoration: none; }
+    .o_arafa_subs {
+        gap: 18px;
+        margin-top: 6px;
+        a { flex: none; padding: 10px 0; color: $ar-ink2; text-decoration: none; border-bottom: 2px solid transparent; }
+        a:hover { color: $ar-ink; }
+        a[aria-current] { color: $ar-ink; border-color: $ar-primary; }
+    }
+    .o_arafa_shop_tools {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 10px;
+        @include ar-desktop { grid-template-columns: 1fr 240px; }
+        .form-control, .form-select { min-height: 44px; padding-left: 12px; text-overflow: ellipsis; }
+    }
+    .o_arafa_shop_note { margin: 16px 0 0; color: $ar-ink2; }
+    .o_arafa_shop_intro:empty { display: none; }
+    .o_arafa_shop_pager { display: flex; justify-content: center; margin-top: 28px; ul { margin: 0; } .page-link { min-width: 40px; min-height: 40px; display: grid; place-items: center; @include ar-lining; } }
+}

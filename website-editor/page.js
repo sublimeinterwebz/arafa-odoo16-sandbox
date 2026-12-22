@@ -193,23 +193,6 @@
       }, { threshold: 0.4 });
       seen.observe(media);
     });
-    // Phone header: keep the bag next to the menu button
-    var toggler = document.querySelector('#top .navbar-toggler');
-    if (toggler ? !document.querySelector('.o_arafa_bag') : false) {
-      var qty = document.querySelector('#top .my_cart_quantity');
-      var bag = document.createElement('a');
-      bag.href = '/shop/cart';
-      bag.className = 'o_arafa_bag';
-      bag.setAttribute('aria-label', 'Shopping bag');
-      bag.innerHTML = '';
-      var icon = document.createElement('i');
-      icon.className = 'fa fa-shopping-bag';
-      bag.appendChild(icon);
-      var n = document.createElement('span');
-      n.textContent = qty ? (qty.textContent.trim() || '0') : '0';
-      bag.appendChild(n);
-      toggler.parentNode.insertBefore(bag, toggler);
-    }
   }
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
 })();

@@ -1,4 +1,4 @@
-# Builds look_base.xml and look_product.xml from the .scss and .js files (needs libsass-compatible "sass" and lxml)
+# Builds the look_*.xml views from the .scss and .js files. look_card.xml is written by hand.
 import os; D = os.path.dirname(os.path.abspath(__file__)) + "/"
 import sass,re
 from lxml import etree
@@ -27,11 +27,34 @@ prod=f'''<data inherit_id="website_sale.product">
 #wrapwrap .o_wsale_product_page #product_detail #o-carousel-product .o_carousel_product_outer {{ aspect-ratio: 3 / 2; }}
 </style>
 </xpath>
+<xpath expr="//section[@id='product_detail']/*[1]" position="before">
+<t t-set="_ar_categ" t-value="category or product.public_categ_ids.filtered(lambda c: not c.parent_id)[:1] or product.public_categ_ids[:1]"/>
+<nav class="o_arafa_crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <t t-if="_ar_categ"><a t-attf-href="/shop/category/#{{slug(_ar_categ)}}" t-esc="_ar_categ.name"/> / </t><span t-esc="product.name"/></nav>
+</xpath>
 <xpath expr="//h1[@itemprop='name']" position="before">
-<t t-set="_ar_categ" t-value="category or product.public_categ_ids[:1]"/>
 <p t-if="_ar_categ" class="o_arafa_label o_arafa_pcat"><a t-attf-href="/shop/category/#{{slug(_ar_categ)}}" t-esc="_ar_categ.name"/></p>
 </xpath>
+<xpath expr="//div[@id='o_product_terms_and_share']" position="after">
+<!-- Accessory Products on the product form, up to three, one per product, in stock only -->
+<t t-set="_acc" t-value="request.env['product.product'].search(website.sale_product_domain() + [('id', 'in', product.sudo().accessory_product_ids.ids), ('is_published', '=', True), ('website_hidden', '=', False), ('product_tmpl_id', '!=', product.id)])"/>
+<t t-set="_acc" t-value="_acc.filtered(lambda v: v.allow_out_of_stock_order or v.type != 'product' or v.sudo().with_context(warehouse=website._get_warehouse_available()).free_qty &gt; 0)"/>
+<t t-set="_acc" t-value="[(_acc &amp; t.product_variant_ids)[0] for t in _acc.product_tmpl_id][:3]"/>
+<section t-if="_acc" class="o_arafa_fbt o_not_editable" aria-label="Frequently Bought Together">
+<p class="o_arafa_label">Complete the Room</p><h2>Frequently Bought Together</h2>
+<t t-foreach="_acc" t-as="_a"><t t-set="_info" t-value="_a._get_combination_info_variant()"/><t t-set="_auom" t-value="_a.sudo().uom_id"/><t t-set="_metre" t-value="_auom.category_id == request.env.ref('uom.uom_categ_length').sudo()"/>
+<label><input type="checkbox" class="form-check-input" checked="checked" t-att-value="_a.id" t-att-data-price="_info['price']" t-att-aria-label="_a.name"/><img t-att-src="website.image_url(_a, 'image_128')" alt="" loading="lazy"/>
+<span style="min-width: 0"><a class="o_arafa_ellipsis" t-att-href="_a.website_url.replace('#', '?v=%s#' % _a.id)" t-esc="_a.name"/><small t-if="_metre or _a.product_template_attribute_value_ids" class="o_arafa_ellipsis" t-esc="' · '.join(_a.product_template_attribute_value_ids.mapped('name') + (['1 ' + _auom.name] if _metre else []))"/></span>
+<span class="o_arafa_fbt_price" t-esc="_info['price']" t-options="{{'widget': 'monetary', 'display_currency': website.currency_id}}"/></label></t>
+<div class="o_arafa_fbt_sum"><span>Selected (<span class="o_arafa_fbt_count" t-esc="len(_acc)"/>)</span><b class="o_arafa_fbt_total" t-esc="0.0" t-options="{{'widget': 'monetary', 'display_currency': website.currency_id}}"/></div>
+<button type="button" class="btn btn-outline-primary o_arafa_fbt_add">Add Selected (<span class="o_arafa_fbt_n" t-esc="len(_acc)"/>) to Cart</button></section>
+</xpath>
 <xpath expr="//section[@id='product_detail']" position="after">
+<!-- Alternative Products on the product form, up to eight, in stock only -->
+<t t-set="_alt" t-value="request.env['product.template'].search(website.sale_product_domain() + [('id', 'in', product.sudo().alternative_product_ids.ids), ('is_published', '=', True), ('id', '!=', product.id)], order='website_sequence, id')"/>
+<t t-set="_alt_ok" t-value="_alt.product_variant_ids.filtered(lambda v: not v.website_hidden and (v.allow_out_of_stock_order or v.type != 'product' or v.sudo().with_context(warehouse=website._get_warehouse_available()).free_qty &gt; 0)).product_tmpl_id"/>
+<t t-set="_alt" t-value="(_alt &amp; _alt_ok)[:8]"/>
+<section t-if="_alt" class="o_arafa_similar o_not_editable"><div class="container"><h2 class="o_arafa_display">Similar Products</h2>
+<div class="o_arafa_grid"><t t-foreach="_alt" t-as="_t"><t t-call="arafa_custom.look_card"><t t-set="card" t-value="_t"/></t></t></div></div></section>
 <!-- Colour options named only by a code get a small photo of that colour -->
 <t t-foreach="product.attribute_line_ids" t-as="_ar_line"><t t-if="_ar_line.attribute_id.display_type == 'radio' and 'color' in _ar_line.attribute_id.name.lower()">
 <t t-foreach="_ar_line.product_template_value_ids" t-as="_ar_val"><t t-set="_ar_var" t-value="product.product_variant_ids.filtered(lambda v: _ar_val in v.product_template_attribute_value_ids and not v.website_hidden)[:1]"/>
@@ -41,4 +64,35 @@ prod=f'''<data inherit_id="website_sale.product">
 </script>
 </xpath>
 </data>'''
-for n,x in(('look_base',base),('look_product',prod)): etree.fromstring(x);open(D+n+'.xml','w').write(x);print(n,len(x))
+shop=f'''<data inherit_id="website_sale.products">
+<xpath expr="//div[hasclass('o_wsale_products_main_row')]" position="attributes"><attribute name="t-if">False</attribute></xpath>
+<xpath expr="//div[hasclass('o_wsale_products_main_row')]" position="before">
+<t t-call="arafa_custom.look_base"/>
+<style t-ignore="true" type="text/css">
+{css(D+'lshop.scss')}
+</style>
+<t t-set="_tops" t-value="request.env['product.public.category'].search([('parent_id', '=', False)] + website.website_domain())"/>
+<t t-set="_root" t-value="category.parents_and_self[:1] if category else False"/>
+<t t-set="_title" t-value="category.name if category else 'Search results' if search else 'All Collections'"/>
+<div class="o_arafa_shop">
+<nav class="o_arafa_crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <t t-if="category"><a href="/shop">Shop</a> / <t t-foreach="category.parents_and_self[:-1]" t-as="_p"><a t-attf-href="/shop/category/#{{slug(_p)}}" t-esc="_p.name"/> / </t></t><span t-esc="_title"/></nav>
+<div class="o_arafa_shop_head"><h1 t-esc="_title"/><span><t t-esc="search_count"/> item<t t-if="search_count != 1">s</t></span></div>
+<div class="o_arafa_shop_bar">
+<nav class="o_arafa_chips" aria-label="Categories"><a class="o_arafa_chip o_arafa_label" href="/shop" t-att-aria-pressed="'false' if category else 'true'">All</a>
+<a t-foreach="_tops" t-as="_c" class="o_arafa_chip o_arafa_label" t-attf-href="/shop/category/#{{slug(_c)}}" t-att-aria-pressed="'true' if _root and _c.id == _root.id else 'false'" t-esc="_c.name"/></nav>
+<nav t-if="_root and _root.child_id" class="o_arafa_chips o_arafa_subs" t-attf-aria-label="In #{{_root.name}}">
+<a t-foreach="_root.child_id" t-as="_c" class="o_arafa_label" t-attf-href="/shop/category/#{{slug(_c)}}" t-att-aria-current="'page' if category.id == _c.id else None" t-esc="_c.name"/></nav>
+<form class="o_arafa_shop_tools" method="get" t-attf-action="/shop#{{'/category/' + slug(category) if category else ''}}">
+<input type="search" name="search" class="form-control" t-att-value="original_search or search or ''" t-attf-placeholder="Search #{{category.name if category else 'products'}}" aria-label="Search"/>
+<select name="order" class="form-select" aria-label="Sort products" onchange="this.form.submit()"><option t-foreach="website_sale_sortable" t-as="_s" t-att-value="_s[0]" t-att-selected="'selected' if _s[0] == request.params.get('order', '') else None" t-esc="_s[1]"/></select></form>
+</div>
+<p t-if="original_search and products" class="o_arafa_shop_note">No results for “<t t-esc="original_search"/>”. Showing results for “<t t-esc="search"/>”.</p>
+<div t-if="category" class="o_arafa_shop_intro" id="category_header" data-editor-message="Drag building blocks here to customize the header of this category." t-field="category.website_description"/>
+<div t-if="search_product" class="o_arafa_grid"><t t-foreach="search_product" t-as="_p"><t t-call="arafa_custom.look_card"><t t-set="card" t-value="_p"/></t></t></div>
+<p t-else="" class="o_arafa_empty">Nothing found<t t-if="search"> for “<t t-esc="search"/>”</t>. <a href="/shop">See all collections</a></p>
+<div class="o_arafa_shop_pager"><t t-call="website.pager"/></div>
+</div>
+</xpath>
+</data>'''
+card=open(D+'look_card.xml').read()
+for n,x in(('look_base',base),('look_card',card),('look_product',prod),('look_shop',shop)): etree.fromstring(x);open(D+n+'.xml','w').write(x);print(n,len(x))
