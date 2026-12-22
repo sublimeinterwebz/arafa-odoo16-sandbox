@@ -346,7 +346,7 @@
 <t t-set="look" t-value="[([55808], 44, 45), ([58583, 58578], 58, 64), ([60409], 73, 54)]"/>
 <section t-ignore="true" class="o_arafa_sec o_arafa_band o_arafa_look o_not_editable"><div class="container">
 <h2 class="o_arafa_display">Shop The Look</h2><div class="o_arafa_look_media"><div class="o_arafa_look_stage">
-<img src="{{img:shop-the-look-living.jpg}}" alt="Living room with a blue chenille sofa, a grey knit throw and a beige maze-pattern carpet" loading="lazy"/>
+<img src="{{img:shop-the-look-living-2.jpg}}" alt="Living room with a blue chenille sofa, a grey knit throw and a beige maze-pattern carpet" loading="lazy"/>
 <t t-foreach="look" t-as="spot"><t t-set="vs" t-value="Variant.search(look_dom + [('id', 'in', spot[0])], order='id desc')"/>
 <button t-if="vs" type="button" class="o_arafa_hot" t-att-data-index="str(spot_index)" t-att-style="'left: %s%%; top: %s%%;' % (spot[1], spot[2])" aria-expanded="false" t-att-aria-controls="'o_arafa_look_%s' % spot_index" t-att-aria-label="'Show %s' % vs[0].name"><span/></button></t></div>
 <t t-foreach="look" t-as="spot"><t t-set="vs" t-value="Variant.search(look_dom + [('id', 'in', spot[0])], order='id desc')"/>

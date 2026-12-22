@@ -16,5 +16,5 @@ installed module beyond `ecom_enhance`, which the server already has.
 
 Shop The Look shows fixed variants (the ones in the photo), listed with their
 marker positions in the `look` line of `page.xml`. Changing the photo
-(`shop-the-look-living.jpg`) means changing that line too. Prices, stock and
+(`shop-the-look-living-2.jpg`) means changing that line too. Prices, stock and
 sizes are read live.
