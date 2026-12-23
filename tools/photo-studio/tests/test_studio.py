@@ -123,6 +123,21 @@ class OdooTests(unittest.TestCase):
         with self.assertRaises(OdooError):
             FakeRpc()._read("product.template", "write", [1], {})
 
+    def test_reading_a_photo_survives_a_dropped_connection(self):
+        waits, odoo_client.RETRY_WAITS = odoo_client.RETRY_WAITS, (0,)
+        self.addCleanup(setattr, odoo_client, "RETRY_WAITS", waits)
+        client = OdooClient("a", "b")
+        answers = [ConnectionDropped("dropped"), [{"image_variant_1920": base64.b64encode(PNG).decode()}]]
+
+        def rpc(*args):
+            answer = answers.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        client._rpc = rpc
+        self.assertEqual(client.main_photo("variant-7"), PNG)
+
     def test_looks_group_sizes_of_one_colour(self):
         rows = {
             ("product.product", "search_read"): [

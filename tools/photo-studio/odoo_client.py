@@ -239,6 +239,10 @@ class OdooClient:
             )
         return result
 
+    def _read_photo(self, model, record_id, field):
+        # Photos are large enough for the connection to drop halfway.
+        return self._with_retries(lambda: self._read(model, "read", [record_id], fields=[field]))
+
     def photo(self, ref, size):
         """Image bytes for a photo reference such as "variant-12" or "template-7"."""
         match = re.fullmatch(r"(variant|template)-(\d+)", ref)
@@ -247,7 +251,7 @@ class OdooClient:
         kind, record_id = match.group(1), int(match.group(2))
         model = "product.product" if kind == "variant" else "product.template"
         field = "image_%s%d" % ("variant_" if kind == "variant" else "", size)
-        rows = self._read(model, "read", [record_id], fields=[field])
+        rows = self._read_photo(model, record_id, field)
         if not rows or not rows[0][field]:
             raise OdooError("This product has no photo")
         return base64.b64decode(rows[0][field])
@@ -267,7 +271,7 @@ class OdooClient:
         return photos
 
     def extra_photo(self, image_id):
-        rows = self._read("product.image", "read", [image_id], fields=["image_1920"])
+        rows = self._read_photo("product.image", image_id, "image_1920")
         return base64.b64decode(rows[0]["image_1920"]) if rows and rows[0]["image_1920"] else None
 
     def product_of_variant(self, variant_id):
@@ -295,7 +299,7 @@ class OdooClient:
     def main_photo(self, target):
         """The target's own main photo, or None. Variants don't fall back to the product's photo."""
         model, record_id, field = self._main_photo_field(target)
-        rows = self._read(model, "read", [record_id], fields=[field])
+        rows = self._read_photo(model, record_id, field)
         if not rows:
             raise OdooError("This product is no longer in the store.")
         return base64.b64decode(rows[0][field]) if rows[0][field] else None
@@ -313,7 +317,7 @@ class OdooClient:
 
     @staticmethod
     def _with_retries(action):
-        """For writes that are safe to repeat when the connection drops."""
+        """For calls that are safe to repeat when the connection drops."""
         for wait in RETRY_WAITS:
             try:
                 return action()
