@@ -34,7 +34,7 @@
                     </div>
                 </a>
                 <a class="o_arafa_slide" href="/shop/category/linens-decor-9">
-                    <img class="o_arafa_slide_img" src="{{img:hero-bedroom.jpg}}" alt="Sunlit bedroom with stonewashed linen bedding"/>
+                    <picture><source media="(max-width: 599px)" srcset="{{img:hero-bed-bath-phone.jpg}}"/><img class="o_arafa_slide_img" src="{{img:hero-bed-bath-desktop.jpg}}" alt="Sunlit bedroom with striped blue, sand and white bedding, beside an open bathroom door" style="--photo-y: 0%; --photo-y-phone: 80%;"/></picture>
                     <div class="o_arafa_slide_caption">
                         <div class="container">
                             <span class="o_arafa_label o_arafa_slide_label">Bed &amp; Bath</span>
