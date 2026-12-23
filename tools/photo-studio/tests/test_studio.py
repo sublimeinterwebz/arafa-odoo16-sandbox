@@ -3,11 +3,12 @@ import json
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
 import zipfile
-from http.server import ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -50,7 +51,7 @@ class FakeRpc(OdooClient):
     def replace_extra_photo(self, image_id, image):
         self.created[image_id - 101][1]["image_1920"] = base64.b64encode(image).decode()
 
-    def _rpc(self, service, method, args, timeout=60):
+    def _rpc(self, service, method, args, timeout=60, patient=True):
         if service == "common":
             return 1 if args[2] == "k" * 40 else False
         model, name, params = args[3], args[4], args[5]
@@ -161,6 +162,47 @@ class OdooTests(unittest.TestCase):
         client._rpc = rpc
         self.assertEqual(client.main_photo("variant-7"), PNG)
 
+    def test_a_trickling_download_is_tried_again_on_a_new_connection(self):
+        for name, value in (("SPEED_WINDOW", 0.2), ("RETRY_WAITS", (0, 0))):
+            self.addCleanup(setattr, odoo_client, name, getattr(odoo_client, name))
+            setattr(odoo_client, name, value)
+        answer = json.dumps({"result": [{"image_1920": base64.b64encode(PNG).decode()}], "pad": "x" * 500}).encode()
+        asked = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                asked.append(1)
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(answer)))
+                self.end_headers()
+                try:
+                    if len(asked) in slow_requests:
+                        for i in range(0, len(answer), 20):
+                            self.wfile.write(answer[i:i + 20])
+                            time.sleep(0.03)
+                    else:
+                        self.wfile.write(answer)
+                except OSError:
+                    pass  # the app gave up on this connection
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        client = OdooClient("a", "b", url="http://127.0.0.1:%d" % server.server_address[1])
+        slow_requests = {1}
+        self.assertEqual(client.extra_photo(5), PNG)
+        self.assertEqual(len(asked), 2)
+        # When every connection is slow, the last try waits until it is done.
+        asked.clear()
+        slow_requests = {1, 2, 3}
+        self.assertEqual(client.extra_photo(5), PNG)
+        self.assertEqual(len(asked), 3)
+
     def test_looks_group_sizes_of_one_colour(self):
         rows = {
             ("product.product", "search_read"): [
@@ -232,7 +274,7 @@ class StoreTests(unittest.TestCase):
         client = FakeRpc()
         real, drops = client._rpc, []
 
-        def flaky(service, method, args, timeout=60):
+        def flaky(service, method, args, timeout=60, patient=True):
             if args[4:5] == ["create"] and len(drops) < 2:
                 drops.append(1)
                 if len(drops) == 2:
@@ -476,6 +518,38 @@ class ServerTests(unittest.TestCase):
                 return response.status
         except urllib.error.HTTPError as error:
             return error.code
+
+    def test_one_stuck_photo_does_not_hold_back_the_others(self):
+        self.app.sign_in("a@example.com", "k" * 40)
+        client, others = self.app.client, threading.Event()
+        client.uploaded_photos = lambda: {
+            "r%d" % i: [{"id": i, "variant_id": 7, "created": "2026-12-22 10:0%d:00" % i}] for i in range(4)
+        }
+        client.product_of_variant = lambda variant: (product(), dict(look("7"), photo=None))
+
+        def extra_photo(image_id):
+            if image_id == 0:
+                self.assertTrue(others.wait(5))
+                raise ConnectionDropped("gone")
+            if image_id == 3:
+                self.assertEqual(self.app.state()["restoring"]["total"], 4)
+            return PNG
+
+        client.extra_photo = extra_photo
+        real = self.app.store.restore_result
+
+        def restore_result(*args):
+            added = real(*args)
+            if len(self.app.store.jobs[0]["results"]) == 3:
+                others.set()
+            return added
+
+        self.app.store.restore_result = restore_result
+        self.assertEqual(self.app.restore(), {"restored": 3, "failed": 1})
+        self.assertIsNone(self.app.state()["restoring"])
+        client.extra_photo = lambda image_id: PNG
+        self.assertEqual(self.app.restore(), {"restored": 1, "failed": 0})
+        self.assertEqual([r["id"] for r in self.app.store.jobs[0]["results"]], ["r0", "r1", "r2", "r3"])
 
     def test_other_websites_are_refused(self):
         self.assertEqual(self.call("/api/state"), 200)

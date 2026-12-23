@@ -21,6 +21,8 @@ READ_METHODS = {"search", "search_read", "search_count", "read", "fields_get"}
 PAGE_SIZE = 20
 PRODUCT_FIELDS = ["name", "public_categ_ids", "categ_id", "description_sale", "website_published"]
 RETRY_WAITS = (2, 5, 10)  # seconds
+MIN_SPEED = 20000  # bytes a second, measured over SPEED_WINDOW seconds
+SPEED_WINDOW = 6
 
 
 class OdooError(Exception):
@@ -29,6 +31,26 @@ class OdooError(Exception):
 
 class ConnectionDropped(OdooError):
     """The request didn't get through, so sending it again may work."""
+
+
+class ConnectionSlow(ConnectionDropped):
+    """The answer is only trickling in. A new connection is usually fast."""
+
+
+def _read_answer(response, patient):
+    """The whole answer. Gives up on a trickle, which a normal timeout never notices."""
+    parts, received, since = [], 0, time.monotonic()
+    while True:
+        part = response.read1(65536)
+        if not part:
+            return b"".join(parts)
+        parts.append(part)
+        received += len(part)
+        passed = time.monotonic() - since
+        if passed >= SPEED_WINDOW:
+            if not patient and received < MIN_SPEED * passed:
+                raise ConnectionSlow("The connection to the store is very slow. Try again.")
+            received, since = 0, time.monotonic()
 
 
 def _ssl_context():
@@ -64,7 +86,7 @@ class OdooClient:
 
     # -- transport ---------------------------------------------------------
 
-    def _rpc(self, service, method, args, timeout=60):
+    def _rpc(self, service, method, args, timeout=60, patient=True):
         payload = {
             "jsonrpc": "2.0",
             "method": "call",
@@ -79,7 +101,7 @@ class OdooClient:
         )
         try:
             with urllib.request.urlopen(request, timeout=timeout, context=self._context) as response:
-                answer = json.load(response)
+                answer = json.loads(_read_answer(response, patient))
         except urllib.error.HTTPError as error:
             raise ConnectionDropped("The store answered with error %s. Try again in a minute." % error.code)
         except (OSError, ValueError, http.client.HTTPException) as error:
@@ -98,17 +120,25 @@ class OdooClient:
             raise OdooError("The store didn't accept this email and key.")
         return self.uid
 
-    def _execute(self, model, method, args, kwargs=None, timeout=60):
+    def _execute(self, model, method, args, kwargs=None, timeout=60, patient=True):
         kwargs = dict(kwargs or {})
         kwargs.setdefault("context", {"lang": "en_US"})
         return self._rpc(
-            "object", "execute_kw", [self.db, self.uid, self.key, model, method, args, kwargs], timeout
+            "object", "execute_kw", [self.db, self.uid, self.key, model, method, args, kwargs], timeout, patient
         )
 
     def _read(self, model, method, *args, **kwargs):
         if method not in READ_METHODS:
             raise OdooError("Blocked: %s is not a read" % method)
-        return self._with_retries(lambda: self._execute(model, method, list(args), dict(kwargs)))
+        for wait in RETRY_WAITS:
+            try:
+                return self._execute(model, method, list(args), dict(kwargs), timeout=30, patient=False)
+            except ConnectionSlow:
+                continue
+            except ConnectionDropped:
+                time.sleep(wait)
+        # The internet itself may be slow, so the last try takes as long as it needs.
+        return self._execute(model, method, list(args), dict(kwargs))
 
     # -- reads -------------------------------------------------------------
 

@@ -510,7 +510,7 @@ function renderUpload() {
     ${ready.length ? `<button class="main" id="send" ${busy ? "disabled" : ""}>Upload ${ready.length} approved ${ready.length === 1 ? "photo" : "photos"}</button>` : ""}
     <div class="uploads">${ready.map(card).join("")}</div>
     ${combined.length ? `<h2 style="margin-top:36px">Combined photos</h2>${combined.map(sceneCard).join("")}` : ""}
-    ${done.length ? `<h2 style="margin-top:36px">In the store</h2><div class="uploads">${done.map(card).join("")}</div>` : ""}`;
+    ${done.length || state.restoring ? `<h2 style="margin-top:36px">In the store</h2>${state.restoring ? `<p class="hint">Bringing back photos from the store: ${state.restoring.done} of ${state.restoring.total} done…</p>` : ""}<div class="uploads">${done.map(card).join("")}</div>` : ""}`;
 }
 async function wantMain(box) {
   await api("/api/result", {id: box.closest("[data-result]").dataset.result, main_wanted: box.checked}); await refresh();
@@ -629,7 +629,7 @@ function render() {
   $("count-make").textContent = waitingCount ? `(${waitingCount})` : ""; $("count-upload").textContent = ready ? `(${ready})` : "";
   $("outdated").hidden = !state.outdated;
   if (busy) return;
-  const key = JSON.stringify([tab, state.jobs, current, state.downloads_blocked, state.shots]);
+  const key = JSON.stringify([tab, state.jobs, current, state.downloads_blocked, state.shots, state.restoring]);
   // Don't redraw under someone who is typing.
   if (key === shown || (tab === "make" && document.activeElement?.id === "prompt" && unsaved)) return waiting();
   shown = key;
@@ -647,9 +647,16 @@ async function start() {
   const s = await api("/api/session"); storeName = s.store.split(" ")[0]; $("store").textContent = s.connected ? "Connected to " + s.store : "Not connected";
   if (s.connected) {
     await loadFilters(); loadProducts();
-    const {restored, failed} = await api("/api/restore", {});
-    if (failed) toast(failed + " more photos are in the store but couldn't be loaded. Reload the page to try again.", true);
-    if (restored) { await refresh(); if (!failed) toast(restored + (restored === 1 ? " photo" : " photos") + " found in the store and added back under Upload."); }
+    let total = 0;
+    for (let tries = 1; ; tries++) {
+      try {
+        const {restored, failed} = await api("/api/restore", {}); total += restored;
+        if (!failed) break;
+        if (tries === 3) { toast(failed + (failed === 1 ? " photo is" : " photos are") + " in the store but couldn't be loaded. Reload the page to try again.", true); break; }
+      } catch (e) { if (tries === 3) throw e; }
+      await new Promise(done => setTimeout(done, 5000));
+    }
+    if (total) { await refresh(); toast(total + (total === 1 ? " photo" : " photos") + " found in the store and added back under Upload."); }
     return;
   }
   $("key-row").hidden = s.key_found;

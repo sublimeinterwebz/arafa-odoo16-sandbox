@@ -8,6 +8,7 @@ import sys
 import threading
 import time
 import webbrowser
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -57,6 +58,8 @@ class App:
         self.scan_lock = threading.Lock()
         self.connect_lock = threading.Lock()
         self.restore_lock = threading.Lock()
+        self.progress_lock = threading.Lock()
+        self.restoring = None  # {"done", "total"} while photos are brought back from the store
         self.connect_error = None
 
     # -- sign-in -----------------------------------------------------------
@@ -127,6 +130,7 @@ class App:
             "jobs": self.store.jobs,
             "active": self.active,
             "notice": self.notice,
+            "restoring": self.restoring,
             "downloads_blocked": self.watcher.blocked,
             "kinds": prompts.KIND_LABELS,
             "shapes": prompts.SHAPES,
@@ -155,28 +159,40 @@ class App:
 
     def restore(self):
         """Bring back uploaded photos that are in the store but missing from the list."""
-        client, restored, failed = self.require_client(), 0, 0
+        client = self.require_client()
         with self.restore_lock:
-            for result_id, images in client.uploaded_photos().items():
-                if self.store.knows(result_id):
-                    continue
-                try:
-                    found = client.product_of_variant(images[0]["variant_id"])
-                    photo = client.extra_photo(images[0]["id"])
-                    if not found or not photo:
-                        continue
-                    product, look = found
-                    source = client.photo(look["photo"], 1920) if look["photo"] else photo
-                except OdooError:
-                    failed += 1  # one bad connection shouldn't hold back the other photos
-                    continue
-                created = datetime.strptime(images[0]["created"], "%Y-%m-%d %H:%M:%S")
-                restored += self.store.restore_result(
-                    product, look, source, result_id, photo,
-                    {"variant-%d" % image["variant_id"]: image["id"] for image in images},
-                    created.replace(tzinfo=timezone.utc).timestamp(),
-                )
-        return {"restored": restored, "failed": failed}
+            missing = [item for item in client.uploaded_photos().items() if not self.store.knows(item[0])]
+            if not missing:
+                return {"restored": 0, "failed": 0}
+            self.restoring = {"done": 0, "total": len(missing)}
+            try:
+                # A few at a time, so one slow photo doesn't hold back the others.
+                with ThreadPoolExecutor(4) as pool:
+                    answers = list(pool.map(lambda item: self._restore_one(client, *item), missing))
+            finally:
+                self.restoring = None
+        return {"restored": answers.count(True), "failed": answers.count(None)}
+
+    def _restore_one(self, client, result_id, images):
+        """True if the photo was added back, False if it can't be, None if the store couldn't be reached."""
+        try:
+            found = client.product_of_variant(images[0]["variant_id"])
+            photo = found and client.extra_photo(images[0]["id"])
+            if not photo:
+                return False
+            product, look = found
+            source = client.photo(look["photo"], 1920) if look["photo"] else photo
+        except OdooError:
+            return None
+        created = datetime.strptime(images[0]["created"], "%Y-%m-%d %H:%M:%S")
+        added = self.store.restore_result(
+            product, look, source, result_id, photo,
+            {"variant-%d" % image["variant_id"]: image["id"] for image in images},
+            created.replace(tzinfo=timezone.utc).timestamp(),
+        )
+        with self.progress_lock:
+            self.restoring["done"] += 1
+        return added
 
     # -- routes ------------------------------------------------------------
 
