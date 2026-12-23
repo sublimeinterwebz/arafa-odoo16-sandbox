@@ -51,3 +51,6 @@ The new page holds the address `/` itself. Steps, in this order:
 
 Undo: remove the redirect, move the new page back to `/arafa-home`, give the old page the address `/`
 and publish it, and link the "Home" menu to the old page again.
+
+## Burger menu
+`lmenu.js` and the end of `lbase.scss` (both go into look_base): under 992 px the menu lies under the site and pushes it aside. It reads its links from Odoo's own header menu.
