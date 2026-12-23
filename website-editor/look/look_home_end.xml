@@ -322,6 +322,7 @@
             if (res.cart_quantity === undefined) { throw new Error('cart'); }
             setBag(res.cart_quantity);
             var unit = box.dataset.unit;
+            if (!res.warning) { window.o_arafa_added(add); }
             say(res.warning || (res.quantity + (unit ? ' ' + unit : '') + ' in your bag'), true);
           }).catch(function () {
             say('Could not add this. Please try again.', false);

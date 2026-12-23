@@ -144,6 +144,9 @@
     img.src = p.img;
     img.alt = '';
     img.loading = 'lazy';
+    // The placeholder stays until the photo is there
+    img.parentNode.classList.add('o_load');
+    ['load', 'error'].forEach(function (name) { img.addEventListener(name, function () { img.parentNode.classList.remove('o_load'); }); });
     // The design on its own line: at the end of a long name it would be cut off
     var cut = p.name.indexOf(' - ');
     make('b', '', a, cut === -1 ? p.name : p.name.slice(0, cut));
@@ -217,12 +220,28 @@
     body.scrollTop = 0;
     if (text) { results(text, full === true); } else { start(); }
     if (before) { grow(before); }
+    if (spring) { if (!still()) { move(body, { opacity: [0.3, 1] }, { duration: 260, easing: 'ease-out' }); } }
   }
   function waiting() {
     body.textContent = '';
-    var grid = make('div', 'o_tiles o_wait', body);
-    grid.setAttribute('aria-label', 'Loading');
-    [1, 2, 3, 4].forEach(function () { make('i', '', grid); });
+    // The same layout as what is coming, so nothing jumps when it arrives
+    var box = make('div', 'o_wait', body), typed = input.value.trim();
+    function tiles(cls, count) {
+      var row = make('div', cls, box);
+      Array.from({ length: count }, function () {
+        var t = make('span', 'o_tile', row);
+        make('i', 'o_pic', t);
+        make('i', 'o_line', t);
+        make('i', 'o_line o_short', t);
+      });
+    }
+    make('p', 'o_said', box, 'Loading').setAttribute('role', 'status');
+    if (typed) { make('h2', '', box, 'Products'); tiles('o_tiles', 6); return; }
+    make('h2', '', box, 'Popular searches');
+    var row = make('div', 'o_pills', box);
+    [84, 82, 118, 72, 110, 94].forEach(function (width) { make('i', '', row).style.width = width + 'px'; });
+    make('h2', '', box, 'Best sellers');
+    tiles('o_row', 6);
   }
 
   // ---- The movement -----------------------------------------------------

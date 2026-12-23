@@ -283,17 +283,47 @@
 .o_arafa_search .o_tile em { font-style: normal; color: #50453E; }
 .o_arafa_search .o_all { display: block; width: 100%; max-width: 360px; min-height: 48px; margin: 24px auto 0; border: 1px solid #D4C3BB !important; border-radius: 2px; font: 600 13px/18px Raleway, "Helvetica Neue", Arial, sans-serif; letter-spacing: .8px; text-transform: uppercase; }
 .o_arafa_search .o_all:hover { border-color: #543825 !important; }
-.o_arafa_search .o_wait { margin-top: 20px; }
-.o_arafa_search .o_wait i { aspect-ratio: 1; border-radius: 4px; background: #EFE6E3; animation: o_arafa_wait 1s ease-in-out infinite alternate; }
+.o_arafa_search .o_wait .o_line, .o_arafa_search .o_wait .o_pills i, .o_arafa_search .o_tile .o_pic.o_load, .o_arafa_search .o_wait .o_tile .o_pic { background: linear-gradient(100deg, #E9E1DD 35%, #FAF2EE 50%, #E9E1DD 65%) 0 0/300% 100%; animation: o_arafa_wait 1.3s linear infinite; }
+.o_arafa_search .o_pic.o_load img { opacity: 0; }
+.o_arafa_search .o_pic img { transition: opacity .2s; }
+.o_arafa_search .o_wait i { display: block; }
+.o_arafa_search .o_wait .o_pills i { height: 40px; border-radius: 20px; }
+.o_arafa_search .o_wait .o_pic { border: 0; }
+.o_arafa_search .o_wait .o_line { height: 14px; margin-top: 6px; border-radius: 3px; }
+.o_arafa_search .o_wait .o_line.o_short { width: 60%; height: 12px; margin-bottom: 42px; }
+@media (min-width: 600px) { .o_arafa_search .o_wait .o_line.o_short { margin-bottom: 24px; } }
+.o_arafa_search .o_wait .o_said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 @media (min-width: 600px) { .o_arafa_search .o_tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .o_arafa_search .o_row .o_tile { flex-basis: 22%; } }
 @media (min-width: 900px) { .o_arafa_search .o_bar { height: 88px; } .o_arafa_search .o_bar input { font-size: 26px; line-height: 36px; } .o_arafa_search .o_tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } .o_arafa_search .o_row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; } .o_arafa_search .o_row .o_tile:nth-child(n + 7) { display: none; } }
-@keyframes o_arafa_wait { from { opacity: .5; }
-  to { opacity: 1; } }
+@keyframes o_arafa_wait { from { background-position: 100% 0; }
+  to { background-position: 0 0; } }
 .o_arafa_search_shade { position: fixed; inset: 0; z-index: 1099; background: rgba(30, 27, 25, 0.4); opacity: 0; visibility: hidden; transition: opacity .38s, visibility 0s .38s; cursor: pointer; touch-action: none; }
 .o_arafa_search_on .o_arafa_search .o_close::before { transform: rotate(45deg); }
 .o_arafa_search_on .o_arafa_search .o_close::after { transform: rotate(-45deg); }
 .o_arafa_search_on .o_arafa_search_shade { opacity: 1; visibility: visible; transition: opacity .38s; }
 @media (prefers-reduced-motion: reduce) { .o_arafa_search, .o_arafa_search_shade, .o_arafa_search *, .o_arafa_search *::before, .o_arafa_search *::after { transition: none !important; animation: none !important; } }
+.o_arafa_burst { position: fixed; inset: 0; z-index: 1090; overflow: hidden; pointer-events: none; }
+.o_arafa_burst i { position: absolute; top: -3px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: #543825; }
+.o_arafa_burst i:nth-child(3n) { width: 13px; height: 4px; border-radius: 2px; background: #6A2C18; }
+.o_arafa_burst i:nth-child(3n + 1) { background: #E8BEA4; }
+.o_arafa_burst i:nth-child(4n) { background: #A3AF8C; }
+#wrapwrap .o_arafa_added { position: absolute; inset: -1px; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: inherit; background: #543825; color: #fff; pointer-events: none; animation: o_arafa_fade .12s ease-out; }
+#wrapwrap .o_arafa_added i { margin: 0 !important; font-size: 16px; }
+#wrapwrap .o_arafa_added b { font: inherit; font-weight: 600; }
+#wrapwrap .oe_website_sale div.js_cart_lines.alert .btn { animation: o_arafa_drop .75s .3s linear both; }
+@keyframes o_arafa_drop { 0% { opacity: 0;
+    transform: translateY(-28px) scale(0.9);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.6); }
+  35% { opacity: 1;
+    transform: translateY(6px) scale(1.04, 0.96);
+    animation-timing-function: ease-out; }
+  58% { transform: translateY(-7px) scale(0.99, 1.02);
+    animation-timing-function: ease-in; }
+  80% { transform: translateY(2px) scale(1.01, 0.99);
+    animation-timing-function: ease-out; }
+  100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #wrapwrap .o_arafa_added, #wrapwrap .oe_website_sale div.js_cart_lines.alert .btn { animation: none !important; } }
+.o_website_sale_animate { visibility: hidden !important; }
 </style>
 <script t-ignore="true" type="text/javascript">
 // Search: the header bar grows into a panel, with a small bounce. It opens with popular searches and best sellers,
@@ -442,6 +472,9 @@
     img.src = p.img;
     img.alt = '';
     img.loading = 'lazy';
+    // The placeholder stays until the photo is there
+    img.parentNode.classList.add('o_load');
+    ['load', 'error'].forEach(function (name) { img.addEventListener(name, function () { img.parentNode.classList.remove('o_load'); }); });
     // The design on its own line: at the end of a long name it would be cut off
     var cut = p.name.indexOf(' - ');
     make('b', '', a, cut === -1 ? p.name : p.name.slice(0, cut));
@@ -515,12 +548,28 @@
     body.scrollTop = 0;
     if (text) { results(text, full === true); } else { start(); }
     if (before) { grow(before); }
+    if (spring) { if (!still()) { move(body, { opacity: [0.3, 1] }, { duration: 260, easing: 'ease-out' }); } }
   }
   function waiting() {
     body.textContent = '';
-    var grid = make('div', 'o_tiles o_wait', body);
-    grid.setAttribute('aria-label', 'Loading');
-    [1, 2, 3, 4].forEach(function () { make('i', '', grid); });
+    // The same layout as what is coming, so nothing jumps when it arrives
+    var box = make('div', 'o_wait', body), typed = input.value.trim();
+    function tiles(cls, count) {
+      var row = make('div', cls, box);
+      Array.from({ length: count }, function () {
+        var t = make('span', 'o_tile', row);
+        make('i', 'o_pic', t);
+        make('i', 'o_line', t);
+        make('i', 'o_line o_short', t);
+      });
+    }
+    make('p', 'o_said', box, 'Loading').setAttribute('role', 'status');
+    if (typed) { make('h2', '', box, 'Products'); tiles('o_tiles', 6); return; }
+    make('h2', '', box, 'Popular searches');
+    var row = make('div', 'o_pills', box);
+    [84, 82, 118, 72, 110, 94].forEach(function (width) { make('i', '', row).style.width = width + 'px'; });
+    make('h2', '', box, 'Best sellers');
+    tiles('o_row', 6);
   }
 
   // ---- The movement -----------------------------------------------------
@@ -800,11 +849,58 @@
     };
   };
 
+  // ---- The small celebration when something lands in the bag --------------
+  function calm() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? true : !document.body.animate; }
+  // A few small specks fly out from the edge of the button
+  function burst(el) {
+    var at = el.getBoundingClientRect(), box = make('div', 'o_arafa_burst', document.body);
+    box.setAttribute('aria-hidden', 'true');
+    Array.from({ length: 14 }, function (x, i) {
+      var turn = (i + Math.random() * 0.6) / 14 * 2 * Math.PI, far = 22 + Math.random() * 22;
+      var dx = Math.cos(turn), dy = Math.sin(turn), bit = make('i', '', box);
+      var left = at.left + at.width / 2 + dx * Math.min(64, at.width * 0.45), top = at.top + at.height / 2 + dy * at.height * 0.45;
+      function spot(way, drop, size) { return 'translate(' + (left + dx * way) + 'px, ' + (top + dy * way + drop) + 'px) rotate(' + turn + 'rad) scale(' + size + ')'; }
+      bit.animate([
+        { transform: spot(0, 0, 0.4), opacity: 1 },
+        { transform: spot(far * 0.85, 0, 1), opacity: 1, offset: 0.45 },
+        { transform: spot(far, 8, 0.2), opacity: 0 }
+      ], { duration: 560 + Math.random() * 180, easing: 'cubic-bezier(.15, .7, .4, 1)', fill: 'both' });
+    });
+    setTimeout(function () { box.remove(); }, 800);
+  }
+  function bounceBag() {
+    all('.o_arafa_bag').forEach(function (bag) {
+      bag.querySelector('span').animate({ transform: ['scale(1)', 'scale(1.5)', 'scale(.88)', 'scale(1.1)', 'scale(1)'] }, { duration: 620, delay: 120, easing: 'ease-out' });
+      bag.querySelector('.fa').animate({ transform: ['none', 'translateY(2px) scale(1.06, .92)', 'translateY(-3px)', 'none'] }, { duration: 460, delay: 120, easing: 'ease-out' });
+    });
+  }
+  // On buttons with words, "Added" with a tick covers them for a moment
+  function added(btn) {
+    var old = btn.querySelector('.o_arafa_added');
+    if (old) { old.remove(); }
+    if (getComputedStyle(btn).position === 'static') { btn.style.position = 'relative'; }
+    var cover = make('span', 'o_arafa_added', btn);
+    cover.setAttribute('aria-hidden', 'true');
+    make('i', 'fa fa-check', cover);
+    // Small buttons have room for the tick only
+    if (Math.sign(btn.offsetWidth - 110) === 1) { make('b', '', cover).textContent = 'Added'; }
+    setTimeout(function () { cover.remove(); }, 1800);
+    return cover.firstChild;
+  }
+  function cheer(btn, tick) {
+    if (calm()) { return; }
+    tick.animate({ transform: ['scale(.3)', 'scale(1.25)', 'scale(.94)', 'scale(1)'] }, { duration: 480, easing: 'ease-out' });
+    burst(tick.closest('.o_arafa_plus') ? tick : btn);
+    bounceBag();
+  }
+  window.o_arafa_added = function (btn) { cheer(btn, added(btn)); };
+
   // The + on a card, once the item is in the bag
   function done(btn) {
     var icon = btn.querySelector('i');
     btn.classList.add('o_done');
     icon.className = 'fa fa-check';
+    cheer(btn, icon);
     setTimeout(function () { btn.classList.remove('o_done'); icon.className = 'fa fa-plus'; }, 1800);
   }
 
@@ -912,7 +1008,7 @@
       add([now[0]]).then(function (note) {
         say(note || (btn.dataset.name + ' added'), true);
         closePicker(true);
-        done(btn);
+        if (!note) { done(btn); }
       }).catch(function () { go.disabled = false; failed(); });
     });
     x.addEventListener('click', function () { closePicker(true); });
@@ -943,7 +1039,7 @@
       btn.disabled = true;
       add([btn.dataset.variant]).then(function (note) {
         say(note || (btn.dataset.name + ' added'), true);
-        done(btn);
+        if (!note) { done(btn); }
       }).catch(failed).then(function () { btn.disabled = false; });
       return;
     }
@@ -953,7 +1049,7 @@
       var ids = all('.o_arafa_fbt input:checked').map(function (i) { return i.value; });
       if (!ids.length) { return; }
       buy.disabled = true;
-      add(ids).then(function (note) { say(note || (ids.length === 1 ? '1 item added' : ids.length + ' items added'), true); })
+      add(ids).then(function (note) { say(note || (ids.length === 1 ? '1 item added' : ids.length + ' items added'), true); if (!note) { window.o_arafa_added(buy); } })
         .catch(failed).then(function () { buy.disabled = false; });
     }
   });
@@ -978,13 +1074,41 @@
     bag.href = '/shop/cart';
     make('i', 'fa fa-shopping-bag', bag);
     var n = make('span', '', bag);
+    // Odoo's own button on a product page. The shop has said yes once Odoo adds its flying photo to the
+    // hidden bag; Odoo raises the count only when that photo has landed, more than a second later.
+    var asked = null;
+    document.addEventListener('click', function (ev) {
+      var btn = ev.target.closest ? ev.target.closest('#add_to_cart') : null;
+      if (btn) { asked = { btn: btn, at: Date.now(), had: Number(n.textContent) || 0 }; }
+    }, true);
     function count() {
       n.textContent = qty ? (qty.textContent.trim() || '0') : '0';
       bag.setAttribute('aria-label', 'Bag, items: ' + n.textContent);
+      landed();
+    }
+    function landed() {
+      if (asked) {
+        if (Math.sign(Number(n.textContent) - asked.had) === 1) {
+          if (Math.sign(Date.now() - asked.at - 15000) !== 1) { window.o_arafa_added(asked.btn); }
+          asked = null;
+        }
+      }
     }
     count();
     toggler.parentNode.insertBefore(tools, toggler);
-    if (qty) { new MutationObserver(count).observe(qty, { childList: true, characterData: true, subtree: true }); }
+    if (qty) {
+      new MutationObserver(count).observe(qty, { childList: true, characterData: true, subtree: true });
+      var place = qty.closest('.o_wsale_my_cart');
+      if (place) {
+        new MutationObserver(function () {
+          if (!asked) { return; }
+          if (!place.querySelector('.o_website_sale_animate')) { return; }
+          var field = document.querySelector('#product_detail input[name=add_qty]');
+          n.textContent = asked.had + (field ? Number(field.value) || 1 : 1);
+          landed();
+        }).observe(place, { childList: true, subtree: true });
+      }
+    }
     window.o_arafa_search(find);
   }
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }

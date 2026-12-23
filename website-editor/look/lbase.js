@@ -89,11 +89,58 @@
     };
   };
 
+  // ---- The small celebration when something lands in the bag --------------
+  function calm() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? true : !document.body.animate; }
+  // A few small specks fly out from the edge of the button
+  function burst(el) {
+    var at = el.getBoundingClientRect(), box = make('div', 'o_arafa_burst', document.body);
+    box.setAttribute('aria-hidden', 'true');
+    Array.from({ length: 14 }, function (x, i) {
+      var turn = (i + Math.random() * 0.6) / 14 * 2 * Math.PI, far = 22 + Math.random() * 22;
+      var dx = Math.cos(turn), dy = Math.sin(turn), bit = make('i', '', box);
+      var left = at.left + at.width / 2 + dx * Math.min(64, at.width * 0.45), top = at.top + at.height / 2 + dy * at.height * 0.45;
+      function spot(way, drop, size) { return 'translate(' + (left + dx * way) + 'px, ' + (top + dy * way + drop) + 'px) rotate(' + turn + 'rad) scale(' + size + ')'; }
+      bit.animate([
+        { transform: spot(0, 0, 0.4), opacity: 1 },
+        { transform: spot(far * 0.85, 0, 1), opacity: 1, offset: 0.45 },
+        { transform: spot(far, 8, 0.2), opacity: 0 }
+      ], { duration: 560 + Math.random() * 180, easing: 'cubic-bezier(.15, .7, .4, 1)', fill: 'both' });
+    });
+    setTimeout(function () { box.remove(); }, 800);
+  }
+  function bounceBag() {
+    all('.o_arafa_bag').forEach(function (bag) {
+      bag.querySelector('span').animate({ transform: ['scale(1)', 'scale(1.5)', 'scale(.88)', 'scale(1.1)', 'scale(1)'] }, { duration: 620, delay: 120, easing: 'ease-out' });
+      bag.querySelector('.fa').animate({ transform: ['none', 'translateY(2px) scale(1.06, .92)', 'translateY(-3px)', 'none'] }, { duration: 460, delay: 120, easing: 'ease-out' });
+    });
+  }
+  // On buttons with words, "Added" with a tick covers them for a moment
+  function added(btn) {
+    var old = btn.querySelector('.o_arafa_added');
+    if (old) { old.remove(); }
+    if (getComputedStyle(btn).position === 'static') { btn.style.position = 'relative'; }
+    var cover = make('span', 'o_arafa_added', btn);
+    cover.setAttribute('aria-hidden', 'true');
+    make('i', 'fa fa-check', cover);
+    // Small buttons have room for the tick only
+    if (Math.sign(btn.offsetWidth - 110) === 1) { make('b', '', cover).textContent = 'Added'; }
+    setTimeout(function () { cover.remove(); }, 1800);
+    return cover.firstChild;
+  }
+  function cheer(btn, tick) {
+    if (calm()) { return; }
+    tick.animate({ transform: ['scale(.3)', 'scale(1.25)', 'scale(.94)', 'scale(1)'] }, { duration: 480, easing: 'ease-out' });
+    burst(tick.closest('.o_arafa_plus') ? tick : btn);
+    bounceBag();
+  }
+  window.o_arafa_added = function (btn) { cheer(btn, added(btn)); };
+
   // The + on a card, once the item is in the bag
   function done(btn) {
     var icon = btn.querySelector('i');
     btn.classList.add('o_done');
     icon.className = 'fa fa-check';
+    cheer(btn, icon);
     setTimeout(function () { btn.classList.remove('o_done'); icon.className = 'fa fa-plus'; }, 1800);
   }
 
@@ -201,7 +248,7 @@
       add([now[0]]).then(function (note) {
         say(note || (btn.dataset.name + ' added'), true);
         closePicker(true);
-        done(btn);
+        if (!note) { done(btn); }
       }).catch(function () { go.disabled = false; failed(); });
     });
     x.addEventListener('click', function () { closePicker(true); });
@@ -232,7 +279,7 @@
       btn.disabled = true;
       add([btn.dataset.variant]).then(function (note) {
         say(note || (btn.dataset.name + ' added'), true);
-        done(btn);
+        if (!note) { done(btn); }
       }).catch(failed).then(function () { btn.disabled = false; });
       return;
     }
@@ -242,7 +289,7 @@
       var ids = all('.o_arafa_fbt input:checked').map(function (i) { return i.value; });
       if (!ids.length) { return; }
       buy.disabled = true;
-      add(ids).then(function (note) { say(note || (ids.length === 1 ? '1 item added' : ids.length + ' items added'), true); })
+      add(ids).then(function (note) { say(note || (ids.length === 1 ? '1 item added' : ids.length + ' items added'), true); if (!note) { window.o_arafa_added(buy); } })
         .catch(failed).then(function () { buy.disabled = false; });
     }
   });
@@ -267,13 +314,41 @@
     bag.href = '/shop/cart';
     make('i', 'fa fa-shopping-bag', bag);
     var n = make('span', '', bag);
+    // Odoo's own button on a product page. The shop has said yes once Odoo adds its flying photo to the
+    // hidden bag; Odoo raises the count only when that photo has landed, more than a second later.
+    var asked = null;
+    document.addEventListener('click', function (ev) {
+      var btn = ev.target.closest ? ev.target.closest('#add_to_cart') : null;
+      if (btn) { asked = { btn: btn, at: Date.now(), had: Number(n.textContent) || 0 }; }
+    }, true);
     function count() {
       n.textContent = qty ? (qty.textContent.trim() || '0') : '0';
       bag.setAttribute('aria-label', 'Bag, items: ' + n.textContent);
+      landed();
+    }
+    function landed() {
+      if (asked) {
+        if (Math.sign(Number(n.textContent) - asked.had) === 1) {
+          if (Math.sign(Date.now() - asked.at - 15000) !== 1) { window.o_arafa_added(asked.btn); }
+          asked = null;
+        }
+      }
     }
     count();
     toggler.parentNode.insertBefore(tools, toggler);
-    if (qty) { new MutationObserver(count).observe(qty, { childList: true, characterData: true, subtree: true }); }
+    if (qty) {
+      new MutationObserver(count).observe(qty, { childList: true, characterData: true, subtree: true });
+      var place = qty.closest('.o_wsale_my_cart');
+      if (place) {
+        new MutationObserver(function () {
+          if (!asked) { return; }
+          if (!place.querySelector('.o_website_sale_animate')) { return; }
+          var field = document.querySelector('#product_detail input[name=add_qty]');
+          n.textContent = asked.had + (field ? Number(field.value) || 1 : 1);
+          landed();
+        }).observe(place, { childList: true, subtree: true });
+      }
+    }
     window.o_arafa_search(find);
   }
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }

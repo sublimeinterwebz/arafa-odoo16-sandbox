@@ -841,7 +841,16 @@ $ar-head-gap: 20px;
         em { font-style: normal; color: $ar-ink2; }
     }
     .o_all { display: block; width: 100%; max-width: 360px; min-height: 48px; margin: 24px auto 0; border: 1px solid $ar-line !important; border-radius: 2px; @include ar-label-lg; &:hover { border-color: $ar-primary !important; } }
-    .o_wait { margin-top: 20px; i { aspect-ratio: 1; border-radius: 4px; background: $ar-s-high; animation: o_arafa_wait 1s ease-in-out infinite alternate; } }
+    // While the list or a photo is on its way: the coming shapes, with a light passing over them
+    .o_wait .o_line, .o_wait .o_pills i, .o_tile .o_pic.o_load, .o_wait .o_tile .o_pic { background: linear-gradient(100deg, $ar-s-highest 35%, $ar-s-low 50%, $ar-s-highest 65%) 0 0 / 300% 100%; animation: o_arafa_wait 1.3s linear infinite; }
+    .o_pic.o_load img { opacity: 0; }
+    .o_pic img { transition: opacity .2s; }
+    .o_wait { i { display: block; }
+        .o_pills i { height: 40px; border-radius: 20px; }
+        .o_pic { border: 0; }
+        .o_line { height: 14px; margin-top: 6px; border-radius: 3px; &.o_short { width: 60%; height: 12px; margin-bottom: 42px; @media (min-width: 600px) { margin-bottom: 24px; } } }
+        .o_said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+    }
     @media (min-width: 600px) { .o_tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .o_row .o_tile { flex-basis: 22%; } }
     @include ar-desktop {
         .o_bar { height: 88px; input { font-size: 26px; line-height: 36px; } }
@@ -850,10 +859,33 @@ $ar-head-gap: 20px;
         .o_row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; .o_tile:nth-child(n + 7) { display: none; } }
     }
 }
-@keyframes o_arafa_wait { from { opacity: .5; } to { opacity: 1; } }
+@keyframes o_arafa_wait { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .o_arafa_search_shade { position: fixed; inset: 0; z-index: 1099; background: rgba(30, 27, 25, .4); opacity: 0; visibility: hidden; transition: opacity .38s, visibility 0s .38s; cursor: pointer; touch-action: none; }
 .o_arafa_search_on {
     .o_arafa_search .o_close { &::before { transform: rotate(45deg); } &::after { transform: rotate(-45deg); } }
     .o_arafa_search_shade { opacity: 1; visibility: visible; transition: opacity .38s; }
 }
 @media (prefers-reduced-motion: reduce) { .o_arafa_search, .o_arafa_search_shade, .o_arafa_search *, .o_arafa_search *::before, .o_arafa_search *::after { transition: none !important; animation: none !important; } }
+// Something was added to the bag (lbase.js): specks, and "Added" over the button
+.o_arafa_burst { position: fixed; inset: 0; z-index: 1090; overflow: hidden; pointer-events: none;
+    i { position: absolute; top: -3px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: $ar-primary; }
+    i:nth-child(3n) { width: 13px; height: 4px; border-radius: 2px; background: $ar-tertiary; }
+    i:nth-child(3n + 1) { background: $ar-inv-primary; }
+    i:nth-child(4n) { background: #A3AF8C; }
+}
+#wrapwrap .o_arafa_added { position: absolute; inset: -1px; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: inherit; background: $ar-primary; color: #fff; pointer-events: none; animation: o_arafa_fade .12s ease-out;
+    i { margin: 0 !important; font-size: 16px; }
+    b { font: inherit; font-weight: 600; }
+}
+// Empty bag: the way back to the shop drops in
+#wrapwrap .oe_website_sale div.js_cart_lines.alert .btn { animation: o_arafa_drop .75s .3s linear both; }
+@keyframes o_arafa_drop {
+    0% { opacity: 0; transform: translateY(-28px) scale(.9); animation-timing-function: cubic-bezier(.4, 0, .8, .6); }
+    35% { opacity: 1; transform: translateY(6px) scale(1.04, .96); animation-timing-function: ease-out; }
+    58% { transform: translateY(-7px) scale(.99, 1.02); animation-timing-function: ease-in; }
+    80% { transform: translateY(2px) scale(1.01, .99); animation-timing-function: ease-out; }
+    100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { #wrapwrap .o_arafa_added, #wrapwrap .oe_website_sale div.js_cart_lines.alert .btn { animation: none !important; } }
+// Odoo's flying photo: it lands on the search sign, as Odoo's own bag is hidden
+.o_website_sale_animate { visibility: hidden !important; }
