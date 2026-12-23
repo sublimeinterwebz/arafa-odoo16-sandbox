@@ -228,5 +228,14 @@ total='''<data inherit_id="website_sale.total">
 def short(inherit): return f'''<data inherit_id="{inherit}">
 <xpath expr="//*[@t-field='line.name_short' or @t-esc='line.name_short']" position="attributes"><attribute name="t-field"/><attribute name="t-esc">{line_name}</attribute></xpath>
 </data>'''
+# The customer's own order page: the website name, linked to that very design. Invoices keep the system name.
+orders=f'''<data inherit_id="sale.sale_order_portal_content">
+<xpath expr="//td[@id='product_name']/a" position="before"><t t-set="_ar_n" t-value="{named('line.product_id',"''")}"/>
+<a t-if="_ar_n and line.product_id.website_published" t-att-href="line.product_id.website_url.replace('#', '?v=%s#' % line.product_id.id)" class="d-block text-wrap" style="max-width: 35vw" t-esc="_ar_n"/><span t-elif="_ar_n" class="d-block text-wrap" style="max-width: 35vw" t-esc="_ar_n"/></xpath>
+<xpath expr="//td[@id='product_name']/a[@t-if='line.product_id.website_published']" position="attributes"><attribute name="t-if">not _ar_n and line.product_id.website_published</attribute></xpath>
+<xpath expr="//td[@id='product_name']/t[@t-if='not line.product_id.website_published']" position="attributes"><attribute name="t-if">not _ar_n and not line.product_id.website_published</attribute></xpath>
+</data>'''
+# Pasted by hand into the "Sales: Order Confirmation" email template, in place of line.product_id.name
+open(D+'mail_line_name.txt','w').write(named('line.product_id',"(line.product_id.name or '')")+'\n')
 card=open(D+'look_card.xml').read()
-for n,x in(('look_base',base),('look_site',pages),('look_card',card),('look_product',prod),('look_shop',shop),('look_bag',bag),('look_cart',cart),('look_cart_lines',lines),('look_total',total),('look_summary',short('website_sale.cart_summary')),('look_popover',short('website_sale.cart_popover')),('look_checkout',page('website_sale.checkout')),('look_address',page('website_sale.address')),('look_payment',page('website_sale.payment')),('look_confirmation',page('website_sale.confirmation',fix('order.partner_invoice_id')+fix('order.partner_shipping_id'))),('look_address_on_payment',onpay),('look_address_kanban',kanban)): etree.fromstring(x);assert n!='look_cart' or not re.search('[<>&]',open(D+'lbag.js').read());open(D+n+'.xml','w').write(x);print(n,len(x))
+for n,x in(('look_base',base),('look_site',pages),('look_card',card),('look_product',prod),('look_shop',shop),('look_bag',bag),('look_cart',cart),('look_cart_lines',lines),('look_total',total),('look_orders',orders),('look_summary',short('website_sale.cart_summary')),('look_popover',short('website_sale.cart_popover')),('look_checkout',page('website_sale.checkout')),('look_address',page('website_sale.address')),('look_payment',page('website_sale.payment')),('look_confirmation',page('website_sale.confirmation',fix('order.partner_invoice_id')+fix('order.partner_shipping_id'))),('look_address_on_payment',onpay),('look_address_kanban',kanban)): etree.fromstring(x);assert n!='look_cart' or not re.search('[<>&]',open(D+'lbag.js').read());open(D+n+'.xml','w').write(x);print(n,len(x))

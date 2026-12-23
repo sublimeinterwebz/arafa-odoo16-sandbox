@@ -13,6 +13,7 @@ Each page is one website view that can be switched off on its own.
 | `arafa_custom.look_bag` | Styles shared by the cart, address, payment and confirmation pages | none (type QWeb) | 16 |
 | `arafa_custom.look_cart`, `look_cart_lines`, `look_checkout`, `look_address`, `look_payment`, `look_confirmation`, `look_address_on_payment`, `look_address_kanban` | One small view per page, calling `look_bag`. Styling only, no change to forms or payment. The bag shows line totals, and `lbag.js` (in `look_cart`) shows a tap on + or - at once and saves it behind | `website_sale.` + the same name | 100 |
 | `arafa_custom.look_summary`, `look_popover` | Website name in the order summary and the bag pop-up | `website_sale.cart_summary`, `website_sale.cart_popover` | 100 |
+| `arafa_custom.look_orders` | Website name on the customer's order page, linked to that design | `sale.sale_order_portal_content` | 100 |
 | `arafa_custom.look_total` | Corrects Subtotal and Total Discount in the order summary: the `ecom_enhance` view counts the number of pieces twice from 2 up. The Total was always right | `website_sale.total` | 100 |
 | `arafa_custom.look_shop` | Shop and category pages | `website_sale.products` | 100 |
 
@@ -29,6 +30,7 @@ Each page is one website view that can be switched off on its own.
   page with the sizes of all of them; with different shades they get a Shade choice. Never leave the same name, shade and
   size visible on two codes: hide one (Website Hidden). `x_website_name` on `sale.order.line` (computed) shows it beside the
   system name on orders. Install the fields before the views.
+  The "Sales: Order Confirmation" email shows it too: `mail_line_name.txt` replaces `line.product_id.name or ''` in its product cell, in each language.
 - One card with many designs inside (Solare until 2026-12-23): the design attribute's name contains "Design", its display type is Radio and
   "Show Separately on eCommerce" is off. Photos of the designs replace their codes, the first design value in stock leads
   the card and the product page, and only sizes that exist for a design are offered. With the switch on, each design gets

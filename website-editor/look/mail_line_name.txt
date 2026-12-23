@@ -1,0 +1,1 @@
+line.product_id.x_website_name + (', ' + line.product_id.x_website_shade if line.product_id.x_website_shade else '') + ''.join(' (%s)' % n for n in line.product_id.product_template_attribute_value_ids.filtered(lambda a: 'size' in a.with_context(lang='en_US').attribute_id.name.lower()).mapped('name')) if line.product_id.x_website_name else (line.product_id.name or '')
