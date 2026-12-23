@@ -113,29 +113,106 @@
       all(sec, '.o_arafa_look_stage img').forEach(function (img) {
         img.addEventListener('click', function () { open(null); });
       });
-      // Several photos: swipe, arrows or dots; changing the photo closes the product box
+      // Several photos are a stack: swiping, the arrows and the dots bring the next one forward
+      // while the current one swings out and settles behind it
       var track = sec.querySelector('.o_arafa_look_track'), looks = all(sec, '.o_arafa_look_media');
-      var arrows = all(sec, '.o_arafa_lookbtn'), dots = all(sec, '.o_arafa_look_dots button'), shown = 0;
-      function go(index) {
-        track.scrollTo({ left: looks[index].offsetLeft - looks[0].offsetLeft, behavior: 'smooth' });
-      }
-      arrows.forEach(function (el) {
-        el.addEventListener('click', function () {
-          go(Math.max(0, Math.min(looks.length - 1, shown + Number(el.dataset.dir))));
+      var arrows = all(sec, '.o_arafa_lookbtn'), dots = all(sec, '.o_arafa_look_dots button');
+      var last = looks.length - 1, shown = 0, pos = 0, frame = 0;
+      var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+      function over(a, b) { return Math.sign(a - b) === 1; }
+      function clamp(value, low, high) { return Math.max(low, Math.min(high, value)); }
+      function place(value) {
+        pos = value;
+        var width = track.clientWidth, card = looks[0].offsetWidth, back = card * 0.88 / 2;
+        var front = (width - card) * clamp(pos, 0, last) / last + card / 2;
+        looks.forEach(function (el, i) {
+          var away = i - pos, side = Math.sign(away), depth = Math.min(1, Math.abs(away));
+          var swing = Math.sin(Math.PI * depth), rest = side === 1 ? width - back : back;
+          var x = front + (rest - front) * depth + side * swing * card * 0.46 - card / 2;
+          el.style.transform = 'perspective(1400px) translateX(' + x.toFixed(2) + 'px) rotateY(' + (-side * swing * 14).toFixed(2) + 'deg) scale(' + (1 - 0.12 * depth).toFixed(4) + ')';
+          el.style.zIndex = String(100 - Math.round(Math.abs(away) * 10));
+          el.style.opacity = String(clamp(2 - Math.abs(away), 0, 1));
+          el.style.setProperty('--look-fade', (0.45 * depth).toFixed(3));
         });
-      });
-      dots.forEach(function (el, i) { el.addEventListener('click', function () { go(i); }); });
-      track.addEventListener('scroll', function () {
-        var index = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-        if (index === shown) { return; }
+      }
+      function show(index) {
         shown = index;
         var hot = sec.querySelector('.o_arafa_hot[aria-expanded=true]');
         if (hot) { if (!looks[index].contains(hot)) { open(null); } }
+        looks.forEach(function (el, i) { el.classList.toggle('o_front', i === index); });
         dots.forEach(function (el, i) {
           if (i === index) { el.setAttribute('aria-current', 'true'); } else { el.removeAttribute('aria-current'); }
         });
-        arrows.forEach(function (el) { el.disabled = el.dataset.dir === '1' ? index === looks.length - 1 : index === 0; });
-      }, { passive: true });
+        arrows.forEach(function (el) { el.disabled = el.dataset.dir === '1' ? index === last : index === 0; });
+      }
+      function go(index) {
+        var from = pos, start = 0;
+        show(index);
+        cancelAnimationFrame(frame);
+        if (calm.matches) { place(index); return; }
+        frame = requestAnimationFrame(function step(now) {
+          start = start || now;
+          var t = Math.min(1, (now - start) / 620);
+          place(from + (index - from) * (1 - Math.pow(1 - t, 3)));
+          if (t !== 1) { frame = requestAnimationFrame(step); }
+        });
+      }
+      function swipe() {
+        var drag = null, moved = false;
+        track.addEventListener('pointerdown', function (ev) {
+          moved = false;
+          if (ev.button !== 0) { return; }
+          if (!ev.isPrimary) { return; }
+          if (ev.target.closest('.o_arafa_lbox')) { return; }
+          drag = { id: ev.pointerId, x: ev.clientX, pos: pos, at: ev.timeStamp };
+        });
+        track.addEventListener('pointermove', function (ev) {
+          if (!drag) { return; }
+          if (ev.pointerId !== drag.id) { return; }
+          var dx = ev.clientX - drag.x;
+          if (!moved) {
+            if (!over(Math.abs(dx), 8)) { return; }
+            moved = true;
+            cancelAnimationFrame(frame);
+            drag.pos = pos;
+            drag.x = ev.clientX;
+            dx = 0;
+            track.setPointerCapture(ev.pointerId);
+          }
+          var to = drag.pos - dx / looks[0].offsetWidth, kept = clamp(to, 0, last);
+          place(kept + (to - kept) * 0.2);
+        });
+        function end(ev) {
+          if (!drag) { return; }
+          if (ev.pointerId !== drag.id) { return; }
+          var dx = ev.clientX - drag.x, quick = over(300, ev.timeStamp - drag.at), was = Math.round(drag.pos);
+          drag = null;
+          if (!moved) { return; }
+          var far = over(Math.abs(dx), looks[0].offsetWidth * (quick ? 0.06 : 0.22));
+          go(ev.type === 'pointerup' ? clamp(far ? was - Math.sign(dx) : was, 0, last) : Math.round(clamp(pos, 0, last)));
+        }
+        track.addEventListener('pointerup', end);
+        track.addEventListener('pointercancel', end);
+        track.addEventListener('dragstart', function (ev) { ev.preventDefault(); });
+        // A swipe is not a tap, and a tap on a photo at the back brings it forward
+        track.addEventListener('click', function (ev) {
+          var look = ev.target.closest('.o_arafa_look_media'), index = looks.indexOf(look);
+          if (moved) { moved = false; ev.preventDefault(); ev.stopPropagation(); return; }
+          if (index === -1) { return; }
+          if (index !== shown) { ev.preventDefault(); ev.stopPropagation(); go(index); }
+        }, true);
+      }
+      if (last) {
+        track.classList.add('o_ready');
+        show(0);
+        place(0);
+        swipe();
+        window.addEventListener('resize', function () { place(pos); });
+        arrows.forEach(function (el) {
+          el.addEventListener('click', function () { go(clamp(shown + Number(el.dataset.dir), 0, last)); });
+        });
+        dots.forEach(function (el, i) { el.addEventListener('click', function () { go(i); }); });
+      }
       sec.addEventListener('keydown', function (ev) {
         if (ev.key !== 'Escape') { return; }
         var hot = sec.querySelector('.o_arafa_hot[aria-expanded=true]');

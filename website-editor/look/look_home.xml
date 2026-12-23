@@ -59,9 +59,19 @@
 @media (min-width: 1100px) { #wrapwrap .o_arafa_grid { grid-template-columns: repeat(4, 1fr); gap: 24px; } }
 #wrapwrap .o_arafa_empty { padding: 32px 16px; text-align: center; color: #50453E; border: 1px dashed #D4C3BB; border-radius: 4px; margin: 20px 0 0; }
 #wrapwrap .o_arafa_more { text-align: center; margin-top: 24px; }
-#wrapwrap .o_arafa_look_track { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 12px; }
-#wrapwrap .o_arafa_look_track::-webkit-scrollbar { display: none; }
-#wrapwrap .o_arafa_look_media { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 4 / 5; background: #EFE6E3; }
+#wrapwrap .o_arafa_look { overflow: hidden; overflow: clip; }
+/* Photos are a stack: the script moves them, this is how the stack looks before it runs */
+#wrapwrap .o_arafa_look_track { position: relative; --look-peek: 0px; user-select: none; -webkit-user-select: none; }
+#wrapwrap .o_arafa_look_track.o_many { --look-peek: 28px; touch-action: pan-y pinch-zoom; }
+@media (min-width: 600px) { #wrapwrap .o_arafa_look_track.o_many { --look-peek: 72px; } }
+#wrapwrap .o_arafa_look_media { position: relative; z-index: 2; width: calc(100% - var(--look-peek)); border-radius: 12px; overflow: hidden; aspect-ratio: 4 / 5; background: #EFE6E3; box-shadow: 0 10px 30px rgba(30, 27, 25, 0.16); }
+#wrapwrap .o_arafa_look_media ~ .o_arafa_look_media { position: absolute; z-index: 1; top: 0; left: var(--look-peek); transform: scale(0.88); transform-origin: 100% 50%; }
+#wrapwrap .o_arafa_look_track.o_ready .o_arafa_look_media { left: 0; transform-origin: 50% 50%; will-change: transform; }
+#wrapwrap .o_arafa_look_media::after { content: ""; position: absolute; inset: 0; z-index: 4; background: #FAF2EE; opacity: var(--look-fade, 0); pointer-events: none; }
+#wrapwrap .o_arafa_look_media ~ .o_arafa_look_media::after { opacity: var(--look-fade, 0.45); }
+#wrapwrap .o_arafa_look_track.o_ready .o_arafa_look_media:not(.o_front) { cursor: pointer; }
+#wrapwrap .o_arafa_look_track.o_ready .o_arafa_hot { transition: opacity .25s, visibility .25s; }
+#wrapwrap .o_arafa_look_track.o_ready .o_arafa_look_media:not(.o_front) .o_arafa_hot { opacity: 0; visibility: hidden; }
 #wrapwrap .o_arafa_look_media [hidden] { display: none; }
 @media (min-width: 600px) { #wrapwrap .o_arafa_look_media { aspect-ratio: 16 / 9; } }
 #wrapwrap .o_arafa_look_stage { position: absolute; top: 0; left: 0; height: 100%; aspect-ratio: 1; transform: translateX(var(--look-x, -20%)); }

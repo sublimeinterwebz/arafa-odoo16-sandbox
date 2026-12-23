@@ -124,13 +124,13 @@
 <t t-set="looks" t-value="[
     {'img': '{{img:shop-the-look-living-2.jpg}}', 'x': '-20%', 'y': '-28%', 'alt': 'Living room with a blue chenille sofa, a grey knit throw and a beige maze-pattern carpet',
      'spots': [([55808], 44, 45), ([58583, 58578], 58, 64), ([60409], 73, 54)]},
-    {'img': '{{img:shop-the-look-living-3.jpg}}', 'x': '-13%', 'y': '-36.5%', 'alt': 'Living room with a dark blue sofa, a brown knit throw, green cushions, two mugs and a vintage-pattern carpet',
-     'spots': [([60406], 28, 50), ([38428], 64.5, 46.5), ([38342], 73, 58), ([58614], 38, 68), ([58612], 54, 68.5), ([58654], 83.5, 73.5)]}]"/>
+    {'img': '{{img:shop-the-look-living-4.jpg}}', 'x': '-13%', 'y': '-36.5%', 'alt': 'Living room with a warm grey sofa, a brown knit throw, green cushions, two mugs and a vintage-pattern carpet',
+     'spots': [([60406], 28, 50), ([38428], 64.5, 46.5), ([38335], 73, 58), ([58614], 38, 68), ([58612], 54, 68.5), ([58654], 83.5, 73.5)]}]"/>
 <section t-ignore="true" class="o_arafa_sec o_arafa_band o_arafa_look o_not_editable"><div class="container">
 <div class="o_arafa_shead"><h2 class="o_arafa_display">Shop The Look</h2><div t-if="len(looks) &gt; 1" class="o_arafa_cnav">
 <button type="button" class="o_arafa_lookbtn" data-dir="-1" aria-label="Previous look" disabled="disabled"><i class="fa fa-angle-left"/></button>
 <button type="button" class="o_arafa_lookbtn" data-dir="1" aria-label="Next look"><i class="fa fa-angle-right"/></button></div></div>
-<div class="o_arafa_look_track">
+<div t-attf-class="o_arafa_look_track#{' o_many' if len(looks) &gt; 1 else ''}">
 <div t-foreach="looks" t-as="look" class="o_arafa_look_media" role="group" t-attf-aria-label="Look #{look_index + 1} of #{len(looks)}"><div class="o_arafa_look_stage" t-attf-style="--look-x: #{look['x']}; --look-y: #{look['y']};">
 <img t-att-src="look['img']" t-att-alt="look['alt']" loading="lazy"/>
 <t t-foreach="look['spots']" t-as="spot"><t t-set="vs" t-value="Variant.search(look_dom + [('id', 'in', spot[0])], order='id desc')"/>
