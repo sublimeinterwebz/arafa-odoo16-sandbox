@@ -21,8 +21,9 @@ READ_METHODS = {"search", "search_read", "search_count", "read", "fields_get"}
 PAGE_SIZE = 20
 PRODUCT_FIELDS = ["name", "public_categ_ids", "categ_id", "description_sale", "website_published"]
 RETRY_WAITS = (2, 5, 10)  # seconds
-MIN_SPEED = 20000  # bytes a second, measured over SPEED_WINDOW seconds
-SPEED_WINDOW = 6
+MIN_SPEED = 10000  # bytes a second, measured over SPEED_WINDOW seconds
+SPEED_WINDOW = 5
+SLOW_TRIES = 12  # new connections to try before accepting a slow one
 
 
 class OdooError(Exception):
@@ -130,13 +131,14 @@ class OdooClient:
     def _read(self, model, method, *args, **kwargs):
         if method not in READ_METHODS:
             raise OdooError("Blocked: %s is not a read" % method)
-        for wait in RETRY_WAITS:
+        waits, slow = list(RETRY_WAITS), 0
+        while waits and slow < SLOW_TRIES:
             try:
                 return self._execute(model, method, list(args), dict(kwargs), timeout=30, patient=False)
             except ConnectionSlow:
-                continue
+                slow += 1
             except ConnectionDropped:
-                time.sleep(wait)
+                time.sleep(waits.pop(0))
         # The internet itself may be slow, so the last try takes as long as it needs.
         return self._execute(model, method, list(args), dict(kwargs))
 

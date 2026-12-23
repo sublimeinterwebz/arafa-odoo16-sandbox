@@ -163,7 +163,7 @@ class OdooTests(unittest.TestCase):
         self.assertEqual(client.main_photo("variant-7"), PNG)
 
     def test_a_trickling_download_is_tried_again_on_a_new_connection(self):
-        for name, value in (("SPEED_WINDOW", 0.2), ("RETRY_WAITS", (0, 0))):
+        for name, value in (("SPEED_WINDOW", 0.2), ("SLOW_TRIES", 4)):
             self.addCleanup(setattr, odoo_client, name, getattr(odoo_client, name))
             setattr(odoo_client, name, value)
         answer = json.dumps({"result": [{"image_1920": base64.b64encode(PNG).decode()}], "pad": "x" * 500}).encode()
@@ -194,14 +194,14 @@ class OdooTests(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         client = OdooClient("a", "b", url="http://127.0.0.1:%d" % server.server_address[1])
-        slow_requests = {1}
+        slow_requests = {1, 2, 3, 4}
         self.assertEqual(client.extra_photo(5), PNG)
-        self.assertEqual(len(asked), 2)
+        self.assertEqual(len(asked), 5)
         # When every connection is slow, the last try waits until it is done.
         asked.clear()
-        slow_requests = {1, 2, 3}
+        slow_requests = {1, 2, 3, 4, 5}
         self.assertEqual(client.extra_photo(5), PNG)
-        self.assertEqual(len(asked), 3)
+        self.assertEqual(len(asked), 5)
 
     def test_looks_group_sizes_of_one_colour(self):
         rows = {
