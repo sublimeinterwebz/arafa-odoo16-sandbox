@@ -18,5 +18,9 @@ views in `look/`, which hold its styles and script.
 
 Shop The Look shows fixed variants (the ones in the photo), listed with their
 marker positions in the `look` line of `page.xml`. Changing the photo
-(`shop-the-look-living-2.jpg`) means changing that line too. Prices, stock and
+(`shop-the-look-living-2.webp`, and its `-small` copy for phones) means changing that line too. Prices, stock and
 sizes are read live.
+
+Photos: the page uses the `.webp` copies (quality 72 to 74; phone 1000 px wide, desktop banners 1920 px, Shop The Look
+1500 px); the `.jpg` files are the originals. The first banner slide carries `loading="eager" fetchpriority="high"`,
+because Odoo marks every other picture as lazy. Move it along when the slides change order.

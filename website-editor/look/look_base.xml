@@ -1,5 +1,7 @@
 <t t-name="arafa_custom.look_base">
-<link t-ignore="true" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..700;1,400..700&amp;family=Raleway:wght@400;500;600;700&amp;display=swap"/>
+<!-- The fonts load beside the page, so it never waits for them -->
+<link t-ignore="true" rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..700;1,400..700&amp;family=Raleway:wght@400;500;600;700&amp;display=swap"/>
+<noscript t-ignore="true"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..700;1,400..700&amp;family=Raleway:wght@400;500;600;700&amp;display=swap"/></noscript>
 <style t-ignore="true" type="text/css">
 #wrapwrap { --ar-primary: #543825; --ar-tertiary: #6A2C18; --ar-line: #D4C3BB; background-color: #FFF8F5; color: #1E1B19; font-family: Raleway, "Helvetica Neue", Arial, sans-serif; letter-spacing: .15px; -webkit-font-smoothing: antialiased; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
 #wrapwrap input, #wrapwrap select, #wrapwrap textarea, #wrapwrap button, #wrapwrap .btn, #wrapwrap .badge, #wrapwrap .oe_currency_value, #wrapwrap .product_price, #wrapwrap .oe_price, #wrapwrap .monetary_field, #wrapwrap td, #wrapwrap th { font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }

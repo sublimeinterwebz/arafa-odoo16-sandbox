@@ -16,7 +16,9 @@ pages=f'''<data inherit_id="website.layout">
 </xpath>
 </data>'''
 base=f'''<t t-name="arafa_custom.look_base">
-<link t-ignore="true" rel="stylesheet" href="{F}"/>
+<!-- The fonts load beside the page, so it never waits for them -->
+<link t-ignore="true" rel="stylesheet" media="print" onload="this.media='all'" href="{F}"/>
+<noscript t-ignore="true"><link rel="stylesheet" href="{F}"/></noscript>
 <style t-ignore="true" type="text/css">
 {css(D+'lbase.scss')}
 </style>
@@ -228,6 +230,8 @@ lines='''<data inherit_id="website_sale.cart_lines">
 <xpath expr="//table[@id='cart_products']//td[hasclass('td-price')]/t[@t-if='line.discount']" position="replace"/>
 <!-- Fabric: the number in the box is metres -->
 <xpath expr="//table[@id='cart_products']//td[hasclass('td-product_name')]/div[1]" position="after"><div t-if="line.product_uom.category_id == request.env.ref('uom.uom_categ_length').sudo()" class="o_arafa_unit">Sold by the metre</div></xpath>
+<!-- Empty bag: a way back to the shop. It sits inside the message, so Odoo removes both together -->
+<xpath expr="//div[hasclass('js_cart_lines')][hasclass('alert-info')]" position="inside"><div class="mt-4"><a href="/shop" class="btn btn-primary">Back to the Shop</a></div></xpath>
 </data>'''
 # The client's view multiplies the discount by the number of pieces twice, so subtotal and discount were too high from 2 pieces up
 total='''<data inherit_id="website_sale.total">

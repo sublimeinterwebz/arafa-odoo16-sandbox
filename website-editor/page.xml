@@ -7,7 +7,7 @@
         <section class="s_arafa_hero o_arafa_hero" data-name="Arafa Hero" aria-label="Featured collections">
             <div class="o_arafa_slides">
                 <a class="o_arafa_slide" href="/shop/category/carpets-rugs-2">
-                    <picture><source media="(max-width: 599px)" srcset="{{img:hero-carpet-phone.jpg}}"/><img class="o_arafa_slide_img" src="{{img:hero-carpet-desktop.jpg}}" alt="Blush carpet with a brown patterned border in a bright living room with a beige sofa and oak coffee table" style="--photo-y: 60%; --photo-y-phone: 84.1%;"/></picture>
+                    <picture><source media="(max-width: 599px)" srcset="{{img:hero-carpet-phone.webp}}"/><img loading="eager" fetchpriority="high" class="o_arafa_slide_img" src="{{img:hero-carpet-desktop.webp}}" alt="Blush carpet with a brown patterned border in a bright living room with a beige sofa and oak coffee table" style="--photo-y: 60%; --photo-y-phone: 84.1%;"/></picture>
                     <div class="o_arafa_slide_caption">
                         <div class="container">
                             <span class="o_arafa_label o_arafa_slide_label">Carpets &amp; Rugs</span>
@@ -16,7 +16,7 @@
                     </div>
                 </a>
                 <a class="o_arafa_slide" href="/shop/category/home-fabrics-4">
-                    <picture><source media="(max-width: 599px)" srcset="{{img:hero-fabrics-phone.jpg}}"/><img class="o_arafa_slide_img" src="{{img:hero-fabrics-desktop.jpg}}" alt="Sand linen-weave sofa with white, green and plum cushions beside a table with fabric samples" style="--photo-y: 0%; --photo-y-phone: 99.8%;"/></picture>
+                    <picture><source media="(max-width: 599px)" srcset="{{img:hero-fabrics-phone.webp}}"/><img class="o_arafa_slide_img" src="{{img:hero-fabrics-desktop.webp}}" alt="Sand linen-weave sofa with white, green and plum cushions beside a table with fabric samples" style="--photo-y: 0%; --photo-y-phone: 99.8%;"/></picture>
                     <div class="o_arafa_slide_caption">
                         <div class="container">
                             <span class="o_arafa_label o_arafa_slide_label">Home Fabrics</span>
@@ -34,7 +34,7 @@
                     </div>
                 </a>
                 <a class="o_arafa_slide" href="/shop/category/linens-decor-9">
-                    <picture><source media="(max-width: 599px)" srcset="{{img:hero-bed-bath-phone.jpg}}"/><img class="o_arafa_slide_img" src="{{img:hero-bed-bath-desktop.jpg}}" alt="Sunlit bedroom with striped blue, sand and white bedding, beside an open bathroom door" style="--photo-y: 54.1%; --photo-y-phone: 81.7%;"/></picture>
+                    <picture><source media="(max-width: 599px)" srcset="{{img:hero-bed-bath-phone.webp}}"/><img class="o_arafa_slide_img" src="{{img:hero-bed-bath-desktop.webp}}" alt="Sunlit bedroom with striped blue, sand and white bedding, beside an open bathroom door" style="--photo-y: 54.1%; --photo-y-phone: 81.7%;"/></picture>
                     <div class="o_arafa_slide_caption">
                         <div class="container">
                             <span class="o_arafa_label o_arafa_slide_label">Bed &amp; Bath</span>
@@ -43,7 +43,7 @@
                     </div>
                 </a>
                 <a class="o_arafa_slide" href="/shop/category/cook-dine-6">
-                    <picture><source media="(max-width: 599px)" srcset="{{img:hero-dining-phone.jpg}}"/><img class="o_arafa_slide_img" src="{{img:hero-dining-desktop.jpg}}" alt="Dining table set with sage green bowls, beige plates and white mugs on a printed linen tablecloth" style="--photo-y: 30%; --photo-y-phone: 23.6%;"/></picture>
+                    <picture><source media="(max-width: 599px)" srcset="{{img:hero-dining-phone.webp}}"/><img class="o_arafa_slide_img" src="{{img:hero-dining-desktop.webp}}" alt="Dining table set with sage green bowls, beige plates and white mugs on a printed linen tablecloth" style="--photo-y: 30%; --photo-y-phone: 23.6%;"/></picture>
                     <div class="o_arafa_slide_caption">
                         <div class="container">
                             <span class="o_arafa_label o_arafa_slide_label">Cook &amp; Dining Ware</span>
@@ -120,17 +120,17 @@
 <!-- ?v= makes the product page open on this exact design -->
 <t t-set="look_url" t-value="lambda v: v.website_url.replace('#', '?v=%s#' % v.id)"/>
 <t t-set="looks" t-value="[
-    {'img': '{{img:shop-the-look-living-2.jpg}}', 'x': '-20%', 'y': '-28%', 'alt': 'Living room with a blue chenille sofa, a grey knit throw and a beige maze-pattern carpet',
+    {'img': '{{img:shop-the-look-living-2.webp}}', 'small': '{{img:shop-the-look-living-2-small.webp}}', 'x': '-20%', 'y': '-28%', 'alt': 'Living room with a blue chenille sofa, a grey knit throw and a beige maze-pattern carpet',
      'spots': [([55808], 44, 45), ([58583, 58578], 58, 64), ([60409], 73, 54)]},
-    {'img': '{{img:shop-the-look-living-4.jpg}}', 'x': '-13%', 'y': '-36.5%', 'alt': 'Living room with a warm grey sofa, a brown knit throw, green cushions, two mugs and a vintage-pattern carpet',
+    {'img': '{{img:shop-the-look-living-4.webp}}', 'small': '{{img:shop-the-look-living-4-small.webp}}', 'x': '-13%', 'y': '-36.5%', 'alt': 'Living room with a warm grey sofa, a brown knit throw, green cushions, two mugs and a vintage-pattern carpet',
      'spots': [([60406], 28, 50), ([38428], 64.5, 46.5), ([38335], 73, 58), ([58614], 38, 68), ([58612], 54, 68.5), ([58654], 83.5, 73.5)]},
-    {'img': '{{img:shop-the-look-bedroom.jpg}}', 'x': '-15%', 'y': '-27%', 'alt': 'Bedroom with a blue striped duvet cover, a white quilted duvet, a navy thermos jug on the bedside table and a beige carpet',
+    {'img': '{{img:shop-the-look-bedroom.webp}}', 'small': '{{img:shop-the-look-bedroom-small.webp}}', 'x': '-15%', 'y': '-27%', 'alt': 'Bedroom with a blue striped duvet cover, a white quilted duvet, a navy thermos jug on the bedside table and a beige carpet',
      'spots': [([59729], 32, 40.5), ([60379], 47, 54), ([57145], 82, 47), ([58401], 84, 75)]}]"/>
 <section t-ignore="true" class="o_arafa_sec o_arafa_band o_arafa_look o_not_editable"><div class="container">
 <div class="o_arafa_shead"><h2 class="o_arafa_display">Shop The Look</h2></div>
 <div t-attf-class="o_arafa_look_track#{' o_many' if len(looks) &gt; 1 else ''}">
 <div t-foreach="looks" t-as="look" class="o_arafa_look_media" role="group" t-attf-aria-label="Look #{look_index + 1} of #{len(looks)}"><div class="o_arafa_look_stage" t-attf-style="--look-x: #{look['x']}; --look-y: #{look['y']};">
-<img t-att-src="look['img']" t-att-alt="look['alt']" loading="lazy"/>
+<picture><source media="(max-width: 599px)" t-att-srcset="look['small']"/><img t-att-src="look['img']" t-att-alt="look['alt']" loading="lazy"/></picture>
 <t t-foreach="look['spots']" t-as="spot"><t t-set="vs" t-value="Variant.search(look_dom + [('id', 'in', spot[0])], order='id desc')"/>
 <button t-if="vs" type="button" class="o_arafa_hot" t-attf-data-index="#{look_index}-#{spot_index}" t-att-style="'left: %s%%; top: %s%%;' % (spot[1], spot[2])" aria-expanded="false" t-att-aria-controls="'o_arafa_look_%s_%s' % (look_index, spot_index)" t-att-aria-label="'Show %s' % (vs[0].x_website_name or vs[0].name)"><span/></button></t></div>
 <t t-foreach="look['spots']" t-as="spot"><t t-set="vs" t-value="Variant.search(look_dom + [('id', 'in', spot[0])], order='id desc')"/>
