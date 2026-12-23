@@ -12,32 +12,138 @@
     // Odoo keeps the count here for the next page
     try { sessionStorage.setItem('website_sale_cart_quantity', count); } catch (e) { return; }
   }
+  function over(a, b) { return Math.sign(a - b) === 1; }
+  // Moves a row of slides round and round: after the last comes the first, and the other way about.
+  // The position runs on without end. place(position) draws it, show(slide) marks the slide in front.
+  function ring(track, count, step, place, show) {
+    var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var pos = 0, goal = 0, frame = 0, drag = null, moved = false;
+    function slide(at) { return ((Math.round(at) % count) + count) % count; }
+    function draw(at) { pos = at; place(at); }
+    function go(to) {
+      var from = pos, start = 0;
+      goal = to;
+      show(slide(to));
+      cancelAnimationFrame(frame);
+      if (calm.matches) { draw(to); return; }
+      frame = requestAnimationFrame(function next(now) {
+        start = start || now;
+        var t = Math.min(1, (now - start) / 620);
+        draw(from + (to - from) * (1 - Math.pow(1 - t, 3)));
+        if (t !== 1) { frame = requestAnimationFrame(next); }
+      });
+    }
+    track.addEventListener('pointerdown', function (ev) {
+      moved = false;
+      if (ev.button !== 0) { return; }
+      if (!ev.isPrimary) { return; }
+      if (ev.target.closest('.o_arafa_lbox')) { return; }
+      drag = { id: ev.pointerId, x: ev.clientX, pos: pos, at: ev.timeStamp };
+    });
+    track.addEventListener('pointermove', function (ev) {
+      if (!drag) { return; }
+      if (ev.pointerId !== drag.id) { return; }
+      var dx = ev.clientX - drag.x;
+      if (!moved) {
+        if (!over(Math.abs(dx), 8)) { return; }
+        moved = true;
+        cancelAnimationFrame(frame);
+        drag.pos = pos;
+        drag.x = ev.clientX;
+        dx = 0;
+        track.setPointerCapture(ev.pointerId);
+      }
+      draw(drag.pos - Math.max(-1, Math.min(1, dx / step())));
+    });
+    function end(ev) {
+      if (!drag) { return; }
+      if (ev.pointerId !== drag.id) { return; }
+      var dx = (ev.clientX - drag.x) / step(), quick = over(300, ev.timeStamp - drag.at), was = Math.round(drag.pos);
+      drag = null;
+      if (!moved) { return; }
+      if (ev.type !== 'pointerup') { go(Math.round(pos)); return; }
+      go(over(Math.abs(dx), quick ? 0.06 : 0.22) ? was - Math.sign(dx) : was);
+    }
+    track.addEventListener('pointerup', end);
+    track.addEventListener('pointercancel', end);
+    track.addEventListener('dragstart', function (ev) { ev.preventDefault(); });
+    // A swipe is not a tap
+    track.addEventListener('click', function (ev) {
+      if (!moved) { return; }
+      moved = false;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+    }, true);
+    // Sideways on a trackpad: one slide for each swipe
+    var pushed = 0, still = 0, done = false;
+    track.addEventListener('wheel', function (ev) {
+      if (!over(Math.abs(ev.deltaX), Math.abs(ev.deltaY))) { return; }
+      ev.preventDefault();
+      clearTimeout(still);
+      still = setTimeout(function () { pushed = 0; done = false; }, 140);
+      pushed += ev.deltaX * Math.sign(step());
+      if (done ? true : !over(Math.abs(pushed), 30)) { return; }
+      done = true;
+      go(goal + Math.sign(pushed));
+    }, { passive: false });
+    window.addEventListener('resize', function () { place(pos); });
+    show(0);
+    draw(0);
+    return {
+      by: function (move) { go(goal + move); },
+      // The short way round
+      to: function (index) { go(goal + turn(index - goal, count)); }
+    };
+  }
+  // How far a slide is from the front, counted the short way round
+  function turn(away, count) { return ((away + count / 2) % count + count) % count - count / 2; }
   function init() {
-    // Hero: dots follow the swipe and choose a slide
+    // Hero: swipe round and round; dots follow and choose a slide
     all(document, '.o_arafa_hero').forEach(function (hero) {
       var track = hero.querySelector('.o_arafa_slides');
       var box = hero.querySelector('.o_arafa_dots');
       if (!track) { return; }
       if (!box) { return; }
       box.innerHTML = '';
-      var dots = all(track, '.o_arafa_slide').map(function (slide, i) {
+      var slides = all(track, '.o_arafa_slide'), wheel = null;
+      function mark(index) {
+        all(box, '.o_arafa_dot').forEach(function (dot, i) { dot.setAttribute('aria-selected', i === index ? 'true' : 'false'); });
+      }
+      slides.forEach(function (slide, i) {
         var dot = document.createElement('button');
         var label = slide.querySelector('.o_arafa_slide_label');
         dot.type = 'button';
         dot.className = 'o_arafa_dot';
         dot.setAttribute('role', 'tab');
         dot.setAttribute('aria-label', 'Slide ' + (i + 1) + (label ? ': ' + label.textContent.trim() : ''));
-        dot.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
         dot.addEventListener('click', function () {
-          track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' });
+          if (wheel) { wheel.to(i); } else { track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' }); }
         });
         box.appendChild(dot);
-        return dot;
       });
-      track.addEventListener('scroll', function () {
-        var index = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-        dots.forEach(function (dot, i) { dot.setAttribute('aria-selected', i === index ? 'true' : 'false'); });
-      }, { passive: true });
+      mark(0);
+      // In the website editor (a frame) the slides stay a plain row, so nothing of this is saved with the page
+      if (window.self !== window.top ? true : slides.length === 1) {
+        track.addEventListener('scroll', function () {
+          mark(Math.round(track.scrollLeft / Math.max(1, track.clientWidth)));
+        }, { passive: true });
+        return;
+      }
+      track.classList.add('o_ring');
+      track.scrollLeft = 0;
+      function step() { return track.clientWidth * (getComputedStyle(track).direction === 'rtl' ? -1 : 1); }
+      wheel = ring(track, slides.length, step, function (pos) {
+        var size = step(), gone = Math.round((pos - Math.floor(pos)) * size);
+        slides.forEach(function (slide, i) {
+          var away = turn(i - Math.floor(pos), slides.length);
+          // The one that has just left on the near side, not at the far end
+          if (away === slides.length / -2) { away = -away; }
+          slide.style.transform = 'translateX(' + ((away - i) * size - gone) + 'px)';
+        });
+      }, function (index) {
+        mark(index);
+        slides.forEach(function (slide, i) { slide.inert = i !== index; });
+      });
     });
     // Category carousel arrows
     all(document, '.o_arafa_cbtn').forEach(function (btn) {
@@ -114,24 +220,19 @@
         img.addEventListener('click', function () { open(null); });
       });
       // Several photos are a stack: swiping, the arrows and the dots bring the next one forward
-      // while the current one swings out and settles behind it
+      // while the current one swings out and settles behind it. The stack goes round without end.
       var track = sec.querySelector('.o_arafa_look_track'), looks = all(sec, '.o_arafa_look_media');
-      var arrows = all(sec, '.o_arafa_lookbtn'), dots = all(sec, '.o_arafa_look_dots button');
-      var last = looks.length - 1, shown = 0, pos = 0, frame = 0;
-      var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-      function over(a, b) { return Math.sign(a - b) === 1; }
-      function clamp(value, low, high) { return Math.max(low, Math.min(high, value)); }
-      function place(value) {
-        pos = value;
+      var arrows = all(sec, '.o_arafa_lookbtn'), dots = all(sec, '.o_arafa_look_dots button'), shown = 0;
+      function place(pos) {
         var width = track.clientWidth, card = looks[0].offsetWidth, back = card * 0.88 / 2;
-        var front = (width - card) * clamp(pos, 0, last) / last + card / 2;
         looks.forEach(function (el, i) {
-          var away = i - pos, side = Math.sign(away), depth = Math.min(1, Math.abs(away));
+          var away = turn(i - pos, looks.length), side = Math.sign(away), depth = Math.min(1, Math.abs(away));
           var swing = Math.sin(Math.PI * depth), rest = side === 1 ? width - back : back;
-          var x = front + (rest - front) * depth + side * swing * card * 0.46 - card / 2;
+          var x = width / 2 + (rest - width / 2) * depth + side * swing * card * 0.46 - card / 2;
           el.style.transform = 'perspective(1400px) translateX(' + x.toFixed(2) + 'px) rotateY(' + (-side * swing * 14).toFixed(2) + 'deg) scale(' + (1 - 0.12 * depth).toFixed(4) + ')';
           el.style.zIndex = String(100 - Math.round(Math.abs(away) * 10));
-          el.style.opacity = String(clamp(2 - Math.abs(away), 0, 1));
+          // Changes sides unseen, behind the others
+          el.style.opacity = String(Math.max(0, Math.min(1, 3 - 2 * Math.abs(away))));
           el.style.setProperty('--look-fade', (0.45 * depth).toFixed(3));
         });
       }
@@ -143,75 +244,21 @@
         dots.forEach(function (el, i) {
           if (i === index) { el.setAttribute('aria-current', 'true'); } else { el.removeAttribute('aria-current'); }
         });
-        arrows.forEach(function (el) { el.disabled = el.dataset.dir === '1' ? index === last : index === 0; });
       }
-      function go(index) {
-        var from = pos, start = 0;
-        show(index);
-        cancelAnimationFrame(frame);
-        if (calm.matches) { place(index); return; }
-        frame = requestAnimationFrame(function step(now) {
-          start = start || now;
-          var t = Math.min(1, (now - start) / 620);
-          place(from + (index - from) * (1 - Math.pow(1 - t, 3)));
-          if (t !== 1) { frame = requestAnimationFrame(step); }
-        });
-      }
-      function swipe() {
-        var drag = null, moved = false;
-        track.addEventListener('pointerdown', function (ev) {
-          moved = false;
-          if (ev.button !== 0) { return; }
-          if (!ev.isPrimary) { return; }
-          if (ev.target.closest('.o_arafa_lbox')) { return; }
-          drag = { id: ev.pointerId, x: ev.clientX, pos: pos, at: ev.timeStamp };
-        });
-        track.addEventListener('pointermove', function (ev) {
-          if (!drag) { return; }
-          if (ev.pointerId !== drag.id) { return; }
-          var dx = ev.clientX - drag.x;
-          if (!moved) {
-            if (!over(Math.abs(dx), 8)) { return; }
-            moved = true;
-            cancelAnimationFrame(frame);
-            drag.pos = pos;
-            drag.x = ev.clientX;
-            dx = 0;
-            track.setPointerCapture(ev.pointerId);
-          }
-          var to = drag.pos - dx / looks[0].offsetWidth, kept = clamp(to, 0, last);
-          place(kept + (to - kept) * 0.2);
-        });
-        function end(ev) {
-          if (!drag) { return; }
-          if (ev.pointerId !== drag.id) { return; }
-          var dx = ev.clientX - drag.x, quick = over(300, ev.timeStamp - drag.at), was = Math.round(drag.pos);
-          drag = null;
-          if (!moved) { return; }
-          var far = over(Math.abs(dx), looks[0].offsetWidth * (quick ? 0.06 : 0.22));
-          go(ev.type === 'pointerup' ? clamp(far ? was - Math.sign(dx) : was, 0, last) : Math.round(clamp(pos, 0, last)));
-        }
-        track.addEventListener('pointerup', end);
-        track.addEventListener('pointercancel', end);
-        track.addEventListener('dragstart', function (ev) { ev.preventDefault(); });
-        // A swipe is not a tap, and a tap on a photo at the back brings it forward
-        track.addEventListener('click', function (ev) {
-          var look = ev.target.closest('.o_arafa_look_media'), index = looks.indexOf(look);
-          if (moved) { moved = false; ev.preventDefault(); ev.stopPropagation(); return; }
-          if (index === -1) { return; }
-          if (index !== shown) { ev.preventDefault(); ev.stopPropagation(); go(index); }
-        }, true);
-      }
-      if (last) {
+      if (looks.length !== 1) {
         track.classList.add('o_ready');
-        show(0);
-        place(0);
-        swipe();
-        window.addEventListener('resize', function () { place(pos); });
+        var stack = ring(track, looks.length, function () { return looks[0].offsetWidth; }, place, show);
         arrows.forEach(function (el) {
-          el.addEventListener('click', function () { go(clamp(shown + Number(el.dataset.dir), 0, last)); });
+          el.disabled = false;
+          el.addEventListener('click', function () { stack.by(Number(el.dataset.dir)); });
         });
-        dots.forEach(function (el, i) { el.addEventListener('click', function () { go(i); }); });
+        dots.forEach(function (el, i) { el.addEventListener('click', function () { stack.to(i); }); });
+        // A tap on a photo at the back brings it forward
+        track.addEventListener('click', function (ev) {
+          var index = looks.indexOf(ev.target.closest('.o_arafa_look_media'));
+          if (index === -1) { return; }
+          if (index !== shown) { ev.preventDefault(); ev.stopPropagation(); stack.to(index); }
+        }, true);
       }
       sec.addEventListener('keydown', function (ev) {
         if (ev.key !== 'Escape') { return; }

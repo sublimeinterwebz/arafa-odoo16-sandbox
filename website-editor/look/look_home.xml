@@ -13,6 +13,8 @@
 #wrapwrap .o_arafa_band { background-color: #FAF2EE; border-top: 1px solid #D4C3BB; border-bottom: 1px solid #D4C3BB; }
 #wrapwrap .o_arafa_shead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 #wrapwrap .o_arafa_shead .o_arafa_display { margin-bottom: 0; }
+#wrapwrap .o_arafa_slides.o_ring { overflow: hidden; scroll-snap-type: none; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; cursor: grab; }
+#wrapwrap .o_arafa_slides.o_ring .o_arafa_slide { will-change: transform; }
 #wrapwrap .o_arafa_hero { position: relative; background-color: #34302D; color: #fff; }
 #wrapwrap .o_arafa_slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 #wrapwrap .o_arafa_slides::-webkit-scrollbar { display: none; }
@@ -62,9 +64,9 @@
 #wrapwrap .o_arafa_look { overflow: hidden; overflow: clip; }
 /* Photos are a stack: the script moves them, this is how the stack looks before it runs */
 #wrapwrap .o_arafa_look_track { position: relative; --look-peek: 0px; user-select: none; -webkit-user-select: none; }
-#wrapwrap .o_arafa_look_track.o_many { --look-peek: 28px; touch-action: pan-y pinch-zoom; }
-@media (min-width: 600px) { #wrapwrap .o_arafa_look_track.o_many { --look-peek: 72px; } }
-#wrapwrap .o_arafa_look_media { position: relative; z-index: 2; width: calc(100% - var(--look-peek)); border-radius: 12px; overflow: hidden; aspect-ratio: 4 / 5; background: #EFE6E3; box-shadow: 0 10px 30px rgba(30, 27, 25, 0.16); }
+#wrapwrap .o_arafa_look_track.o_many { --look-peek: 36px; touch-action: pan-y pinch-zoom; }
+@media (min-width: 600px) { #wrapwrap .o_arafa_look_track.o_many { --look-peek: 96px; } }
+#wrapwrap .o_arafa_look_media { position: relative; z-index: 2; left: calc(var(--look-peek) / 2); margin: 0 auto 0 0; width: calc(100% - var(--look-peek)); border-radius: 12px; overflow: hidden; aspect-ratio: 4 / 5; background: #EFE6E3; box-shadow: 0 10px 30px rgba(30, 27, 25, 0.16); }
 #wrapwrap .o_arafa_look_media ~ .o_arafa_look_media { position: absolute; z-index: 1; top: 0; left: var(--look-peek); transform: scale(0.88); transform-origin: 100% 50%; }
 #wrapwrap .o_arafa_look_track.o_ready .o_arafa_look_media { left: 0; transform-origin: 50% 50%; will-change: transform; }
 #wrapwrap .o_arafa_look_media::after { content: ""; position: absolute; inset: 0; z-index: 4; background: #FAF2EE; opacity: var(--look-fade, 0); pointer-events: none; }
