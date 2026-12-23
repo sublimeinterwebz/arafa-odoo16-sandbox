@@ -54,3 +54,6 @@ and publish it, and link the "Home" menu to the old page again.
 
 ## Burger menu
 `lmenu.js` and the end of `lbase.scss` (both go into look_base): under 992 px the menu lies under the site and pushes it aside. It reads its links from Odoo's own header menu.
+
+## Search
+`lsearch.js` (in look_base) searches the list on /search-list, made by `look_search.xml` with the facts of every `look_card`. Popular searches: the first lines of `look_search.xml`.

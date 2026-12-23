@@ -21,6 +21,9 @@ base=f'''<t t-name="arafa_custom.look_base">
 {css(D+'lbase.scss')}
 </style>
 <script t-ignore="true" type="text/javascript">
+{open(D+'lsearch.js').read()}
+</script>
+<script t-ignore="true" type="text/javascript">
 {open(D+'lbase.js').read()}
 </script>
 <script t-ignore="true" type="text/javascript">

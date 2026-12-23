@@ -219,13 +219,13 @@ $ar-head-gap: 20px;
             transform: translate(-50%, -50%);
             margin: 0 !important;
             padding: 12px 4px;
-            font: 500 20px/1 $ar-serif;
+            font: 500 22px/1 $ar-serif;
             letter-spacing: .3px;
             text-transform: uppercase;
             white-space: nowrap;
             color: $ar-ink;
-            @media (max-width: 359.98px) { font-size: 17px; }
-            @media (min-width: 992px) { font-size: 22px; }
+            @media (max-width: 359.98px) { font-size: 18px; }
+            @media (min-width: 992px) { font-size: 24px; }
         }
         .nav-link {
             color: $ar-ink;
@@ -515,16 +515,6 @@ $ar-head-gap: 20px;
             @include ar-lining;
         }
     }
-    .o_arafa_search {
-        display: flex;
-        width: 100%;
-        gap: 8px;
-        padding: 10px 15px 12px;
-        margin: 0 auto;
-        max-width: 720px;
-        &[hidden] { display: none; }
-        input { flex: 1; min-width: 0; }
-    }
     // Bag icon everywhere, as in the design
     .fa-shopping-cart::before { content: "\f290"; }
 }
@@ -803,3 +793,64 @@ $ar-head-gap: 20px;
     #wrapwrap, .o_arafa_menu_shade, .o_arafa_menu .o_inner { transition: transform .38s $ar-ease, opacity .38s $ar-ease; }
 }
 @media (prefers-reduced-motion: reduce) { .o_arafa_menu * { transition: none !important; } }
+
+// ---- Search panel ---------------------------------------------------------
+// Slides down from the top (lsearch.js), over the site, so it sits outside #wrapwrap.
+.o_arafa_search {
+    position: fixed; inset: 0 0 auto; z-index: 1100; display: flex; flex-direction: column; max-height: 100vh;
+    border-radius: 0 0 16px 16px; background: $ar-bg; color: $ar-ink; font-family: $ar-sans; letter-spacing: .15px; -webkit-font-smoothing: antialiased;
+    transform: translateY(-100%); visibility: hidden; transition: transform .38s $ar-ease, visibility 0s .38s;
+    @include ar-lining;
+    button { padding: 0; border: 0; background: none; color: inherit; -webkit-tap-highlight-color: transparent; }
+    a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+    :focus-visible { outline: 2px solid $ar-primary; outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    .o_bar, .o_found { width: 100%; max-width: 1200px; margin: 0 auto; }
+    .o_bar { flex: none; position: relative; display: flex; align-items: center; height: 72px; padding: 0 16px;
+        &::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 1.5px; background: $ar-ink; }
+        .fa { flex: none; width: 32px; font-size: 18px; }
+        input { flex: 1; min-width: 0; height: 56px; padding: 0; border: 0; border-radius: 0; background: none; color: $ar-ink; font: 500 20px/28px $ar-serif; @include ar-lining; outline: 0; box-shadow: none; }
+        @media (max-width: 359.98px) { input { font-size: 18px; } }
+        input::placeholder { color: $ar-outline; opacity: 1; }
+    }
+    .o_clear { flex: none; height: 44px; padding: 0 8px !important; font: 600 13px/18px $ar-sans; color: $ar-ink2 !important; text-decoration: underline; text-underline-offset: 3px; }
+    // Same sign as in the menu
+    .o_close { position: relative; flex: none; width: 44px; height: 44px; margin-inline-end: -12px;
+        &::before, &::after { content: ""; position: absolute; top: 50%; left: 50%; width: 20px; height: 1.5px; margin: -.75px 0 0 -10px; background: currentColor; transform: rotate(45deg); }
+        &::after { transform: rotate(-45deg); }
+    }
+    .o_found { flex: 1 1 auto; min-height: 0; padding: 4px 16px 24px; overflow-y: auto; overscroll-behavior: contain; }
+    h2 { display: flex; justify-content: space-between; margin: 20px 0 12px; @include ar-label; color: $ar-tertiary; span { color: $ar-ink2; } }
+    .o_note { margin: 20px 0 0; font: 500 15px/22px $ar-sans; color: $ar-ink2; }
+    .o_pills { display: flex; flex-wrap: wrap; gap: 8px;
+        a, button { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid $ar-line; border-radius: 20px; font: 500 14px/20px $ar-sans; &:hover { border-color: $ar-primary; } }
+    }
+    .o_tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+    .o_row { display: flex; gap: 12px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none; &::-webkit-scrollbar { display: none; } .o_tile { flex: 0 0 38%; scroll-snap-align: start; } }
+    .o_tile { min-width: 0;
+        .o_pic { display: block; aspect-ratio: 1; margin-bottom: 8px; border: 1px solid $ar-line; border-radius: 4px; overflow: hidden; background: $ar-s-lowest; }
+        img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        b { @include ar-ellipsis; font: 600 14px/20px $ar-sans; }
+        small { @include ar-ellipsis; font: 500 13px/18px $ar-sans; color: $ar-ink2; }
+        .o_price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; font: 500 13px/18px $ar-sans; }
+        strong { font-weight: 600; color: $ar-tertiary; }
+        del { color: $ar-outline; font-size: 12px; }
+        em { font-style: normal; color: $ar-ink2; }
+    }
+    .o_all { display: block; width: 100%; max-width: 360px; min-height: 48px; margin: 24px auto 0; border: 1px solid $ar-line !important; border-radius: 2px; @include ar-label-lg; &:hover { border-color: $ar-primary !important; } }
+    .o_wait { margin-top: 20px; i { aspect-ratio: 1; border-radius: 4px; background: $ar-s-high; animation: o_arafa_wait 1s ease-in-out infinite alternate; } }
+    @media (min-width: 600px) { .o_tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .o_row .o_tile { flex-basis: 22%; } }
+    @include ar-desktop {
+        .o_bar { height: 88px; input { font-size: 26px; line-height: 36px; } }
+        .o_tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+        // One line of best sellers, nothing to scroll with a mouse
+        .o_row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); overflow: visible; .o_tile:nth-child(n + 7) { display: none; } }
+    }
+}
+@keyframes o_arafa_wait { from { opacity: .5; } to { opacity: 1; } }
+.o_arafa_search_shade { position: fixed; inset: 0; z-index: 1099; background: rgba(30, 27, 25, .4); opacity: 0; visibility: hidden; transition: opacity .38s, visibility 0s .38s; cursor: pointer; touch-action: none; }
+.o_arafa_search_on {
+    .o_arafa_search { transform: none; visibility: visible; transition: transform .38s $ar-ease; }
+    .o_arafa_search_shade { opacity: 1; visibility: visible; transition: opacity .38s; }
+}
+@media (prefers-reduced-motion: reduce) { .o_arafa_search, .o_arafa_search_shade, .o_arafa_search * { transition: none !important; animation: none !important; } }

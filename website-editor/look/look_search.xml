@@ -1,0 +1,14 @@
+<t t-name="arafa_custom.look_search">
+<!-- What the search panel (lsearch.js) looks through: every card of the shop, the categories and the popular searches.
+     It is a page of its own (/search-list), fetched when a visitor opens the search. -->
+<!-- POPULAR SEARCHES: edit this list to change them. A word that finds nothing in stock is left out by itself. -->
+<t t-set="popular" t-value="['Vintage', 'Solare', 'Duvet covers', 'Mugs', 'Tablecloths', 'Chenille']"/>
+<t t-set="_found" t-value="request.env['product.template'].search(website.sale_product_domain() + [('is_published', '=', True)], order=website.shop_default_sort + ', id desc')"/>
+<t t-set="card_batch" t-value="_found.ids"/><t t-set="card_variants" t-value="_found.product_variant_ids.ids"/>
+<t t-set="card_index" t-value="[]"/>
+<t t-foreach="_found" t-as="_t"><t t-set="_seen" t-value="[]"/>
+<t t-foreach="_t.get_ecom_virtual_cards()" t-as="_c"><t t-set="_own" t-value="request.env['product.product'].browse(int(_c.website_url.split('?v=')[1].split('#')[0])).x_website_name if '?v=' in _c.website_url else False"/>
+<t t-if="not _own or _own not in _seen"><t t-set="_done" t-value="_seen.append(_own)"/><t t-call="arafa_custom.look_card"><t t-set="card" t-value="_c"/></t></t></t></t>
+<t t-set="_cats" t-value="request.env['product.public.category'].search(website.website_domain())"/>
+<pre id="o_arafa_list" t-esc="json.dumps({'popular': popular, 'currency': website.currency_id.symbol, 'categories': [{'id': c.id, 'name': c.name.strip(), 'parent': c.parent_id.id or 0, 'url': '/shop/category/' + slug(c)} for c in _cats], 'products': card_index})"/>
+</t>

@@ -274,21 +274,7 @@
     count();
     toggler.parentNode.insertBefore(tools, toggler);
     if (qty) { new MutationObserver(count).observe(qty, { childList: true, characterData: true, subtree: true }); }
-    var form = make('form', 'o_arafa_search', toggler.closest('nav').parentNode);
-    form.action = '/shop';
-    form.hidden = true;
-    var input = make('input', 'form-control', form);
-    input.type = 'search';
-    input.name = 'search';
-    input.placeholder = 'Search products';
-    input.setAttribute('aria-label', 'Search products');
-    var go = make('button', 'btn btn-primary', form);
-    go.textContent = 'Search';
-    find.addEventListener('click', function () {
-      form.hidden = !form.hidden;
-      find.setAttribute('aria-expanded', form.hidden ? 'false' : 'true');
-      if (!form.hidden) { input.focus(); }
-    });
+    window.o_arafa_search(find);
   }
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
 })();
