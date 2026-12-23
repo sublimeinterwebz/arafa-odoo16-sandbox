@@ -8,6 +8,8 @@ import hashlib
 import json
 import os
 import re
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -33,6 +35,10 @@ def image_type(data):
     return None
 
 
+def is_scene(job):
+    return job.get("type") == "scene"
+
+
 def write_json(path, data):
     handle, temporary = tempfile.mkstemp(dir=str(path.parent))
     with os.fdopen(handle, "w", encoding="utf-8") as file:
@@ -54,7 +60,15 @@ class Store:
             saved = json.loads(self.templates_file.read_text("utf-8"))
             if prompts.valid_templates(saved):
                 self.templates = saved
+            else:
+                # Templates from an earlier version don't fit, but may hold someone's wording.
+                os.replace(str(self.templates_file), str(self.folder / "prompt-templates-old.json"))
         for job in self.jobs:
+            if "shape" not in job:
+                job.update(shape="portrait", shot=None)
+                job["facts"]["kind"] = prompts.OLD_KINDS.get(job["facts"]["kind"], job["facts"]["kind"])
+                if not job["prompt_edited"]:
+                    self._rebuild(job)
             for result in job["results"]:
                 # The product page only shows photos attached to variants, so photos an
                 # earlier version put on the product itself have to be uploaded again.
@@ -92,9 +106,16 @@ class Store:
 
     @staticmethod
     def _update_done(job):
-        """A job is done once a photo is in the store and none is waiting."""
+        """A product is done once a photo is in the store and none is waiting.
+
+        A combined photo is done once one is approved, because where it goes is
+        decided in the Upload step.
+        """
         statuses = {r["status"] for r in job["results"]}
-        job["done"] = "uploaded" in statuses and not statuses & {"new", "approved"}
+        if is_scene(job):
+            job["done"] = bool(statuses & {"approved", "uploaded"}) and "new" not in statuses
+        else:
+            job["done"] = "uploaded" in statuses and not statuses & {"new", "approved"}
 
     def reopen_job(self, job_id):
         with self.lock:
@@ -102,7 +123,13 @@ class Store:
             self.save()
 
     def _rebuild(self, job):
-        job["prompt"] = prompts.build_prompt(self.templates, job["name"], job["facts"], job["scene"])
+        if is_scene(job):
+            job["mixed_rooms"] = prompts.room_type(item["facts"]["kind"] for item in job["items"]) == "home"
+            job["prompt"] = prompts.build_scene_prompt(self.templates, job["items"], job["scene"], job["shape"])
+        else:
+            job["prompt"] = prompts.build_prompt(
+                self.templates, job["name"], job["look"], job["facts"], job["shot"], job["shape"]
+            )
         job["prompt_edited"] = False
 
     def add_job(self, product, look, photo):
@@ -126,12 +153,46 @@ class Store:
                 "variant_ids": look["variant_ids"],
                 "only_look": len(product["looks"]) == 1,
                 "facts": facts,
-                "scene": 0,
+                "shot": None,  # None means every shot of the category
+                "shape": "portrait",
                 "source": source,
                 # Fabric photos put the chosen colour on the left and a swatch card on the right.
                 "crop_left": facts["kind"] == "fabric",
                 "results": [],
                 "done": False,
+            }
+            self._rebuild(job)
+            self.jobs.append(job)
+            self.save()
+            return job
+
+    def add_scene(self, entries):
+        """Add one job for a photo of several products. `entries` are (product, look, photo)."""
+        if not 2 <= len(entries) <= prompts.MAX_SCENE_PRODUCTS:
+            raise StoreError("Choose 2 to %d products for one photo." % prompts.MAX_SCENE_PRODUCTS)
+        kinds = [image_type(photo) for _, _, photo in entries]
+        if not all(kinds):
+            raise StoreError("One of the product photos is in a format this app can't use.")
+        with self.lock:
+            job_id = uuid.uuid4().hex[:12]
+            items = []
+            for number, ((product, look, photo), kind) in enumerate(zip(entries, kinds), 1):
+                source = "%s-original-%d.%s" % (job_id, number, kind)
+                (self.photos / source).write_bytes(photo)
+                facts = prompts.facts_for(product, look)
+                items.append(
+                    {
+                        "template_id": product["id"], "name": product["name"], "look": look["label"],
+                        "variant_ids": look["variant_ids"], "facts": facts, "source": source,
+                        "crop_left": facts["kind"] == "fabric", "in_stock": look.get("in_stock", True),
+                    }
+                )
+            job = {
+                "id": job_id, "type": "scene", "items": items,
+                "name": " + ".join(item["name"] for item in items), "look": "",
+                "template_id": None, "variant_ids": [], "only_look": False,
+                "facts": {"kind": "scene"}, "scene": 0, "shape": "square", "source": items[0]["source"],
+                "results": [], "done": False,
             }
             self._rebuild(job)
             self.jobs.append(job)
@@ -145,14 +206,28 @@ class Store:
                 job["prompt"] = str(changes["prompt"])
                 job["prompt_edited"] = True
             if "crop_left" in changes:
-                job["crop_left"] = bool(changes["crop_left"])
+                target = job["items"][int(changes["item"])] if is_scene(job) else job
+                target["crop_left"] = bool(changes["crop_left"])
             if "kind" in changes:
                 if changes["kind"] not in prompts.KIND_LABELS:
                     raise StoreError("Unknown product type")
+                if is_scene(job):
+                    raise StoreError("A combined photo has no single product type")
                 job["facts"]["kind"] = changes["kind"]
-                job["scene"] = 0
+                job["shot"] = None
                 self._rebuild(job)
-            if changes.get("next_scene"):
+            if "shot" in changes:
+                shots = prompts.shots_for(self.templates, job["facts"]["kind"])
+                if changes["shot"] is not None and changes["shot"] not in range(len(shots)):
+                    raise StoreError("That shot is no longer in the template")
+                job["shot"] = changes["shot"]
+                self._rebuild(job)
+            if "shape" in changes:
+                if changes["shape"] not in prompts.SHAPES:
+                    raise StoreError("Unknown shape")
+                job["shape"] = changes["shape"]
+                self._rebuild(job)
+            if changes.get("next_scene") and is_scene(job):
                 job["scene"] += 1
                 self._rebuild(job)
             if changes.get("reset_prompt"):
@@ -169,7 +244,7 @@ class Store:
                 job["results"] = in_store
                 job["done"] = True
             else:
-                unused.append(job["source"])
+                unused += [item["source"] for item in job["items"]] if is_scene(job) else [job["source"]]
                 self.jobs.remove(job)
             for name in unused:
                 path = self.photos / name
@@ -217,18 +292,27 @@ class Store:
         with self.lock:
             job = self.job(job_id)
             result_id = uuid.uuid4().hex[:12]
+            shot = None if is_scene(job) else self._next_shot(job)
             file = "%s-%s.%s" % (job_id, result_id, kind)
             (self.photos / file).write_bytes(data)
             job["results"].append(
                 {
                     "id": result_id, "file": file, "origin": origin, "status": "new",
                     "target": "all" if job["only_look"] else "look",
-                    "uploaded": {}, "added": time.time(),
+                    "uploaded": {}, "added": time.time(), "shot": shot,
                 }
             )
             job["done"] = False
             self.save()
             return result_id
+
+    def _next_shot(self, job):
+        """The name of the shot a new photo most likely is. It can be changed in the app."""
+        names = [prompts.shot_name(s) for s in prompts.shots_for(self.templates, job["facts"]["kind"])]
+        if job["shot"] is not None and job["shot"] < len(names):
+            return names[job["shot"]]
+        taken = {r.get("shot") for r in job["results"] if r["status"] != "rejected"}
+        return next((name for name in names if name not in taken), None)
 
     def result(self, result_id):
         for job in self.jobs:
@@ -240,6 +324,10 @@ class Store:
     def update_result(self, result_id, changes):
         with self.lock:
             job, result = self.result(result_id)
+            if "spots" in changes:
+                result["spots"] = self._valid_spots(job, changes["spots"])
+                self.save()
+                return
             if result["status"] == "uploaded" or result["uploaded"]:
                 raise StoreError("This photo is already in the store.")
             if "status" in changes:
@@ -248,7 +336,12 @@ class Store:
                 result["status"] = changes["status"]
                 self._update_done(job)
             if "main_wanted" in changes:
+                if changes["main_wanted"]:
+                    for other in job["results"]:
+                        other["main_wanted"] = False
                 result["main_wanted"] = bool(changes["main_wanted"])
+            if "shot" in changes:
+                result["shot"] = str(changes["shot"]) or None
             if "target" in changes:
                 if changes["target"] not in ("look", "all"):
                     raise StoreError("Unknown choice")
@@ -258,6 +351,9 @@ class Store:
                 job["results"].remove(result)
                 result["status"] = "new"
                 result["target"] = "all" if other["only_look"] else "look"
+                result["shot"] = None if is_scene(other) else self._next_shot(other)
+                result.pop("main_wanted", None)
+                result.pop("spots", None)
                 other["results"].append(result)
                 other["done"] = False
                 self._update_done(job)
@@ -267,6 +363,8 @@ class Store:
         """Send one approved photo to the store. Safe to repeat after a failure."""
         with self.lock:
             job, result = self.result(result_id)
+            if is_scene(job):
+                raise StoreError("Choose which product pages a combined photo goes on.")
             if result["status"] == "uploaded":
                 return
             if result["status"] != "approved":
@@ -280,12 +378,82 @@ class Store:
                 target = "variant-%d" % variant_id
                 if target not in result["uploaded"]:
                     result["uploaded"][target] = client.add_product_image(
-                        variant_id, name, image, "photo-studio:" + result["id"]
+                        variant_id, name, image, "photo-studio:" + result["id"], self._sequence(job, result)
                     )
                     self.save()
             result["status"] = "uploaded"
             self._update_done(job)
             self.save()
+
+    def _sequence(self, job, result):
+        """Extra photos start at 10 in the store. Shots follow those, in the order of the template."""
+        names = [prompts.shot_name(s) for s in prompts.shots_for(self.templates, job["facts"]["kind"])]
+        return 11 + (names.index(result["shot"]) if result.get("shot") in names else len(names))
+
+    # -- combined photos ---------------------------------------------------
+
+    @staticmethod
+    def _valid_spots(job, spots):
+        """Where each product is in the photo, in percent: {"0": [left, top]}."""
+        if not is_scene(job):
+            raise StoreError("Only combined photos have markers.")
+        clean = {}
+        for index, (left, top) in dict(spots).items():
+            if int(index) not in range(len(job["items"])) or not (0 <= left <= 100 and 0 <= top <= 100):
+                raise StoreError("That marker is outside the photo.")
+            clean[str(int(index))] = [round(left), round(top)]
+        return clean
+
+    def upload_scene(self, client, result_id, image, indexes):
+        """Add a combined photo to the pages of the chosen products. Safe to repeat."""
+        with self.lock:
+            job, result = self.result(result_id)
+            if not is_scene(job) or result["status"] not in ("approved", "uploaded"):
+                raise StoreError("Only approved photos can be uploaded.")
+            if not image_type(image):
+                raise StoreError("The photo couldn't be prepared for upload.")
+            for index in indexes:
+                item = job["items"][index]
+                name = item["name"] + (" - " + item["look"] if item["look"] else "")
+                for variant_id in item["variant_ids"]:
+                    target = "variant-%d" % variant_id
+                    if target not in result["uploaded"]:
+                        # A different tag, because this photo belongs to several products.
+                        result["uploaded"][target] = client.add_product_image(
+                            variant_id, name, image, "photo-studio-scene:" + result["id"], 20
+                        )
+                        self.save()
+            if result["uploaded"]:
+                result["status"] = "uploaded"
+            self._update_done(job)
+            self.save()
+
+    # -- files to drag somewhere else --------------------------------------
+
+    def save_copy(self, job_id, purpose, name, photo):
+        """Keep a prepared photo in a folder of its own, with a name people can read."""
+        self.job(job_id)
+        kind = image_type(photo)
+        if not kind or purpose not in ("products", "shop-the-look"):
+            raise StoreError("The photo couldn't be saved.")
+        folder = self.folder / "to-drag" / ("%s-%s" % (job_id, purpose))
+        folder.mkdir(parents=True, exist_ok=True)
+        if purpose == "shop-the-look":
+            for old in folder.iterdir():
+                old.unlink()
+        name = re.sub(r"[^\w .-]+", " ", name).strip(" .")[:80] or "photo"
+        path = folder / ("%s.%s" % (name, kind))
+        path.write_bytes(photo)
+        return path
+
+    def show_folder(self, job_id, purpose):
+        self.job(job_id)
+        folder = self.folder / "to-drag" / ("%s-%s" % (job_id, purpose))
+        if purpose not in ("products", "shop-the-look") or not folder.is_dir():
+            raise StoreError("There are no photos to show yet.")
+        if sys.platform == "darwin":
+            subprocess.run(["/usr/bin/open", str(folder)], check=False)
+        return str(folder)
 
     # -- main photo --------------------------------------------------------
     #
@@ -297,6 +465,8 @@ class Store:
         """Make an uploaded photo the main photo, moving the old one to its place in the extras."""
         with self.lock:
             job, result = self.result(result_id)
+            if is_scene(job):
+                raise StoreError("A combined photo can't be a product's main photo.")
             if result["status"] != "uploaded":
                 raise StoreError("Upload this photo first.")
             if not image_type(image):

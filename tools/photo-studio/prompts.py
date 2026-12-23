@@ -1,11 +1,9 @@
-"""Turns what the store knows about a product into a Gemini prompt."""
+"""Turns what the store knows about products into Gemini prompts."""
 import re
 
 # First match wins. Checked against the website category, then the store's
 # internal category, then the product name.
 KIND_RULES = [
-    ("carpet_handmade", r"hand[- ]?made carpet|hand[- ]?(knotted|woven|tufted)"),
-    ("carpet_printed", r"printed carpet"),
     ("carpet", r"carpet|\brugs?\b|سجاد"),
     ("curtain", r"curtain|drape|\bsheer|blackout|ستائر"),
     ("tablecloth", r"table ?cloth|table ?runner|placemat|مفرش"),
@@ -19,20 +17,57 @@ KIND_RULES = [
 ]
 
 KIND_LABELS = {
-    "carpet_handmade": "Handmade carpets",
-    "carpet_printed": "Printed carpets",
     "carpet": "Carpets and rugs",
+    "fabric": "Home fabrics",
     "curtain": "Curtains",
-    "tablecloth": "Table linens",
-    "fabric": "Upholstery fabrics",
     "bedding": "Bedding",
     "throw": "Throws and cushions",
-    "bath": "Bath",
+    "tablecloth": "Table linens",
+    "dine": "Tableware",
     "drink": "Drinkware",
     "cook": "Kitchen",
-    "dine": "Tableware",
+    "bath": "Bath",
     "other": "Everything else",
 }
+
+# Earlier versions had three carpet types.
+OLD_KINDS = {"carpet_handmade": "carpet", "carpet_printed": "carpet"}
+
+# What the product is called in a prompt, and where it goes in a photo of several products.
+KIND_ROLES = {
+    "carpet": ("carpet", "laid flat on the floor under the furniture, with most of its design visible"),
+    "fabric": ("upholstery fabric", ""),
+    "curtain": ("curtain fabric", "hanging as floor-length curtains at the window"),
+    "bedding": ("bedding", "on a neatly made bed"),
+    "throw": ("throw or cushion", "draped or placed casually on the main seat or bed"),
+    "tablecloth": ("table linen", "on the table, draping naturally over the edge"),
+    "dine": ("tableware", "on the table, as part of a simple place setting"),
+    "drink": ("drinkware", "on a table or tray, within easy reach"),
+    "cook": ("kitchen product", "on the worktop, in use"),
+    "bath": ("bathroom product", "beside the basin"),
+    "other": ("product", "where it would naturally be used"),
+}
+# Several fabrics can't all cover the same sofa.
+FABRIC_PLACES = [
+    "covering the sofa completely, as its upholstery",
+    "covering an armchair completely, as its upholstery",
+    "as the covers of two or three cushions",
+    "covering a footstool or bench completely, as its upholstery",
+]
+BEDROOM_FABRIC_PLACES = [
+    "covering the headboard of the bed completely, as its upholstery",
+    "covering an armchair completely, as its upholstery",
+    "covering a bench at the foot of the bed completely, as its upholstery",
+    "as the covers of two or three cushions",
+]
+
+SHAPES = {
+    "portrait": "portrait, 3:4",
+    "square": "square, 1:1",
+    "landscape": "landscape, 3:2",
+}
+
+MAX_SCENE_PRODUCTS = 6
 
 MATERIALS = [
     "stainless steel", "borosilicate glass", "faux leather", "velvet", "chenille", "leather", "linen",
@@ -50,124 +85,166 @@ COLOUR_RE = re.compile(
     r"\b(?:(?:light|dark|cool|warm|matte|matt|deep|soft|pale)\s+)*(?:%s)\b" % COLOURS, re.I
 )
 
+LOOK = (
+    "Studio photography set in sunlit spaces with matte concrete floors, warm textured plaster walls, "
+    "and soft directional daylight casting clean shadows. %s\n\n"
+    "Do\n"
+    "* %s\n"
+    "* Light scenes with soft directional natural daylight that casts gentle architectural window shadows across surfaces\n"
+    "* %s\n"
+    "* Keep framing full-bleed with crisp editorial focus and true-to-life product color and scale\n\n"
+    "Don't\n"
+    "* Do not copy the exact products shown in the reference images\n"
+    "* Avoid cluttered backgrounds, artificial studio flash, heavy color grading, borders, or device mockups"
+)
+SHARP = "In sharp focus with natural, understated styling."
+STAGE = (
+    "Stage products against warm textured plaster walls with sparse, realistic-scale minimalist furniture in "
+    "natural materials (linen, oak, travertine, matte ceramic)"
+)
+
+
+def _style(angles, stage=STAGE):
+    return LOOK % (SHARP, angles, stage)
+
+
 DEFAULT_TEMPLATES = {
     "rules": (
-        "Rules:\n"
-        "- The product must look exactly like the reference photo: same colour, pattern, texture, "
-        "proportions and details. Do not redesign, recolour or simplify it.\n"
-        "- If the reference photo also shows a swatch card, a logo, an arrow or a second colour, ignore "
-        "those and do not include them.\n"
-        "- Photorealistic, like a professional interiors magazine photo: natural light, true-to-life "
-        "colours, realistic scale and shadows.\n"
-        "- No people, no text, no logos, no watermarks, no other brands.\n"
-        "- Square image (1:1), high resolution. The product is the clear focus and is not cropped off."
+        "- Photorealistic, with natural light, realistic scale and believable shadows.\n"
+        "- No people, no text, no logos, no watermarks, no other brands."
     ),
+    "scene": _style(
+        "Use an eye-level or slightly raised view that shows the whole room setting",
+        "Keep the furniture sparse, realistic in scale and in natural materials (linen, oak, travertine, matte "
+        "ceramic), in quiet colors that let the products stand out",
+    ).replace("* Do not copy the exact products shown in the reference images\n", ""),
     "kinds": {
-        "carpet_handmade": {
-            "body": "Create a realistic lifestyle photo of this handmade {material} carpet, {name}, laid flat on the floor of {scene}. {facts} Show the whole design with the furniture placed around it, and let the light bring out the hand-knotted pile and the fringe if it has one.",
-            "scenes": [
-                "an elegant Cairo apartment living room with high ceilings, a cream sofa and warm afternoon sun",
-                "a classic study with a wooden desk, bookshelves and a leather armchair",
-                "a calm, minimal living room with plaster walls and a low oak coffee table",
-            ],
-        },
-        "carpet_printed": {
-            "body": "Create a realistic lifestyle photo of this printed carpet, {name}, laid flat on the floor of {scene}. {facts} Keep the printed design sharp, complete and exactly as in the reference.",
-            "scenes": [
-                "a bright, modern family living room with a light grey sofa",
-                "a relaxed bedroom, partly beside the bed, in soft morning light",
-                "a cosy reading corner with an armchair, a floor lamp and a plant",
-            ],
-        },
         "carpet": {
-            "body": "Create a realistic lifestyle photo of this {material} carpet, {name}, laid flat on the floor of {scene}. {facts} Show most of the design, with furniture placed around it at a realistic scale.",
-            "scenes": [
-                "a sunlit contemporary Cairo living room with a neutral sofa and a wooden coffee table",
-                "a warm dining room, under a wooden table with upholstered chairs",
-                "a peaceful bedroom, at the foot of the bed, in morning light",
-            ],
-        },
-        "curtain": {
-            "body": "Create a realistic lifestyle photo of floor-length curtains made from this {material} fabric, {name}, hanging in {scene}. {facts} Show natural folds, the weight of the fabric and how the daylight passes through or around it.",
-            "scenes": [
-                "a tall living room window overlooking a leafy Cairo street",
-                "a serene bedroom with soft morning light",
-                "an elegant dining room with a high ceiling",
-            ],
-        },
-        "tablecloth": {
-            "body": "Create a realistic lifestyle photo of this {material} table linen, {name}, on a dining table in {scene}. {facts} Set the table lightly with plain white plates, glasses and fresh food, and leave most of the pattern visible, including how the cloth drapes over the edge.",
-            "scenes": [
-                "a bright family dining room set for a weekend lunch",
-                "a warm evening dining room with candles and family-style dishes",
-                "a shaded terrace with greenery in soft daylight",
+            # Hussain's own prompt for carpets.
+            "style": (
+                "Studio photography set in sunlit spaces with matte concrete floors, warm textured plaster walls, "
+                "and soft directional daylight casting clean shadows. Designed around three repeatable commercial "
+                "shot formats—a 45-degree hero composition, an elevated three-quarter lifestyle view, and a "
+                "low-angle material detail close-up—in sharp focus with natural, understated styling.\n\n"
+                "Do\n"
+                "* Use three complementary camera angles: a 45-degree editorial hero shot, a high three-quarter "
+                "lifestyle view, and a low-angle close-up focusing on material texture, drape, or construction\n"
+                "* Light scenes with soft directional natural daylight that casts gentle architectural window "
+                "shadows across surfaces\n"
+                "* Stage products on matte concrete floors against warm textured plaster walls with sparse, "
+                "realistic-scale minimalist furniture in natural materials (linen, oak, travertine, matte ceramic)\n"
+                "* Keep framing full-bleed with crisp editorial focus and true-to-life product color and scale\n\n"
+                "Don't\n"
+                "* Do not copy the carpet, specific patterns, or exact products shown in the reference images\n"
+                "* Avoid cluttered backgrounds, artificial studio flash, heavy color grading, borders, or device mockups"
+            ),
+            "shots": [
+                "Hero: a 45-degree editorial view of the carpet on the floor, with most of its design visible and one or two pieces of furniture at its edge",
+                "Lifestyle view: a high three-quarter view of the whole carpet in the room, with the furniture around it",
+                "Close-up: a low-angle detail of one corner, gently folded or curled to show the pile, the edge and the backing",
             ],
         },
         "fabric": {
-            "body": "The reference photo is a close-up of an upholstery fabric, {name}. Create a realistic lifestyle photo of {scene}, fully upholstered in this exact {material} fabric. {facts} Keep the weave, texture and pattern at a realistic scale, with neat seams, and keep everything else in the room neutral so the fabric stands out.",
-            "scenes": [
-                "a contemporary three-seat sofa in a sunlit Cairo living room",
-                "a pair of elegant armchairs beside a tall window",
-                "six dining chairs around a wooden table in a bright dining room",
-                "an upholstered headboard and bench in a calm bedroom",
+            "style": _style(
+                "Show the fabric as finished upholstery on simple modern furniture, with neat seams and the weave at a realistic scale"
+            ),
+            "shots": [
+                "Hero: a three-seat sofa fully upholstered in the fabric, seen from a 45-degree angle",
+                "Lifestyle view: a high three-quarter view of the same sofa in the room, with a matching armchair",
+                "Close-up: a low-angle detail of a seat cushion and arm, showing the weave, the seams and how the fabric catches the light",
+            ],
+        },
+        "curtain": {
+            "style": _style(
+                "Show the fabric as finished floor-length curtains with natural folds, and show how much daylight passes through it"
+            ),
+            "shots": [
+                "Hero: the curtains at a tall window, seen from a 45-degree angle, falling to the floor",
+                "Lifestyle view: a wider view of the room with the curtains partly open and a simple chair beside them",
+                "Close-up: a low-angle detail of the folds and the hem, with light coming through the fabric",
             ],
         },
         "bedding": {
-            "body": "Create a realistic lifestyle photo of this {material} bedding, {name}, on a neatly made bed in {scene}. {facts} Show the softness and natural folds of the fabric, with plain neutral pillows and furniture around it.",
-            "scenes": [
-                "a calm, light-filled bedroom with a wooden headboard",
-                "a hotel-style bedroom with warm bedside lamps in the evening",
-                "a minimal bedroom with plaster walls and morning sun",
+            "style": _style(
+                "Show the bedding on a simple oak or linen bed, neatly made but with soft, natural folds"
+            ),
+            "shots": [
+                "Hero: the made bed seen from a 45-degree angle at the foot, with the design clearly visible",
+                "Lifestyle view: a high three-quarter view of the bed in the room, with a bedside table and lamp",
+                "Close-up: a low-angle detail of a turned-back corner and a pillow, showing the fabric and stitching",
             ],
         },
         "throw": {
-            "body": "Create a realistic lifestyle photo of this {material} textile, {name}, styled casually in {scene}. {facts} Make the texture look soft enough to touch.",
-            "scenes": [
-                "a living room, draped over the arm of a neutral sofa",
-                "a bedroom, across the foot of a neatly made bed",
-                "a reading corner, over an armchair next to a window",
+            "style": _style("Style the textile casually on a plain sofa, chair or bed, so its texture looks soft enough to touch"),
+            "shots": [
+                "Hero: the product on a plain linen sofa, seen from a 45-degree angle",
+                "Lifestyle view: a wider three-quarter view of the sofa and room, with the product as the clear focus",
+                "Close-up: a low-angle detail of the texture, the edge and how it drapes",
             ],
         },
-        "bath": {
-            "body": "Create a realistic lifestyle photo of this {material} bathroom product, {name}, in use in {scene}. {facts} Show it at its real size next to everyday items, with clean reflections and soft shadows.",
-            "scenes": [
-                "a modern bathroom, on a stone vanity beside the basin, with a folded white towel",
-                "a spa-like bathroom with warm wood, plants and soft daylight",
-                "a bright, tiled family bathroom",
-            ],
-        },
-        "drink": {
-            "body": "Create a realistic lifestyle photo of this {material} drinkware, {name}, on {scene}. {facts} Show it at its real size, with realistic reflections and transparency.",
-            "scenes": [
-                "a breakfast table in soft morning light",
-                "a wooden tray with tea and small sweets in a living room",
-                "a kitchen counter next to fresh mint and lemons",
-            ],
-        },
-        "cook": {
-            "body": "Create a realistic lifestyle photo of this {material} kitchen product, {name}, in use on {scene}. {facts} Show it at its real size with a few fresh ingredients around it.",
-            "scenes": [
-                "a bright kitchen counter with a light stone worktop",
-                "a wooden kitchen island in warm afternoon light",
-                "a tidy open kitchen shelf styled with simple jars and bowls",
+        "tablecloth": {
+            "style": _style(
+                "Show the linen on a simple dining table with a few plain plates and glasses, and leave most of its pattern visible"
+            ),
+            "shots": [
+                "Hero: the table seen from a 45-degree angle, with the cloth draping over the corner",
+                "Lifestyle view: a high three-quarter view of the whole table lightly set for lunch",
+                "Close-up: a low-angle detail of the edge and fold, showing the print and the weave",
             ],
         },
         "dine": {
-            "body": "Create a realistic lifestyle photo of this {material} tableware, {name}, on {scene}. {facts} Show it at its real size as part of a simple, inviting table setting.",
-            "scenes": [
-                "a family dining table set for lunch in natural light",
-                "an elegant dinner table with linen napkins and candles",
-                "a relaxed breakfast table by a window",
+            "style": _style("Show the tableware at its real size in a simple, inviting table setting on oak, linen or travertine"),
+            "shots": [
+                "Hero: the product seen from a 45-degree angle on the table, large in the frame",
+                "Lifestyle view: a high three-quarter view of the table set for a meal, with the product as the clear focus",
+                "Close-up: a low-angle detail of the rim, glaze or glass and how it catches the light",
+            ],
+        },
+        "drink": {
+            "style": _style("Show the drinkware at its real size on oak, linen or travertine, with realistic reflections and transparency"),
+            "shots": [
+                "Hero: the product seen from a 45-degree angle, large in the frame",
+                "Lifestyle view: a high three-quarter view of it in use on a breakfast table or tray",
+                "Close-up: a low-angle detail of the rim, handle or surface and how it catches the light",
+            ],
+        },
+        "cook": {
+            "style": _style("Show the product at its real size on a light stone or oak worktop, with one or two fresh ingredients"),
+            "shots": [
+                "Hero: the product seen from a 45-degree angle on the worktop, large in the frame",
+                "Lifestyle view: a high three-quarter view of it in use in a calm, tidy kitchen",
+                "Close-up: a low-angle detail of the material, lid or handle",
+            ],
+        },
+        "bath": {
+            "style": _style("Show the product at its real size on a stone vanity or shelf, with a plain folded towel nearby"),
+            "shots": [
+                "Hero: the product seen from a 45-degree angle beside the basin, large in the frame",
+                "Lifestyle view: a high three-quarter view of it in use in a calm bathroom",
+                "Close-up: a low-angle detail of the material and finish",
             ],
         },
         "other": {
-            "body": "Create a realistic lifestyle photo of this {material} product, {name}, being used in {scene}. {facts} Show it at its real size in a natural setting.",
-            "scenes": [
-                "a bright, tastefully furnished Cairo home",
-                "a calm, modern living room in soft daylight",
+            "style": _style("Show the product at its real size, being used the way it would be at home"),
+            "shots": [
+                "Hero: the product seen from a 45-degree angle, large in the frame",
+                "Lifestyle view: a high three-quarter view of it in use in the room",
+                "Close-up: a low-angle detail of its material and construction",
             ],
         },
     },
+}
+
+# Rooms for a photo of several products, chosen by what is in it.
+ROOMS = {
+    "bedroom": ["a calm bedroom", "a bedroom with a seating corner by the window", "a hotel-style bedroom suite"],
+    "bathroom": ["a calm bathroom with a stone vanity", "a spa-like bathroom with oak shelves"],
+    "bed_bath": ["a bedroom that opens onto its bathroom through an archway"],
+    "dining": ["a dining room set for a relaxed lunch", "a dining corner beside a tall window"],
+    "kitchen": ["a kitchen with a light stone worktop and an oak island", "an open kitchen with a breakfast table"],
+    "living": ["a living room", "a living room with a reading corner by a tall window", "a wide living room seen from its entrance"],
+    "living_dining": ["an open living and dining room", "a living room with a small dining table beside the sofa"],
+    "home": ["an open-plan home where the areas connect naturally"],
 }
 
 
@@ -218,9 +295,9 @@ def facts_for(product, look):
 def _facts_sentence(facts):
     parts = []
     if facts["colour"]:
-        parts.append("The colour is %s, exactly as in the reference photo." % facts["colour"])
+        parts.append("The colour is %s, exactly as in its photo." % facts["colour"])
     else:
-        parts.append("Match the colour to the reference photo exactly.")
+        parts.append("Match the colour to its photo exactly.")
     if facts["design"]:
         parts.append("The design is called %s." % facts["design"])
     if facts["size"]:
@@ -232,28 +309,115 @@ def _facts_sentence(facts):
     return " ".join(parts)
 
 
-def build_prompt(templates, name, facts, scene_index):
-    template = templates["kinds"].get(facts["kind"]) or templates["kinds"]["other"]
-    scenes = [s for s in template["scenes"] if s.strip()] or ["a bright, tastefully furnished home"]
-    values = {
-        "name": name,
-        "material": facts["material"],
-        "colour": facts["colour"],
-        "size": facts["size"],
-        "facts": _facts_sentence(facts),
-        "scene": scenes[scene_index % len(scenes)],
-    }
-    text = re.sub(r"\{(\w+)\}", lambda m: values.get(m.group(1), m.group(0)), template["body"])
-    text = re.sub(r"[ \t]+", " ", text)
-    return "%s\n\n%s" % (text.strip(), templates["rules"].strip())
+def shot_name(shot):
+    return shot.split(":", 1)[0].strip()
+
+
+def shots_for(templates, kind):
+    return [s.strip() for s in templates["kinds"][kind]["shots"] if s.strip()]
+
+
+def _product_line(name, look, facts):
+    noun = KIND_ROLES[facts["kind"]][0]
+    label = "%s, %s" % (name, look) if look and re.search(r"[^\W\d]{3}", look) else name
+    material = facts["material"]
+    if material and material not in noun and material not in label.lower():
+        noun = "%s %s" % (material, noun)
+    return "%s (%s). %s" % (label, noun, _facts_sentence(facts))
+
+
+def _rules(templates, shape):
+    return "Rules\n%s\n- Shape: %s, high resolution." % (templates["rules"].strip(), SHAPES[shape])
+
+
+def build_prompt(templates, name, look, facts, shot=None, shape="portrait"):
+    """A prompt for every shot of the product's category, or for the one at index `shot`."""
+    template = templates["kinds"][facts["kind"]]
+    shots = shots_for(templates, facts["kind"])
+    if shot is not None and shot < len(shots):
+        chosen = [shots[shot]]
+    else:
+        chosen = shots
+    if len(chosen) > 1:
+        start = (
+            "Create %d separate photorealistic images of the same product for an online shop. Each one is a full "
+            "image of its own: never a collage, grid or split screen." % len(chosen)
+        )
+        lines = ["Image %d. %s" % (n, text) for n, text in enumerate(chosen, 1)]
+        lines.append("Keep the same room, light and furniture in all %d images." % len(chosen))
+    else:
+        start = "Create one photorealistic image of this product for an online shop."
+        lines = ["The shot. %s" % chosen[0]]
+        if len(shots) > 1:
+            lines.append("Make only this shot, even if the style below describes several.")
+    product = (
+        "My product is in the attached product photo: %s The product must look exactly like that photo, with the "
+        "same colour, pattern, texture, proportions and details. Don't redesign, recolour or simplify it. If the "
+        "photo also shows a swatch card, a logo or an arrow, leave those out." % _product_line(name, look, facts)
+    )
+    style = (
+        "Style\n%s\n\nWhere the style mentions reference images, it means any other photos I attach. Take only "
+        "the light and mood from those. The product photo is not a style reference: copy that product exactly."
+        % template["style"].strip()
+    )
+    return "\n\n".join([start, product, "\n".join(lines), style, _rules(templates, shape)])
+
+
+def room_type(kinds):
+    kinds = set(kinds)
+    table = kinds & {"tablecloth", "dine", "drink"}
+    seats = kinds & {"fabric", "throw"}
+    if kinds & {"bedding", "bath"} and kinds & {"tablecloth", "dine", "drink", "cook"}:
+        return "home"
+    if "bedding" in kinds:
+        return "bed_bath" if "bath" in kinds else "bedroom"
+    if "bath" in kinds:
+        return "home" if seats else "bathroom"
+    if "cook" in kinds:
+        return "home" if seats else "kitchen"
+    if table:
+        return "living_dining" if seats else "dining"
+    return "living"
+
+
+def build_scene_prompt(templates, items, room_index=0, shape="square"):
+    """A prompt that shows several products together. `items` are in the order of the photos."""
+    room = room_type(item["facts"]["kind"] for item in items)
+    rooms, bedroom = ROOMS[room], room in ("bedroom", "bed_bath")
+    fabrics, lines = 0, []
+    for number, item in enumerate(items, 1):
+        place = KIND_ROLES[item["facts"]["kind"]][1]
+        if item["facts"]["kind"] == "fabric":
+            places = BEDROOM_FABRIC_PLACES if bedroom else FABRIC_PLACES
+            place = places[fabrics % len(places)]
+            fabrics += 1
+        lines.append("Photo %d: %s Place it %s." % (number, _product_line(item["name"], item["look"], item["facts"]), place))
+    return "\n\n".join([
+        "Create one photorealistic interior photo that shows these %d real products together in %s. I attached one "
+        "photo of each, in this order." % (len(items), rooms[room_index % len(rooms)]),
+        "\n".join(lines),
+        "Each product must look exactly like its own photo, with the same colour, pattern, texture and details. "
+        "Don't mix their colours or patterns, don't leave any out, and show each one once unless its place above "
+        "says otherwise. From each photo take only the product, not its background, swatch card, logo or arrow.",
+        "Arrange them as a stylist would, so the room makes sense and the products belong together at their real "
+        "sizes. Shoppers will tap each product in the photo, so keep every one easy to recognise, in the middle of "
+        "the frame, and not hidden behind another.",
+        "Style\n%s" % templates["scene"].strip(),
+        _rules(templates, shape),
+    ])
 
 
 def valid_templates(data):
     try:
-        return isinstance(data["rules"], str) and set(data["kinds"]) == set(KIND_LABELS) and all(
-            isinstance(k["body"], str) and k["body"].strip()
-            and isinstance(k["scenes"], list) and all(isinstance(s, str) for s in k["scenes"])
-            for k in data["kinds"].values()
+        return (
+            all(isinstance(data[key], str) for key in ("rules", "scene"))
+            and set(data["kinds"]) == set(KIND_LABELS)
+            and all(
+                isinstance(k["style"], str) and k["style"].strip()
+                and isinstance(k["shots"], list) and all(isinstance(s, str) for s in k["shots"])
+                and any(s.strip() for s in k["shots"])
+                for k in data["kinds"].values()
+            )
         )
     except (KeyError, TypeError, AttributeError):
         return False

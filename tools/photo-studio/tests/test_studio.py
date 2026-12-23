@@ -85,8 +85,9 @@ class PromptTests(unittest.TestCase):
     def test_shade_numbers_are_not_described_as_colours(self):
         facts = self.facts(product(), look("7", [("Palace Colors", "7")]))
         self.assertEqual((facts["kind"], facts["material"], facts["colour"]), ("fabric", "chenille", ""))
-        text = prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "Palace Chenille", facts, 0)
-        self.assertIn("Match the colour to the reference photo exactly", text)
+        text = prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "Palace Chenille", "7", facts)
+        self.assertIn("Match the colour to its photo exactly", text)
+        self.assertNotIn("Chenille, 7", text)
         self.assertNotIn("{", text)
 
     def test_facts_from_real_products(self):
@@ -98,7 +99,7 @@ class PromptTests(unittest.TestCase):
             ("Layal City Glass Jug", "Cook & Dine / Dine", "dine", "glass", ""),
             ("Double Wall Glass Vacuum Thermos Jug Navy", "Cook & Dine / Drink", "drink", "glass", "navy"),
             ("Solare", "Carpets & Rugs / Machine-Made", "carpet", "", ""),
-            ("Tabriz", "Carpets & Rugs / Handmade Carpets", "carpet_handmade", "", ""),
+            ("Tabriz", "Carpets & Rugs / Handmade Carpets", "carpet", "", ""),
         ]
         for name, category, *expected in cases:
             facts = self.facts(product(name, [category]), look())
@@ -106,16 +107,38 @@ class PromptTests(unittest.TestCase):
 
     def test_size_in_metres(self):
         facts = self.facts(product("Solare", ["Carpets & Rugs"]), look(sizes=["1.6 x 2.2"]))
-        self.assertIn("1.6 by 2.2 metres", prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "Solare", facts, 0))
+        self.assertIn("1.6 by 2.2 metres", prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "Solare", "", facts))
 
-    def test_defaults_are_valid_and_every_scene_builds(self):
+    def test_every_default_template_builds_every_shot(self):
         self.assertTrue(prompts.valid_templates(prompts.DEFAULT_TEMPLATES))
         for kind in prompts.KIND_LABELS:
             facts = {"kind": kind, "material": "", "colour": "", "design": "", "size": ""}
-            for scene in range(5):
-                text = prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "X", facts, scene)
-                self.assertNotIn("{", text)
-                self.assertNotIn("  ", text)
+            text = prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "X", "", facts)
+            self.assertIn("Create 3 separate", text)
+            for number, name in enumerate(("Hero", "Lifestyle view", "Close-up")):
+                self.assertIn("Image %d. %s:" % (number + 1, name), text)
+                one = prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "X", "", facts, number, "square")
+                self.assertIn("The shot. %s:" % name, one)
+                self.assertIn("square, 1:1", one)
+
+    def test_several_products_get_a_place_each_and_a_room_that_fits(self):
+        def item(kind):
+            return {"name": kind, "look": "", "facts": {"kind": kind, "material": "", "colour": "", "design": "", "size": ""}}
+
+        text = prompts.build_scene_prompt(prompts.DEFAULT_TEMPLATES, [item("carpet"), item("fabric"), item("fabric")])
+        self.assertIn("in a living room", text)
+        self.assertIn("Photo 2: fabric (upholstery fabric).", text)
+        self.assertIn("covering the sofa", text)
+        self.assertIn("covering an armchair", text)
+        self.assertNotIn("Do not copy the exact products", text)
+        text = prompts.build_scene_prompt(prompts.DEFAULT_TEMPLATES, [item("bedding"), item("fabric")])
+        self.assertIn("covering the headboard", text)
+        self.assertNotIn("sofa completely", text)
+        for kinds, room in [
+            (["bedding", "carpet"], "bedroom"), (["bath", "bedding"], "bed_bath"), (["dine", "tablecloth"], "dining"),
+            (["cook", "drink"], "kitchen"), (["fabric", "dine"], "living_dining"), (["bedding", "cook"], "home"),
+        ]:
+            self.assertEqual(prompts.room_type(kinds), room)
 
 
 class OdooTests(unittest.TestCase):
@@ -141,9 +164,9 @@ class OdooTests(unittest.TestCase):
     def test_looks_group_sizes_of_one_colour(self):
         rows = {
             ("product.product", "search_read"): [
-                {"id": 1, "product_tmpl_id": [5, "x"], "product_template_attribute_value_ids": [10, 20]},
-                {"id": 2, "product_tmpl_id": [5, "x"], "product_template_attribute_value_ids": [10, 21]},
-                {"id": 3, "product_tmpl_id": [5, "x"], "product_template_attribute_value_ids": [11, 20]},
+                {"id": 1, "product_tmpl_id": [5, "x"], "product_template_attribute_value_ids": [10, 20], "free_qty": 0},
+                {"id": 2, "product_tmpl_id": [5, "x"], "product_template_attribute_value_ids": [10, 21], "free_qty": 2},
+                {"id": 3, "product_tmpl_id": [5, "x"], "product_template_attribute_value_ids": [11, 20], "free_qty": 0},
             ],
             ("product.product", "search"): [2],
             ("product.template.attribute.value", "read"): [
@@ -161,6 +184,7 @@ class OdooTests(unittest.TestCase):
                          [("Paisley", [1, 2], "variant-2"), ("Floral", [3], None)])
         self.assertEqual(looks[0]["sizes"], ["1.6 x 2.2", "10 Seater"])
         self.assertEqual(looks[0]["extra_images"], 1)
+        self.assertEqual([l["in_stock"] for l in looks], [True, False])
 
 
 class StoreTests(unittest.TestCase):
@@ -302,6 +326,79 @@ class StoreTests(unittest.TestCase):
         client.main["variant-7"] = OTHER
         self.assertFalse(self.store.unset_main(client, result_id))
         self.assertEqual(client.main, {"variant-7": OTHER, "variant-8": OLD})
+
+    def test_new_photos_are_named_after_the_shots_in_order(self):
+        job, first = self.result()
+        ids = [first] + [self.store.add_result(job["id"], PNG, "test") for _ in range(3)]
+        self.assertEqual(
+            [self.store.result(i)[1]["shot"] for i in ids], ["Hero", "Lifestyle view", "Close-up", None]
+        )
+        self.store.update_job(job["id"], {"shot": 2})
+        self.assertEqual(self.store.result(self.store.add_result(job["id"], PNG, "test"))[1]["shot"], "Close-up")
+
+    def test_shots_keep_their_order_in_the_store_and_only_one_is_main(self):
+        job, first = self.result(variants=(7,))
+        second = self.store.add_result(job["id"], PNG, "test")
+        client = FakeRpc()
+        for result_id in (second, first):
+            self.store.update_result(result_id, {"status": "approved", "main_wanted": True})
+            self.store.upload(client, result_id, PNG)
+        self.assertEqual([v["sequence"] for _, v in client.created], [12, 11])
+        self.assertEqual([r["main_wanted"] for r in job["results"]], [True, False])
+
+    def scene(self):
+        entries = [
+            (product("Vintage", ["Carpets"], 2), look("9133", variants=(7, 8)), PNG),
+            (product("Arora Linen", looks=2), look("7", variants=(9,)), PNG),
+        ]
+        job = self.store.add_scene(entries)
+        return job, self.store.add_result(job["id"], PNG, "test")
+
+    def test_combined_photo_goes_only_on_the_chosen_products(self):
+        job, result_id = self.scene()
+        client = FakeRpc()
+        with self.assertRaises(StoreError):
+            self.store.upload_scene(client, result_id, PNG, [0])
+        self.store.update_result(result_id, {"status": "approved"})
+        self.assertTrue(job["done"])
+        self.store.upload_scene(client, result_id, PNG, [0])
+        self.assertEqual([v["product_variant_id"] for _, v in client.created], [7, 8])
+        self.store.upload_scene(client, result_id, PNG, [0, 1])
+        self.assertEqual([v["product_variant_id"] for _, v in client.created], [7, 8, 9])
+        self.assertEqual(client.created[2][1]["name"], "Arora Linen - 7")
+        with self.assertRaises(StoreError):
+            self.store.set_main(client, result_id, PNG)
+
+    def test_combined_photo_markers_and_limits(self):
+        job, result_id = self.scene()
+        self.store.update_result(result_id, {"spots": {"0": [10.4, 80], "1": [50, 50]}})
+        self.assertEqual(self.store.result(result_id)[1]["spots"], {"0": [10, 80], "1": [50, 50]})
+        for bad in ({"2": [1, 1]}, {"0": [101, 5]}):
+            with self.assertRaises(StoreError):
+                self.store.update_result(result_id, {"spots": bad})
+        with self.assertRaises(StoreError):
+            self.store.add_scene([(product(), look("7"), PNG)])
+        self.store.remove_job(job["id"])
+        self.assertEqual(list(self.store.photos.iterdir()), [])
+
+    def test_work_from_the_previous_version_opens(self):
+        job, _ = self.result()
+        for key in ("shape", "shot"):
+            del job[key]
+        job["facts"]["kind"] = "carpet_printed"
+        self.store.save()
+        (self.store.folder / "prompt-templates.json").write_text('{"rules": "mine", "kinds": {}}')
+        again = Store(self.folder.name)
+        self.assertEqual((again.jobs[0]["facts"]["kind"], again.jobs[0]["shape"]), ("carpet", "portrait"))
+        self.assertIn("Create 3 separate", again.jobs[0]["prompt"])
+        self.assertIn("mine", (again.folder / "prompt-templates-old.json").read_text())
+
+    def test_copies_to_drag_stay_in_their_folder(self):
+        job, _ = self.result()
+        path = self.store.save_copy(job["id"], "products", "../../Carpet · A/B", PNG)
+        self.assertEqual(path.parent.parent, self.store.folder / "to-drag")
+        with self.assertRaises(StoreError):
+            self.store.save_copy(job["id"], "../x", "a", PNG)
 
     def test_removing_a_product_keeps_its_uploaded_photos_listed(self):
         job, first = self.uploaded(FakeRpc())

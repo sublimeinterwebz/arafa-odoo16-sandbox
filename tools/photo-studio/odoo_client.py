@@ -108,7 +108,7 @@ class OdooClient:
     def _read(self, model, method, *args, **kwargs):
         if method not in READ_METHODS:
             raise OdooError("Blocked: %s is not a read" % method)
-        return self._execute(model, method, list(args), kwargs)
+        return self._with_retries(lambda: self._execute(model, method, list(args), dict(kwargs)))
 
     # -- reads -------------------------------------------------------------
 
@@ -159,7 +159,7 @@ class OdooClient:
             "product.product",
             "search_read",
             [("product_tmpl_id", "in", template_ids), ("website_hidden", "=", False)],
-            fields=["product_tmpl_id", "product_template_attribute_value_ids"],
+            fields=["product_tmpl_id", "product_template_attribute_value_ids", "free_qty"],
             order="id",
         )
         variant_ids = [v["id"] for v in variants]
@@ -215,9 +215,10 @@ class OdooClient:
                 label = ", ".join(p[1] for p in attributes)
                 look = looks.setdefault(
                     label, {"label": label, "attributes": attributes, "sizes": [], "variant_ids": [],
-                            "photo": None, "extra_images": 0}
+                            "photo": None, "extra_images": 0, "in_stock": False}
                 )
                 look["variant_ids"].append(variant["id"])
+                look["in_stock"] = look["in_stock"] or variant["free_qty"] > 0
                 look["sizes"] += [s for s in sizes if s not in look["sizes"]]
                 look["extra_images"] = max(look["extra_images"], extra_variant.get(variant["id"], 0))
                 if not look["photo"] and variant["id"] in with_photo:
@@ -240,8 +241,7 @@ class OdooClient:
         return result
 
     def _read_photo(self, model, record_id, field):
-        # Photos are large enough for the connection to drop halfway.
-        return self._with_retries(lambda: self._read(model, "read", [record_id], fields=[field]))
+        return self._read(model, "read", [record_id], fields=[field])
 
     def photo(self, ref, size):
         """Image bytes for a photo reference such as "variant-12" or "template-7"."""
@@ -343,24 +343,27 @@ class OdooClient:
         values = {"image_1920": base64.b64encode(image).decode()}
         self._with_retries(lambda: self._execute("product.image", "write", [[image_id], values], timeout=180))
 
-    def add_product_image(self, variant_id, name, image, source):
-        """Add an extra photo to a variant and return its id.
+    def add_product_image(self, variant_id, name, image, source, sequence=10):
+        """Add an extra photo to a variant and return its id. Lower sequences show first.
 
         `source` identifies the approved photo: if it is already on that variant
         (say, the connection dropped after the store saved it), the existing record
         is returned instead of a copy. That also makes it safe to try again.
         """
         def add():
-            return self._add_product_image(variant_id, name, image, source)
+            return self._add_product_image(variant_id, name, image, source, sequence)
 
         if self._has_source_url is None:
-            self._has_source_url = "source_url" in self._with_retries(
-                lambda: self._read("product.image", "fields_get", ["source_url"], attributes=["type"])
+            self._has_source_url = "source_url" in self._read(
+                "product.image", "fields_get", ["source_url"], attributes=["type"]
             )
         return self._with_retries(add) if self._has_source_url else add()
 
-    def _add_product_image(self, variant_id, name, image, source):
-        values = {"name": name, "image_1920": base64.b64encode(image).decode(), "product_variant_id": variant_id}
+    def _add_product_image(self, variant_id, name, image, source, sequence):
+        values = {
+            "name": name, "image_1920": base64.b64encode(image).decode(),
+            "product_variant_id": variant_id, "sequence": sequence,
+        }
         if self._has_source_url:
             existing = self._read(
                 "product.image", "search", [("source_url", "=", source), ("product_variant_id", "=", variant_id)]

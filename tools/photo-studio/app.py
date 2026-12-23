@@ -2,8 +2,11 @@
 import json
 import os
 import re
+import signal
+import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from datetime import datetime, timezone
 import zipfile
@@ -18,6 +21,14 @@ from store import MAX_PHOTO_BYTES, DownloadsWatcher, Store, StoreError
 HERE = Path(__file__).resolve().parent
 PORT = 8765
 TYPES = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}
+
+
+def code_version():
+    """Changes when an update is installed."""
+    return [(HERE / name).stat().st_mtime_ns for name in ("app.py", "odoo_client.py", "prompts.py", "store.py")]
+
+
+LOADED_VERSION = code_version()
 
 
 def key_from_docx(path):
@@ -105,7 +116,7 @@ class App:
                         raise StoreError("copy a prompt first, or drop the photo on its product")
                     self.store.add_result(self.active, data, name)
                     job = self.store.job(self.active)
-                    text = "New photo added to %s" % " ".join(filter(None, [job["name"], job["look"]]))
+                    text = "New photo added to %s" % " ".join(filter(None, [job["name"][:80], job["look"]]))
                 except StoreError as error:
                     text = "%s wasn't added: %s" % (name, error)
                 self.notice = {"id": (self.notice or {"id": 0})["id"] + 1, "text": text}
@@ -118,7 +129,19 @@ class App:
             "notice": self.notice,
             "downloads_blocked": self.watcher.blocked,
             "kinds": prompts.KIND_LABELS,
+            "shapes": prompts.SHAPES,
+            "shots": {
+                kind: [prompts.shot_name(s) for s in prompts.shots_for(self.store.templates, kind)]
+                for kind in prompts.KIND_LABELS
+            },
+            "outdated": code_version() != LOADED_VERSION,
+            "max_scene": prompts.MAX_SCENE_PRODUCTS,
         }
+
+    def add_scene(self, items):
+        client = self.require_client()
+        entries = [(item["product"], item["look"], client.photo(item["look"]["photo"], 1920)) for item in items]
+        return {"id": self.store.add_scene(entries)["id"]}
 
     def add_jobs(self, items):
         failed = []
@@ -132,24 +155,28 @@ class App:
 
     def restore(self):
         """Bring back uploaded photos that are in the store but missing from the list."""
-        client, restored = self.require_client(), 0
+        client, restored, failed = self.require_client(), 0, 0
         with self.restore_lock:
             for result_id, images in client.uploaded_photos().items():
                 if self.store.knows(result_id):
                     continue
-                found = client.product_of_variant(images[0]["variant_id"])
-                photo = client.extra_photo(images[0]["id"])
-                if not found or not photo:
+                try:
+                    found = client.product_of_variant(images[0]["variant_id"])
+                    photo = client.extra_photo(images[0]["id"])
+                    if not found or not photo:
+                        continue
+                    product, look = found
+                    source = client.photo(look["photo"], 1920) if look["photo"] else photo
+                except OdooError:
+                    failed += 1  # one bad connection shouldn't hold back the other photos
                     continue
-                product, look = found
-                source = client.photo(look["photo"], 1920) if look["photo"] else photo
                 created = datetime.strptime(images[0]["created"], "%Y-%m-%d %H:%M:%S")
                 restored += self.store.restore_result(
                     product, look, source, result_id, photo,
                     {"variant-%d" % image["variant_id"]: image["id"] for image in images},
                     created.replace(tzinfo=timezone.utc).timestamp(),
                 )
-        return {"restored": restored}
+        return {"restored": restored, "failed": failed}
 
     # -- routes ------------------------------------------------------------
 
@@ -183,11 +210,21 @@ class App:
             self.store.set_main(self.require_client(), query["result"], body)
             self.thumbnails.clear()
             return {}
+        if path == "/api/scene/upload":
+            indexes = [int(i) for i in query["items"].split(",")]
+            self.store.upload_scene(self.require_client(), query["result"], body, indexes)
+            return {}
+        if path == "/api/copy":
+            return {"name": self.store.save_copy(query["job"], query["purpose"], query["name"], body).name}
         data = json.loads(body or b"{}")
         if path == "/api/sign-in":
             self.sign_in(data.get("email"), data.get("key"))
         elif path == "/api/restore":
             return self.restore()
+        elif path == "/api/scenes":
+            return self.add_scene(data["items"])
+        elif path == "/api/copy/show":
+            return {"folder": self.store.show_folder(data["job"], data["purpose"])}
         elif path == "/api/jobs":
             return self.add_jobs(data["items"])
         elif path == "/api/job":
@@ -253,7 +290,7 @@ def make_handler(app, port):
                 self.send(400, {"error": str(error)})
             except (BrokenPipeError, ConnectionResetError):
                 pass
-            except (KeyError, ValueError) as error:
+            except (KeyError, ValueError, IndexError, TypeError) as error:
                 self.send(400, {"error": "Bad request: %s" % error})
 
         def do_GET(self):
@@ -287,6 +324,34 @@ def make_handler(app, port):
     return Handler
 
 
+def stop_older_copy():
+    """Stop a Photo Studio from this folder that is still running, so an update takes effect."""
+    def output(*command):
+        return subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=False).stdout.decode()
+
+    try:
+        for pid in output("lsof", "-nP", "-t", "-iTCP:%d" % PORT, "-sTCP:LISTEN").split():
+            command = output("ps", "-o", "command=", "-p", pid).strip()
+            folder = output("lsof", "-a", "-p", pid, "-d", "cwd", "-Fn")
+            if re.search(r"app\.py( --no-browser)?$", command) and "n%s" % HERE in folder.splitlines():
+                os.kill(int(pid), signal.SIGTERM)
+                return True
+    except OSError:
+        pass
+    return False
+
+
+def open_server(app):
+    for attempt in range(20):
+        try:
+            return ThreadingHTTPServer(("127.0.0.1", PORT), make_handler(app, PORT))
+        except OSError:
+            if attempt == 0 and not stop_older_copy():
+                return None
+            time.sleep(0.25)
+    return None
+
+
 def main():
     downloads = Path.home() / "Downloads"
     app = App(
@@ -296,11 +361,9 @@ def main():
         key_file=downloads / "arafa-odoo-key.docx",
     )
     address = "http://localhost:%d" % PORT
-    try:
-        server = ThreadingHTTPServer(("127.0.0.1", PORT), make_handler(app, PORT))
-    except OSError:
-        print("Photo Studio is already open at %s" % address)
-        webbrowser.open(address)
+    server = open_server(app)
+    if not server:
+        print("Another program is using %s. Restart your Mac, then open Photo Studio again." % address)
         return
     print("Photo Studio is running at %s\nKeep this window open. Close it to stop." % address)
     if "--no-browser" not in sys.argv:
