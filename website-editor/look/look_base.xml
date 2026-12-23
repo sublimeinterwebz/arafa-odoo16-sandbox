@@ -1075,7 +1075,7 @@
     make('i', 'fa fa-shopping-bag', bag);
     var n = make('span', '', bag);
     // Odoo's own button on a product page. The shop has said yes once Odoo adds its flying photo to the
-    // hidden bag; Odoo raises the count only when that photo has landed, more than a second later.
+    // page; Odoo raises the count only when that photo has landed, more than a second later.
     var asked = null;
     document.addEventListener('click', function (ev) {
       var btn = ev.target.closest ? ev.target.closest('#add_to_cart') : null;
@@ -1098,16 +1098,13 @@
     toggler.parentNode.insertBefore(tools, toggler);
     if (qty) {
       new MutationObserver(count).observe(qty, { childList: true, characterData: true, subtree: true });
-      var place = qty.closest('.o_wsale_my_cart');
-      if (place) {
-        new MutationObserver(function () {
-          if (!asked) { return; }
-          if (!place.querySelector('.o_website_sale_animate')) { return; }
-          var field = document.querySelector('#product_detail input[name=add_qty]');
-          n.textContent = asked.had + (field ? Number(field.value) || 1 : 1);
-          landed();
-        }).observe(place, { childList: true, subtree: true });
-      }
+      new MutationObserver(function () {
+        if (!asked) { return; }
+        if (!document.querySelector('.o_website_sale_animate')) { return; }
+        var field = document.querySelector('#product_detail input[name=add_qty]');
+        n.textContent = asked.had + (field ? Number(field.value) || 1 : 1);
+        landed();
+      }).observe(document.body, { childList: true });
     }
     window.o_arafa_search(find);
   }
