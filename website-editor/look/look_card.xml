@@ -47,7 +47,7 @@
 <t t-set="_sws" t-value="[(x[0].id, x[1], x[0].name, x[0].html_color) for x in _colours if x[1] and (x[0].html_color or x[1][0].image_variant_128)]"/>
 <!-- One website name in several shades (field Website shade): the shades are the squares. Their picker values are -1, -2 ... -->
 <t t-set="_shades" t-value="[]"/><t t-if="_named"><t t-foreach="_vs" t-as="_v"><t t-if="_v.x_website_shade and _v.x_website_shade not in _shades"><t t-set="_done" t-value="_shades.append(_v.x_website_shade)"/></t></t></t>
-<t t-if="len(_shades) &gt; 1"><t t-set="_sws" t-value="[]"/><t t-foreach="_shades" t-as="_sh"><t t-set="_done" t-value="_sws.append((-1 - _sh_index, _vs.filtered(lambda v: v.x_website_shade == _sh), _sh, False))"/></t></t>
+<t t-if="len(_shades) &gt; 1"><t t-set="_sws" t-value="[]"/><t t-foreach="_shades" t-as="_sh"><t t-set="_done" t-value="_sws.append((-1 - _sh_index, _ok.filtered(lambda v: v.x_website_shade == _sh) | _vs.filtered(lambda v: v.x_website_shade == _sh), _sh, False))"/></t></t>
 <!-- What is left to choose, for the + picker: option groups, and which variant each choice means -->
 <t t-set="_pick" t-value="None"/><t t-if="_ok and len(_vs) &gt; 1"><t t-set="_groups" t-value="[]"/><t t-set="_variants" t-value="[]"/>
 <t t-if="len(_shades) &gt; 1"><t t-set="_done" t-value="_groups.append({'label': 'Shade', 'photo': True, 'colour': True, 'code': False, 'options': [[s[0], s[2], '', website.image_url(s[1][0], 'image_128')] for s in _sws]})"/></t>
