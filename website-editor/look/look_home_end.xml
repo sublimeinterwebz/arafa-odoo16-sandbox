@@ -90,7 +90,6 @@
     show(0);
     draw(0);
     return {
-      by: function (move) { go(goal + move); },
       // The short way round
       to: function (index) { go(goal + turn(index - goal, count)); }
     };
@@ -145,14 +144,45 @@
         slides.forEach(function (slide, i) { slide.inert = i !== index; });
       });
     });
-    // Category carousel arrows
-    all(document, '.o_arafa_cbtn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var track = btn.closest('.o_arafa_categories').querySelector('.o_arafa_ccar');
-        var card = track.querySelector('.o_arafa_ccard');
-        if (!card) { return; }
-        track.scrollBy({ left: Number(btn.dataset.dir) * (card.getBoundingClientRect().width + 16), behavior: 'smooth' });
+    // Category boxes: touch and trackpads scroll by themselves, a mouse drags the row
+    all(document, '.o_arafa_ccar').forEach(function (track) {
+      var drag = null, moved = false, timer = 0;
+      track.addEventListener('pointerdown', function (ev) {
+        moved = false;
+        if (ev.pointerType !== 'mouse') { return; }
+        if (ev.button !== 0) { return; }
+        drag = { x: ev.clientX, left: track.scrollLeft };
       });
+      track.addEventListener('pointermove', function (ev) {
+        if (!drag) { return; }
+        var dx = ev.clientX - drag.x;
+        if (!moved) {
+          if (!over(Math.abs(dx), 8)) { return; }
+          moved = true;
+          clearTimeout(timer);
+          track.classList.add('o_drag');
+          track.setPointerCapture(ev.pointerId);
+        }
+        track.scrollLeft = drag.left - dx;
+      });
+      function end(ev) {
+        if (!drag) { return; }
+        var dx = ev.clientX - drag.x, start = drag.left;
+        drag = null;
+        if (!moved) { return; }
+        // Glide on to the next box in the direction of the drag
+        var cards = all(track, '.o_arafa_ccard');
+        var size = cards.length === 1 ? track.clientWidth : Math.abs(cards[1].offsetLeft - cards[0].offsetLeft);
+        var boxes = Math.sign(dx) * Math.max(1, Math.round(Math.abs(dx) / size));
+        track.scrollTo({ left: (Math.round(start / size) - boxes) * size, behavior: 'smooth' });
+        timer = setTimeout(function () { track.classList.remove('o_drag'); }, 600);
+      }
+      track.addEventListener('pointerup', end);
+      track.addEventListener('pointercancel', end);
+      track.addEventListener('dragstart', function (ev) { ev.preventDefault(); });
+      track.addEventListener('click', function (ev) {
+        if (moved) { moved = false; ev.preventDefault(); ev.stopPropagation(); }
+      }, true);
     });
     // Discover Our Collections: tabs and category chips
     all(document, '.o_arafa_collections').forEach(function (sec) {
@@ -219,10 +249,10 @@
       all(sec, '.o_arafa_look_stage img').forEach(function (img) {
         img.addEventListener('click', function () { open(null); });
       });
-      // Several photos are a stack: swiping, the arrows and the dots bring the next one forward
+      // Several photos are a stack: swiping and the dots bring the next one forward
       // while the current one swings out and settles behind it. The stack goes round without end.
       var track = sec.querySelector('.o_arafa_look_track'), looks = all(sec, '.o_arafa_look_media');
-      var arrows = all(sec, '.o_arafa_lookbtn'), dots = all(sec, '.o_arafa_look_dots button'), shown = 0;
+      var dots = all(sec, '.o_arafa_look_dots button'), shown = 0;
       function place(pos) {
         var width = track.clientWidth, card = looks[0].offsetWidth, back = card * 0.88 / 2;
         looks.forEach(function (el, i) {
@@ -248,10 +278,6 @@
       if (looks.length !== 1) {
         track.classList.add('o_ready');
         var stack = ring(track, looks.length, function () { return looks[0].offsetWidth; }, place, show);
-        arrows.forEach(function (el) {
-          el.disabled = false;
-          el.addEventListener('click', function () { stack.by(Number(el.dataset.dir)); });
-        });
         dots.forEach(function (el, i) { el.addEventListener('click', function () { stack.to(i); }); });
         // A tap on a photo at the back brings it forward
         track.addEventListener('click', function (ev) {

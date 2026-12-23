@@ -60,9 +60,7 @@
         </section>
     
 <section class="s_arafa_categories o_arafa_sec o_arafa_categories" data-name="Arafa Categories"><div class="container">
-<div class="o_arafa_shead"><h2 class="o_arafa_display">Browse by Category</h2><div class="o_arafa_cnav o_not_editable">
-<button type="button" class="o_arafa_cbtn" data-dir="-1" aria-label="Previous categories"><i class="fa fa-angle-left"/></button>
-<button type="button" class="o_arafa_cbtn" data-dir="1" aria-label="Next categories"><i class="fa fa-angle-right"/></button></div></div>
+<div class="o_arafa_shead"><h2 class="o_arafa_display">Browse by Category</h2></div>
 <div class="o_arafa_ccar">
 <a class="o_arafa_ccard" href="/shop/category/carpets-rugs-2"><img src="{{img:cat-carpets.jpg}}" alt="" loading="lazy"/><span class="o_arafa_ccard_name">Carpets &amp; Rugs</span></a>
 <a class="o_arafa_ccard" href="/shop/category/home-fabrics-4"><img src="{{img:cat-upholstery.jpg}}" alt="" loading="lazy"/><span class="o_arafa_ccard_name">Home Fabrics</span></a>
@@ -129,9 +127,7 @@
     {'img': '{{img:shop-the-look-bedroom.jpg}}', 'x': '-15%', 'y': '-27%', 'alt': 'Bedroom with a blue striped duvet cover, a white quilted duvet, a navy thermos jug on the bedside table and a beige carpet',
      'spots': [([59729], 32, 40.5), ([60379], 47, 54), ([57145], 82, 47), ([58401], 84, 75)]}]"/>
 <section t-ignore="true" class="o_arafa_sec o_arafa_band o_arafa_look o_not_editable"><div class="container">
-<div class="o_arafa_shead"><h2 class="o_arafa_display">Shop The Look</h2><div t-if="len(looks) &gt; 1" class="o_arafa_cnav">
-<button type="button" class="o_arafa_lookbtn" data-dir="-1" aria-label="Previous look" disabled="disabled"><i class="fa fa-angle-left"/></button>
-<button type="button" class="o_arafa_lookbtn" data-dir="1" aria-label="Next look"><i class="fa fa-angle-right"/></button></div></div>
+<div class="o_arafa_shead"><h2 class="o_arafa_display">Shop The Look</h2></div>
 <div t-attf-class="o_arafa_look_track#{' o_many' if len(looks) &gt; 1 else ''}">
 <div t-foreach="looks" t-as="look" class="o_arafa_look_media" role="group" t-attf-aria-label="Look #{look_index + 1} of #{len(looks)}"><div class="o_arafa_look_stage" t-attf-style="--look-x: #{look['x']}; --look-y: #{look['y']};">
 <img t-att-src="look['img']" t-att-alt="look['alt']" loading="lazy"/>
