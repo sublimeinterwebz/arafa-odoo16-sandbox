@@ -15,11 +15,11 @@
                         </div>
                     </div>
                 </a>
-                <a class="o_arafa_slide" href="/shop/category/home-fabrics-upholstery-5">
-                    <img class="o_arafa_slide_img" src="{{img:hero-upholstery.jpg}}" alt="Sofa upholstered in oatmeal chenille"/>
+                <a class="o_arafa_slide" href="/shop/category/home-fabrics-4">
+                    <picture><source media="(max-width: 599px)" srcset="{{img:hero-fabrics-phone.jpg}}"/><img class="o_arafa_slide_img" src="{{img:hero-fabrics-desktop.jpg}}" alt="Sand linen-weave sofa with white, green and plum cushions beside a table with fabric samples" style="--photo-y: 0%; --photo-y-phone: 83.3%;"/></picture>
                     <div class="o_arafa_slide_caption">
                         <div class="container">
-                            <span class="o_arafa_label o_arafa_slide_label">Upholstery Fabrics</span>
+                            <span class="o_arafa_label o_arafa_slide_label">Home Fabrics</span>
                             <h2 class="o_arafa_slide_title">Tailored for the way you live</h2>
                         </div>
                     </div>
@@ -65,7 +65,7 @@
 <button type="button" class="o_arafa_cbtn" data-dir="1" aria-label="Next categories"><i class="fa fa-angle-right"/></button></div></div>
 <div class="o_arafa_ccar">
 <a class="o_arafa_ccard" href="/shop/category/carpets-rugs-2"><img src="{{img:cat-carpets.jpg}}" alt="" loading="lazy"/><span class="o_arafa_ccard_name">Carpets &amp; Rugs</span></a>
-<a class="o_arafa_ccard" href="/shop/category/home-fabrics-upholstery-5"><img src="{{img:cat-upholstery.jpg}}" alt="" loading="lazy"/><span class="o_arafa_ccard_name">Upholstery Fabrics</span></a>
+<a class="o_arafa_ccard" href="/shop/category/home-fabrics-4"><img src="{{img:cat-upholstery.jpg}}" alt="" loading="lazy"/><span class="o_arafa_ccard_name">Home Fabrics</span></a>
 <a class="o_arafa_ccard" href="/shop/category/home-fabrics-4"><img src="{{img:cat-curtains.jpg}}" alt="" loading="lazy"/><span class="o_arafa_ccard_name">Curtains</span></a>
 <a class="o_arafa_ccard" href="/shop/category/linens-decor-9"><img src="{{img:cat-bed-bath.jpg}}" alt="" loading="lazy"/><span class="o_arafa_ccard_name">Bed &amp; Bath</span></a>
 <a class="o_arafa_ccard" href="/shop/category/cook-dine-6"><img src="{{img:cat-cook-dine.jpg}}" alt="" loading="lazy"/><span class="o_arafa_ccard_name">Cook &amp; Dine</span></a>

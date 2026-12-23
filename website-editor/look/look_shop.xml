@@ -95,17 +95,19 @@
 </t>
 <t t-set="_tops" t-value="request.env['product.public.category'].search([('parent_id', '=', False)] + website.website_domain())"/>
 <t t-set="_root" t-value="category.parents_and_self[:1] if category else False"/>
-<t t-set="_title" t-value="category.name if category else 'Search results' if search else 'All Collections'"/>
+<!-- A category that is its parent's only sub-category goes by the parent's name -->
+<t t-set="_named" t-value="category.parent_id if category and category.parent_id and len(category.parent_id.child_id) == 1 else category"/>
+<t t-set="_title" t-value="_named.name if category else 'Search results' if search else 'All Collections'"/>
 <div class="o_arafa_shop">
-<nav class="o_arafa_crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <t t-if="category"><a href="/shop">Shop</a> / <t t-foreach="category.parents_and_self[:-1]" t-as="_p"><a t-attf-href="/shop/category/#{slug(_p)}" t-esc="_p.name"/> / </t></t><span t-esc="_title"/></nav>
+<nav class="o_arafa_crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <t t-if="category"><a href="/shop">Shop</a> / <t t-foreach="_named.parents_and_self[:-1]" t-as="_p"><a t-attf-href="/shop/category/#{slug(_p)}" t-esc="_p.name"/> / </t></t><span t-esc="_title"/></nav>
 <div class="o_arafa_shop_head"><h1 t-esc="_title"/><span><t t-esc="search_count"/> item<t t-if="search_count != 1">s</t></span></div>
 <div class="o_arafa_shop_bar">
 <nav class="o_arafa_chips" aria-label="Categories"><a class="o_arafa_chip o_arafa_label" href="/shop" t-att-aria-pressed="'false' if category else 'true'">All</a>
 <a t-foreach="_tops" t-as="_c" class="o_arafa_chip o_arafa_label" t-attf-href="/shop/category/#{slug(_c)}" t-att-aria-pressed="'true' if _root and _c.id == _root.id else 'false'" t-esc="_c.name"/></nav>
-<nav t-if="_root and _root.child_id" class="o_arafa_chips o_arafa_subs" t-attf-aria-label="In #{_root.name}">
+<nav t-if="_root and len(_root.child_id) &gt; 1" class="o_arafa_chips o_arafa_subs" t-attf-aria-label="In #{_root.name}">
 <a t-foreach="_root.child_id" t-as="_c" class="o_arafa_label" t-attf-href="/shop/category/#{slug(_c)}" t-att-aria-current="'page' if category.id == _c.id else None" t-esc="_c.name"/></nav>
 <form class="o_arafa_shop_tools" method="get" t-attf-action="/shop#{'/category/' + slug(category) if category else ''}">
-<input type="search" name="search" class="form-control" t-att-value="original_search or search or ''" t-attf-placeholder="Search #{category.name if category else 'products'}" aria-label="Search"/>
+<input type="search" name="search" class="form-control" t-att-value="original_search or search or ''" t-attf-placeholder="Search #{_named.name if category else 'products'}" aria-label="Search"/>
 <select name="order" class="form-select" aria-label="Sort products"><option t-foreach="website_sale_sortable" t-as="_s" t-att-value="_s[0]" t-att-selected="'selected' if _s[0] == request.params.get('order', '') else None" t-esc="_s[1]"/></select></form>
 </div>
 <p t-if="original_search and products" class="o_arafa_shop_note">No results for “<t t-esc="original_search"/>”. Showing results for “<t t-esc="search"/>”.</p>
