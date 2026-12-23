@@ -597,6 +597,15 @@
     if (!panel) { build(); }
     btn.addEventListener('pointerdown', function () { load().catch(function () { return; }); });
     btn.addEventListener('click', function () { open(btn); });
+    // The box on the shop pages opens the panel too. It is replaced whenever the products change, so the page listens.
+    function box(ev) { return ev.target.closest ? ev.target.closest('.o_arafa_shop_tools input[name=search]') : null; }
+    function show(el) { input.value = el.value; open(el); input.select(); }
+    document.addEventListener('pointerdown', function (ev) { if (box(ev)) { load().catch(function () { return; }); } });
+    document.addEventListener('click', function (ev) { if (box(ev)) { show(box(ev)); } });
+    document.addEventListener('keydown', function (ev) {
+      if (!box(ev)) { return; }
+      if (ev.key === 'Enter' ? true : ev.key === ' ') { ev.preventDefault(); show(box(ev)); }
+    });
   };
 })();
 

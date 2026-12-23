@@ -152,7 +152,7 @@ shop=f'''<data inherit_id="website_sale.products">
 <nav t-if="_root and len(_root.child_id) &gt; 1" class="o_arafa_chips o_arafa_subs" t-attf-aria-label="In #{{_root.name}}">
 <a t-foreach="_root.child_id" t-as="_c" class="o_arafa_label" t-attf-href="/shop/category/#{{slug(_c)}}" t-att-aria-current="'page' if category.id == _c.id else None" t-esc="_c.name"/></nav>
 <form class="o_arafa_shop_tools" method="get" t-attf-action="/shop#{{'/category/' + slug(category) if category else ''}}">
-<input type="search" name="search" class="form-control" t-att-value="original_search or search or ''" t-attf-placeholder="Search #{{_named.name if category else 'products'}}" aria-label="Search"/>
+<input type="search" name="search" class="form-control" readonly="readonly" aria-haspopup="dialog" t-att-value="original_search or search or ''" placeholder="Search products" aria-label="Search"/>
 <select name="order" class="form-select" aria-label="Sort products"><option t-foreach="website_sale_sortable" t-as="_s" t-att-value="_s[0]" t-att-selected="'selected' if _s[0] == request.params.get('order', '') else None" t-esc="_s[1]"/></select></form>
 </div>
 <p t-if="original_search and products" class="o_arafa_shop_note">No results for “<t t-esc="original_search"/>”. Showing results for “<t t-esc="search"/>”.</p>

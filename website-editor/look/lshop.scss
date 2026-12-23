@@ -86,6 +86,7 @@ $ar-head-gap: 20px;
         a:hover { color: $ar-ink; }
         a[aria-current] { color: $ar-ink; border-color: $ar-primary; }
     }
+    .o_arafa_shop_tools input[readonly] { background-color: $ar-s-lowest; cursor: pointer; }
     .o_arafa_shop_tools {
         display: grid;
         grid-template-columns: 1fr 1fr;
