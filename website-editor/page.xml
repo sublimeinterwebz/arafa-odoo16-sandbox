@@ -16,7 +16,7 @@
                     </div>
                 </a>
                 <a class="o_arafa_slide" href="/shop/category/home-fabrics-4">
-                    <picture><source media="(max-width: 599px)" srcset="{{img:hero-fabrics-phone.jpg}}"/><img class="o_arafa_slide_img" src="{{img:hero-fabrics-desktop.jpg}}" alt="Sand linen-weave sofa with white, green and plum cushions beside a table with fabric samples" style="--photo-y: 0%; --photo-y-phone: 83.3%;"/></picture>
+                    <picture><source media="(max-width: 599px)" srcset="{{img:hero-fabrics-phone.jpg}}"/><img class="o_arafa_slide_img" src="{{img:hero-fabrics-desktop.jpg}}" alt="Sand linen-weave sofa with white, green and plum cushions beside a table with fabric samples" style="--photo-y: 0%; --photo-y-phone: 99.8%;"/></picture>
                     <div class="o_arafa_slide_caption">
                         <div class="container">
                             <span class="o_arafa_label o_arafa_slide_label">Home Fabrics</span>
