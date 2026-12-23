@@ -1,0 +1,3 @@
+<data inherit_id="website.placeholder_header_brand">
+<xpath expr="//a[@href='/']" position="replace"><a href="/" class="navbar-brand o_arafa_logo">Arafa Home</a></xpath>
+</data>

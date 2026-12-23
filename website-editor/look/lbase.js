@@ -267,7 +267,10 @@
     bag.href = '/shop/cart';
     make('i', 'fa fa-shopping-bag', bag);
     var n = make('span', '', bag);
-    function count() { n.textContent = qty ? (qty.textContent.trim() || '0') : '0'; }
+    function count() {
+      n.textContent = qty ? (qty.textContent.trim() || '0') : '0';
+      bag.setAttribute('aria-label', 'Bag, items: ' + n.textContent);
+    }
     count();
     toggler.parentNode.insertBefore(tools, toggler);
     if (qty) { new MutationObserver(count).observe(qty, { childList: true, characterData: true, subtree: true }); }

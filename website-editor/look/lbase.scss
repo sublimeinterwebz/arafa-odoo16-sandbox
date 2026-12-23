@@ -208,11 +208,24 @@ $ar-head-gap: 20px;
             padding-top: 8px;
             padding-bottom: 8px;
         }
+        // The name in the middle of the bar, as in the prototype
+        // (on wide screens the Shop menu needs the whole bar, not the container, as its frame)
+        @media (max-width: 991.98px) { #top_menu_container { position: relative; } }
         .navbar-brand {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            z-index: 2;
+            transform: translate(-50%, -50%);
+            margin: 0 !important;
+            padding: 12px 4px;
             font: 500 20px/1 $ar-serif;
             letter-spacing: .3px;
+            text-transform: uppercase;
+            white-space: nowrap;
             color: $ar-ink;
-            &.logo img { max-height: 40px; }
+            @media (max-width: 359.98px) { font-size: 17px; }
+            @media (min-width: 992px) { font-size: 22px; }
         }
         .nav-link {
             color: $ar-ink;
@@ -235,6 +248,19 @@ $ar-head-gap: 20px;
             height: 44px;
             padding: 0;
             &:focus { box-shadow: none; }
+        }
+        // Menu button: three round bars, each shorter than the one above
+        .navbar-toggler-icon {
+            position: relative;
+            display: block;
+            width: 19px;
+            height: 2.5px;
+            margin-inline: 10px 0;
+            border-radius: 2px;
+            background: $ar-ink;
+            &::before, &::after { content: ""; position: absolute; inset-inline-start: 0; height: 100%; border-radius: inherit; background: inherit; }
+            &::before { top: -7px; width: 24px; }
+            &::after { top: 7px; width: 12px; }
         }
         .navbar-collapse.show, .navbar-collapse.collapsing {
             border-top: 1px solid $ar-line;
@@ -315,13 +341,15 @@ $ar-head-gap: 20px;
     }
 }
 
-// Mobile header: brand on the left, bag and menu on the right, on one row.
+// Mobile header: search on the left, brand in the middle, bag and menu on the right.
 #wrapwrap > header#top {
     #top_menu_container { flex-wrap: wrap; }
     @media (min-width: 992px) {
         #top_menu_container { flex-wrap: nowrap; }
         .navbar-nav .nav-link { white-space: nowrap; }
     }
+    // Keeps the menu clear of the name in the middle
+    @media (min-width: 992px) and (max-width: 1199.98px) { #top_menu_container { max-width: none; } .navbar-nav .nav-link { padding-left: 6px; padding-right: 6px; font-size: 15px; } }
     // Between tablet and wide screens the button would push the bag to a second row. The menu has the same link.
     @media (min-width: 992px) and (max-width: 1399.98px) { #top_menu_container > .oe_structure_solo { display: none; } }
     .o_arafa_mobile_bag {
@@ -343,9 +371,9 @@ $ar-head-gap: 20px;
     @media (max-width: 991.98px) {
         // The header call-to-action button does not fit next to the brand on phones.
         #top_menu_container > .oe_structure_solo { display: none; }
-        .navbar-toggler { margin-left: 4px !important; }
-        .navbar-brand { margin-right: 0 !important; }
-        .navbar-brand.logo img { max-height: 32px; width: auto; }
+        .navbar-toggler { margin-inline: 0 -10px !important; }
+        // Search on the left keeps the logo clear of the bag and the menu
+        .o_arafa_find { position: absolute; top: 50%; inset-inline-start: 3px; transform: translateY(-50%); }
     }
 }
 // Homepage sections and the shared product card.
@@ -448,9 +476,8 @@ $ar-head-gap: 20px;
     .o_arafa_tools {
         display: flex;
         align-items: center;
-        gap: 4px;
-        margin-left: auto;
-        @media (min-width: 992px) { margin-left: 12px; }
+        margin-inline-start: auto;
+        @media (min-width: 992px) { margin-inline-start: 12px; }
     }
     .o_arafa_find {
         width: 44px;
@@ -461,23 +488,32 @@ $ar-head-gap: 20px;
         color: $ar-ink;
         font-size: 18px;
     }
+    // The bag, with the number of items in a circle on its corner
     .o_arafa_bag {
-        @include ar-label;
-        @include ar-lining;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        height: 40px;
-        padding: 0 10px;
-        border: 1px solid $ar-line;
-        border-radius: 2px;
-        background: $ar-s-low;
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
         color: $ar-ink;
         text-decoration: none;
-        white-space: nowrap;
-        .fa { font-size: 16px; }
-        span::before { content: "Bag ("; }
-        span::after { content: ")"; }
+        .fa { font-size: 20px; }
+        span {
+            position: absolute;
+            top: 3px;
+            left: 27px;
+            min-width: 17px;
+            height: 17px;
+            padding: 0 4px;
+            border-radius: 9px;
+            background: $ar-primary;
+            box-shadow: 0 0 0 2px $ar-bg;
+            color: #fff;
+            font: 600 10.5px/17px $ar-sans;
+            letter-spacing: 0;
+            text-align: center;
+            @include ar-lining;
+        }
     }
     .o_arafa_search {
         display: flex;
