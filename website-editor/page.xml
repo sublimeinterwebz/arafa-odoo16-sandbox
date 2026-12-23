@@ -43,7 +43,7 @@
                     </div>
                 </a>
                 <a class="o_arafa_slide" href="/shop/category/cook-dine-6">
-                    <img class="o_arafa_slide_img" src="{{img:hero-dining.jpg}}" alt="Dining table set with printed linen and tea glasses"/>
+                    <picture><source media="(max-width: 599px)" srcset="{{img:hero-dining-phone.jpg}}"/><img class="o_arafa_slide_img" src="{{img:hero-dining-desktop.jpg}}" alt="Dining table set with sage green bowls, beige plates and white mugs on a printed linen tablecloth" style="--photo-y: 30%; --photo-y-phone: 94%;"/></picture>
                     <div class="o_arafa_slide_caption">
                         <div class="container">
                             <span class="o_arafa_label o_arafa_slide_label">Cook &amp; Dining Ware</span>
