@@ -19,7 +19,8 @@
 #wrapwrap .o_arafa_slide { flex: 0 0 100%; scroll-snap-align: start; position: relative; display: block; height: min(560px, 78vh); min-height: 460px; color: #fff; text-decoration: none; overflow: hidden; }
 #wrapwrap .o_arafa_slide::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(30, 27, 25, 0.05) 15%, rgba(30, 27, 25, 0.6) 45%, rgba(30, 27, 25, 0.9) 100%); pointer-events: none; }
 @media (min-width: 900px) { #wrapwrap .o_arafa_slide { height: 640px; } #wrapwrap .o_arafa_slide::after { background: linear-gradient(90deg, rgba(30, 27, 25, 0.78) 0%, rgba(30, 27, 25, 0.35) 45%, rgba(30, 27, 25, 0) 70%), linear-gradient(180deg, rgba(30, 27, 25, 0) 55%, rgba(30, 27, 25, 0.75) 100%); } }
-#wrapwrap .o_arafa_slide_img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#wrapwrap .o_arafa_slide_img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% var(--photo-y, 50%); }
+@media (max-width: 599px) { #wrapwrap .o_arafa_slide_img { object-position: 50% var(--photo-y-phone, var(--photo-y, 50%)); } }
 #wrapwrap .o_arafa_slide_caption { position: absolute; left: 0; right: 0; bottom: 52px; z-index: 2; }
 @media (min-width: 900px) { #wrapwrap .o_arafa_slide_caption { bottom: 72px; } }
 #wrapwrap .o_arafa_slide_label { color: #F6D5C1; }

@@ -7,7 +7,7 @@
         <section class="s_arafa_hero o_arafa_hero" data-name="Arafa Hero" aria-label="Featured collections">
             <div class="o_arafa_slides">
                 <a class="o_arafa_slide" href="/shop/category/carpets-rugs-2">
-                    <picture><source media="(max-width: 599px)" srcset="{{img:hero-carpet-phone.jpg}}"/><img class="o_arafa_slide_img" src="{{img:hero-carpet-desktop.jpg}}" alt="Blush carpet with a brown patterned border in a bright living room with a beige sofa and oak coffee table" style="object-position: 50% 60%;"/></picture>
+                    <picture><source media="(max-width: 599px)" srcset="{{img:hero-carpet-phone.jpg}}"/><img class="o_arafa_slide_img" src="{{img:hero-carpet-desktop.jpg}}" alt="Blush carpet with a brown patterned border in a bright living room with a beige sofa and oak coffee table" style="--photo-y: 60%; --photo-y-phone: 84.1%;"/></picture>
                     <div class="o_arafa_slide_caption">
                         <div class="container">
                             <span class="o_arafa_label o_arafa_slide_label">Carpets &amp; Rugs</span>
