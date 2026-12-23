@@ -339,7 +339,7 @@ const actions = {
   },
   reset: () => change({reset_prompt: true}),
   remove: async () => {
-    if (!await ask("Remove this product?", "Its prompt and photos are deleted from Photo Studio. Photos already in the store stay there.", "Remove")) return;
+    if (!await ask("Remove this product?", "Its prompt and any photos you haven't uploaded are deleted. Uploaded photos stay in the store, and stay listed under Upload.", "Remove")) return;
     await api("/api/job/remove", {id: current}); current = null; await refresh();
   },
   "copy-photo": async () => {
@@ -507,7 +507,12 @@ async function poll() {
 let storeName = "";
 async function start() {
   const s = await api("/api/session"); storeName = s.store.split(" ")[0]; $("store").textContent = s.connected ? "Connected to " + s.store : "Not connected";
-  if (s.connected) { await loadFilters(); loadProducts(); return; }
+  if (s.connected) {
+    await loadFilters(); loadProducts();
+    const {restored} = await api("/api/restore", {});
+    if (restored) { await refresh(); toast(restored + (restored === 1 ? " photo" : " photos") + " found in the store and added back under Upload."); }
+    return;
+  }
   $("key-row").hidden = s.key_found;
   $("sign-in-hint").textContent = s.error || (s.key_found ? "Your API key was found in Downloads, so only your email is needed. This is asked once." : "Paste the API key you made in Odoo. It stays on this Mac.");
   if (s.error) $("key-row").hidden = false;

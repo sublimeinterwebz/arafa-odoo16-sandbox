@@ -288,6 +288,28 @@ class StoreTests(unittest.TestCase):
         self.assertFalse(self.store.unset_main(client, result_id))
         self.assertEqual(client.main, {"variant-7": OTHER, "variant-8": OLD})
 
+    def test_removing_a_product_keeps_its_uploaded_photos_listed(self):
+        job, first = self.uploaded(FakeRpc())
+        second = self.store.add_result(job["id"], PNG, "test")
+        unused = self.store.photos / self.store.result(second)[1]["file"]
+        self.store.remove_job(job["id"])
+        self.assertEqual([r["id"] for r in self.store.jobs[0]["results"]], [first])
+        self.assertTrue(self.store.jobs[0]["done"])
+        self.assertFalse(unused.exists())
+
+    def test_removing_an_unused_product_deletes_it(self):
+        job, _ = self.result()
+        self.store.remove_job(job["id"])
+        self.assertEqual((self.store.jobs, list(self.store.photos.iterdir())), ([], []))
+
+    def test_photos_missing_from_the_list_come_back_once(self):
+        args = (product(looks=2), look("7", variants=(7, 8)), PNG, "abc", PNG, {"variant-7": 1, "variant-8": 2}, 5.0)
+        self.assertTrue(self.store.restore_result(*args))
+        self.assertFalse(self.store.restore_result(*args))
+        job = self.store.jobs[0]
+        self.assertTrue(job["done"])
+        self.assertEqual([(r["id"], r["status"], r["target"]) for r in job["results"]], [("abc", "uploaded", "look")])
+
     def test_main_photo_needs_an_upload_first(self):
         _, result_id = self.result()
         with self.assertRaises(StoreError):

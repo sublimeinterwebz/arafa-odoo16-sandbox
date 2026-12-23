@@ -19,6 +19,7 @@ ODOO_DB = "staging"
 
 READ_METHODS = {"search", "search_read", "search_count", "read", "fields_get"}
 PAGE_SIZE = 20
+PRODUCT_FIELDS = ["name", "public_categ_ids", "categ_id", "description_sale", "website_published"]
 RETRY_WAITS = (2, 5, 10)  # seconds
 
 
@@ -142,7 +143,7 @@ class OdooClient:
             "product.template",
             "search_read",
             domain,
-            fields=["name", "public_categ_ids", "categ_id", "description_sale", "website_published"],
+            fields=PRODUCT_FIELDS,
             order="website_published desc, name, id",
             limit=PAGE_SIZE,
             offset=page * PAGE_SIZE,
@@ -250,6 +251,40 @@ class OdooClient:
         if not rows or not rows[0][field]:
             raise OdooError("This product has no photo")
         return base64.b64decode(rows[0][field])
+
+    def uploaded_photos(self):
+        """Every extra photo this app has added: {photo id: [{"id", "variant_id", "created"}]}."""
+        rows = self._read(
+            "product.image", "search_read",
+            [("source_url", "=like", "photo-studio:%"), ("product_variant_id", "!=", False)],
+            fields=["source_url", "product_variant_id", "create_date"], order="id",
+        )
+        photos = {}
+        for row in rows:
+            photos.setdefault(row["source_url"].split(":", 1)[1], []).append(
+                {"id": row["id"], "variant_id": row["product_variant_id"][0], "created": row["create_date"]}
+            )
+        return photos
+
+    def extra_photo(self, image_id):
+        rows = self._read("product.image", "read", [image_id], fields=["image_1920"])
+        return base64.b64decode(rows[0]["image_1920"]) if rows and rows[0]["image_1920"] else None
+
+    def product_of_variant(self, variant_id):
+        """The product and the look that a variant belongs to, or None if it is hidden or gone."""
+        rows = self._read(
+            "product.product", "search_read", [("id", "=", variant_id)], fields=["product_tmpl_id"]
+        )
+        if not rows:
+            return None
+        templates = self._read(
+            "product.template", "read", [rows[0]["product_tmpl_id"][0]], fields=PRODUCT_FIELDS
+        )
+        for product in self._with_looks(templates):
+            for look in product["looks"]:
+                if variant_id in look["variant_ids"]:
+                    return product, look
+        return None
 
     def visible_variants(self, template_id):
         return self._read(

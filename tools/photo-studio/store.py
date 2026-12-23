@@ -160,14 +160,53 @@ class Store:
             self.save()
 
     def remove_job(self, job_id):
+        """Take a product off the list. Its uploaded photos stay listed as in the store."""
         with self.lock:
             job = self.job(job_id)
-            for name in [job["source"]] + [r["file"] for r in job["results"]]:
+            in_store = [r for r in job["results"] if r["uploaded"]]
+            unused = [r["file"] for r in job["results"] if not r["uploaded"]]
+            if in_store:
+                job["results"] = in_store
+                job["done"] = True
+            else:
+                unused.append(job["source"])
+                self.jobs.remove(job)
+            for name in unused:
                 path = self.photos / name
                 if path.exists():
                     path.unlink()
-            self.jobs.remove(job)
             self.save()
+
+    def knows(self, result_id):
+        return any(r["id"] == result_id for job in self.jobs for r in job["results"])
+
+    def restore_result(self, product, look, source, result_id, photo, uploaded, added):
+        """List a photo that this app uploaded earlier but no longer has a record of."""
+        kind = image_type(photo)
+        if not kind:
+            return False
+        with self.lock:
+            if self.knows(result_id):
+                return False
+            job = next(
+                (j for j in self.jobs if j["template_id"] == product["id"] and j["look"] == look["label"]), None
+            )
+            if not job:
+                job = self.add_job(product, look, source)
+                job["done"] = True
+            file = "%s-%s.%s" % (job["id"], result_id, kind)
+            (self.photos / file).write_bytes(photo)
+            own = {"variant-%d" % i for i in job["variant_ids"]}
+            job["results"].append(
+                {
+                    "id": result_id, "file": file, "origin": "found in the store", "status": "uploaded",
+                    "target": "look" if set(uploaded) <= own and not job["only_look"] else "all",
+                    "uploaded": uploaded, "added": added,
+                }
+            )
+            job["results"].sort(key=lambda r: r["added"])
+            self.save()
+            return True
 
     def add_result(self, job_id, data, origin):
         if len(data) > MAX_PHOTO_BYTES:

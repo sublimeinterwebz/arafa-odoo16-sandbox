@@ -22,7 +22,7 @@ Prompts come from a template for each product type, which you can edit in the *P
 
 It connects only to the `staging` database on staging.arafamall.com. Both are fixed in `odoo_client.py`. It can only change product photos: it adds the photos you approved, and replaces a main photo when you ask. It never deletes a photo or changes anything else about a product. A copy of every main photo it replaces is kept in `data/photos`.
 
-Your work is kept in the `data` folder. Your email, and the key if you typed it, are kept in `~/.arafa-photo-studio`, never in this folder.
+Your work is kept in the `data` folder. If an uploaded photo is missing from the list, the app finds it in the store and adds it back when it starts. Your email, and the key if you typed it, are kept in `~/.arafa-photo-studio`, never in this folder.
 
 ## For developers
 

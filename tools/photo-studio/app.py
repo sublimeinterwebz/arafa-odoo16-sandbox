@@ -5,6 +5,7 @@ import re
 import sys
 import threading
 import webbrowser
+from datetime import datetime, timezone
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -44,6 +45,7 @@ class App:
         self.thumbnails = {}
         self.scan_lock = threading.Lock()
         self.connect_lock = threading.Lock()
+        self.restore_lock = threading.Lock()
         self.connect_error = None
 
     # -- sign-in -----------------------------------------------------------
@@ -128,6 +130,27 @@ class App:
                 failed.append("%s: %s" % (item["product"]["name"], error))
         return {"failed": failed}
 
+    def restore(self):
+        """Bring back uploaded photos that are in the store but missing from the list."""
+        client, restored = self.require_client(), 0
+        with self.restore_lock:
+            for result_id, images in client.uploaded_photos().items():
+                if self.store.knows(result_id):
+                    continue
+                found = client.product_of_variant(images[0]["variant_id"])
+                photo = client.extra_photo(images[0]["id"])
+                if not found or not photo:
+                    continue
+                product, look = found
+                source = client.photo(look["photo"], 1920) if look["photo"] else photo
+                created = datetime.strptime(images[0]["created"], "%Y-%m-%d %H:%M:%S")
+                restored += self.store.restore_result(
+                    product, look, source, result_id, photo,
+                    {"variant-%d" % image["variant_id"]: image["id"] for image in images},
+                    created.replace(tzinfo=timezone.utc).timestamp(),
+                )
+        return {"restored": restored}
+
     # -- routes ------------------------------------------------------------
 
     def get(self, path, query):
@@ -163,6 +186,8 @@ class App:
         data = json.loads(body or b"{}")
         if path == "/api/sign-in":
             self.sign_in(data.get("email"), data.get("key"))
+        elif path == "/api/restore":
+            return self.restore()
         elif path == "/api/jobs":
             return self.add_jobs(data["items"])
         elif path == "/api/job":
