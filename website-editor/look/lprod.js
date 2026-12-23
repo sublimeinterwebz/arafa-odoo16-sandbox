@@ -55,6 +55,87 @@
     fit(true);
     window.addEventListener('load', function () { [300, 1500].forEach(function (ms) { setTimeout(function () { fit(false); }, ms); }); });
   }
+  // Website names: the heading follows the chosen variant
+  var names = document.getElementById('o_arafa_names');
+  if (names) {
+    var known = JSON.parse(names.dataset.names), h1 = document.querySelector('#product_detail h1');
+    var rename = function () {
+      var id = document.querySelector('#product_detail input.product_id');
+      if (!id || !Number(id.value)) { return; }
+      var text = known[id.value] || names.dataset.name;
+      [h1, document.querySelector('.o_arafa_crumb .o_arafa_wname')].forEach(function (el) { if (el.textContent !== text) { el.textContent = text; } });
+    };
+    // Only when variants of this page differ in name; designs shown separately have one name each
+    var tries = 0;
+    (function hook() {
+      if (window.jQuery) { window.jQuery(document).on('change', '#product_detail input.product_id', rename); return; }
+      tries += 1;
+      if (tries !== 150) { setTimeout(hook, 200); }
+    })();
+  }
+  // Sizes that another code with the same website name comes in, placed among the sizes of this one
+  document.querySelectorAll('.o_arafa_same').forEach(function (link) {
+    var order = JSON.parse(link.dataset.order), at = order.indexOf(Number(link.dataset.value));
+    var rows = Array.prototype.slice.call(document.querySelectorAll('#product_detail .js_attribute_value')).filter(function (li) {
+      var i = li.querySelector('input[data-value_id]');
+      return i ? order.indexOf(Number(i.dataset.value_id)) !== -1 : false;
+    });
+    if (!rows.length) { return; }
+    var li = document.createElement('li'), url = link.href;
+    li.className = rows[0].className + ' o_arafa_other';
+    link.className = 'o_arafa_size';
+    li.dataset.at = at;
+    li.appendChild(link);
+    var next = Array.prototype.slice.call(rows[0].parentNode.children).filter(function (el) {
+      var i = el.querySelector('input[data-value_id]');
+      return Math.max(i ? order.indexOf(Number(i.dataset.value_id)) : Number(el.dataset.at), at) !== at;
+    })[0] || null;
+    rows[0].parentNode.insertBefore(li, next);
+    // Back still leads to the page before this carpet
+    link.addEventListener('click', function (ev) {
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey) { return; }
+      ev.preventDefault();
+      location.replace(url);
+    });
+  });
+  // One name in several shades: photos to choose from, each opens that shade, in the same size when it can be bought
+  var shades = document.getElementById('o_arafa_shades'), options = document.querySelector('#product_detail .js_add_cart_variants');
+  if (shades ? options : false) {
+    var all = JSON.parse(shades.dataset.variants), done = [];
+    var row = document.createElement('li'), title = document.createElement('strong'), picked = document.createElement('span'), list = document.createElement('ul');
+    row.className = 'variant_attribute o_arafa_shades';
+    title.className = 'attribute_name';
+    title.textContent = 'Shade';
+    picked.className = 'o_arafa_chosen';
+    picked.textContent = shades.dataset.shade;
+    title.appendChild(picked);
+    list.className = 'list-inline o_wsale_product_attribute';
+    all.forEach(function (v) {
+      if (done.indexOf(v[0]) !== -1) { return; }
+      done.push(v[0]);
+      var item = document.createElement('li'), a = document.createElement('a'), img = document.createElement('img');
+      a.href = v[2];
+      a.title = v[0];
+      a.setAttribute('aria-label', v[0]);
+      if (v[0] === shades.dataset.shade) { a.setAttribute('aria-current', 'true'); }
+      img.src = v[1];
+      img.alt = '';
+      a.appendChild(img);
+      a.addEventListener('click', function (ev) {
+        if (ev.metaKey || ev.ctrlKey || ev.shiftKey) { return; }
+        ev.preventDefault();
+        if (v[0] === shades.dataset.shade) { return; }
+        var on = Array.prototype.slice.call(options.querySelectorAll('input:checked')).map(function (i) { return Number(i.dataset.value_id); });
+        var score = function (o) { return o[4] * 2 + (o[3].some(function (id) { return on.indexOf(id) !== -1; }) ? 1 : 0); };
+        location.replace(all.filter(function (o) { return o[0] === v[0]; }).sort(function (x, y) { return score(y) - score(x); })[0][2]);
+      });
+      item.appendChild(a);
+      list.appendChild(item);
+    });
+    row.appendChild(title);
+    row.appendChild(list);
+    options.prepend(row);
+  }
   // Photo counter, kept right when a new colour brings new photos
   var photos = document.querySelector('.o_wsale_product_images');
   function count(at) {

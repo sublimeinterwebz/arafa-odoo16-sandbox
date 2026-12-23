@@ -1,5 +1,8 @@
 <data inherit_id="website_sale.cart_lines">
 <xpath expr="//table[@id='cart_products']//td[hasclass('td-img')]//span[@t-field]" position="attributes"><attribute name="t-field">line.product_id.image_512</attribute></xpath>
+<!-- The website name, when the variant has one -->
+<xpath expr="//table[@id='cart_products']//strong[@t-field='line.name_short']" position="attributes"><attribute name="t-field"/><attribute name="t-esc">line.product_id.x_website_name + (', ' + line.product_id.x_website_shade if line.product_id.x_website_shade else '') + ''.join(' (%s)' % n for n in line.product_id.product_template_attribute_value_ids.filtered(lambda a: 'size' in a.with_context(lang='en_US').attribute_id.name.lower()).mapped('name')) if line.product_id.x_website_name else line.name_short</attribute></xpath>
+<xpath expr="//table[@id='suggested_products']//strong[@t-esc]" position="attributes"><attribute name="t-esc">product.x_website_name + (', ' + product.x_website_shade if product.x_website_shade else '') + ''.join(' (%s)' % n for n in product.product_template_attribute_value_ids.filtered(lambda a: 'size' in a.with_context(lang='en_US').attribute_id.name.lower()).mapped('name')) if product.x_website_name else combination_info['display_name']</attribute></xpath>
 <!-- Odoo shows the price of one piece here. The bag shows what the whole line costs, from Odoo's own line totals.
      data-each lets the bag script show a new quantity before the shop has answered. -->
 <xpath expr="//table[@id='cart_products']//td[hasclass('td-price')]/t[@groups][1]" position="before">

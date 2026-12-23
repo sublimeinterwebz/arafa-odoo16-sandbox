@@ -61,6 +61,12 @@
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_design .radio_input_value img { flex: none; width: 100%; height: 100%; margin: 0; border-radius: 0; object-position: center; }
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_design .radio_input_value span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_design .form-check-input:checked + .radio_input_value { background: #FFFFFF; border-color: #fff; outline: 2px solid #543825; outline-offset: 1px; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_size { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid #D4C3BB; border-radius: 2px; background: #FFFFFF; color: #1E1B19; font: 500 14px/20px Raleway, "Helvetica Neue", Arial, sans-serif; letter-spacing: .15px; text-decoration: none; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_size:hover { border-color: #543825; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_shades a { display: block; width: 48px; height: 64px; overflow: hidden; border: 1px solid rgba(30, 27, 25, 0.16); border-radius: 2px; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_shades a img { width: 100%; height: 100%; object-fit: cover; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_shades a:hover { border-color: #543825; }
+#wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .o_arafa_shades a[aria-current] { border-color: #fff; outline: 2px solid #543825; outline-offset: 1px; }
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .form-check-input:hover + .radio_input_value { border-color: #543825; }
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .form-check-input:checked + .radio_input_value { background: #543825; border-color: #543825; color: #fff; }
 #wrapwrap .o_wsale_product_page #product_detail .js_add_cart_variants .form-check-input:checked + .radio_input_value span { color: #fff; }
@@ -139,8 +145,22 @@
 </xpath>
 <xpath expr="//section[@id='product_detail']/*[1]" position="before">
 <t t-set="_ar_categ" t-value="category or product.public_categ_ids.filtered(lambda c: not c.parent_id)[:1] or product.public_categ_ids[:1]"/>
-<nav class="o_arafa_crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <t t-if="_ar_categ"><a t-attf-href="/shop/category/#{slug(_ar_categ)}" t-esc="_ar_categ.name"/> / </t><span t-esc="product.name"/></nav>
+<nav class="o_arafa_crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <t t-if="_ar_categ"><a t-attf-href="/shop/category/#{slug(_ar_categ)}" t-esc="_ar_categ.name"/> / </t><span class="o_arafa_wname" t-esc="product_variant.x_website_name or product.name"/></nav>
 </xpath>
+<xpath expr="//t[@t-set='additional_title']" position="attributes"><attribute name="t-value">product_variant.x_website_name or product.name</attribute></xpath>
+<!-- The website name of the chosen variant, when it has one -->
+<xpath expr="//h1[@itemprop='name']" position="attributes"><attribute name="t-if">not product_variant.x_website_name</attribute></xpath>
+<xpath expr="//h1[@itemprop='name']" position="after"><h1 t-if="product_variant.x_website_name" itemprop="name" t-esc="product_variant.x_website_name"/>
+<t t-set="_ar_wn" t-value="dict([(v.id, v.x_website_name) for v in product.product_variant_ids if v.x_website_name and not v.website_hidden])"/>
+<i t-if="_ar_wn" class="d-none" id="o_arafa_names" t-att-data-names="json.dumps(_ar_wn)" t-att-data-name="product.name"/>
+<!-- Another code with the same website name: its sizes are offered here too, each opens the page of its own variant -->
+<t t-set="_ar_sep" t-value="product_variant.product_template_attribute_value_ids.filtered(lambda a: a.attribute_line_id.show_separately_on_ecom)"/>
+<t t-if="_ar_sep and product_variant.x_website_name"><t t-set="_ar_same" t-value="product.product_variant_ids.filtered(lambda v: v.x_website_name == product_variant.x_website_name and not v.website_hidden)"/>
+<!-- One name in several shades -->
+<i t-if="len(set(_ar_same.mapped('x_website_shade'))) &gt; 1" class="d-none" id="o_arafa_shades" t-att-data-shade="product_variant.x_website_shade" t-att-data-variants="json.dumps([[v.x_website_shade or v.x_website_name, website.image_url(v, 'image_256'), v.website_url.replace('#', '?v=%s#' % v.id), v.product_template_attribute_value_ids.ids, 1 if v.allow_out_of_stock_order or v.type != 'product' or v.sudo().with_context(warehouse=website._get_warehouse_available()).free_qty &gt; 0 else 0] for v in _ar_same])"/>
+<t t-set="_ar_same" t-value="_ar_same.filtered(lambda v: _ar_sep - v.product_template_attribute_value_ids and v.x_website_shade == product_variant.x_website_shade)"/>
+<t t-foreach="_ar_same" t-as="_ar_v"><t t-set="_ar_size" t-value="_ar_v.product_template_attribute_value_ids.filtered(lambda a: 'size' in a.with_context(lang='en_US').attribute_id.name.lower())[:1]"/>
+<a t-if="_ar_size" class="d-none o_arafa_same" t-att-href="_ar_v.website_url.replace('#', '?v=%s#' % _ar_v.id)" t-att-data-order="json.dumps(_ar_size.attribute_line_id.product_template_value_ids.ids)" t-att-data-value="_ar_size.id" t-esc="_ar_size.name"/></t></t></xpath>
 <xpath expr="//h1[@itemprop='name']" position="before">
 <p t-if="_ar_categ" class="o_arafa_label o_arafa_pcat"><a t-attf-href="/shop/category/#{slug(_ar_categ)}" t-esc="_ar_categ.name"/></p>
 </xpath>
@@ -152,8 +172,8 @@
 <section t-if="_acc" class="o_arafa_fbt o_not_editable" aria-label="Frequently Bought Together">
 <p class="o_arafa_label">Complete the Room</p><h2>Frequently Bought Together</h2>
 <t t-foreach="_acc" t-as="_a"><t t-set="_info" t-value="_a._get_combination_info_variant()"/><t t-set="_auom" t-value="_a.sudo().uom_id"/><t t-set="_metre" t-value="_auom.category_id == request.env.ref('uom.uom_categ_length').sudo()"/>
-<label><input type="checkbox" class="form-check-input" checked="checked" t-att-value="_a.id" t-att-data-price="_info['price']" t-att-aria-label="_a.name"/><img t-att-src="website.image_url(_a, 'image_128')" alt="" loading="lazy"/>
-<span style="min-width: 0"><a class="o_arafa_ellipsis" t-att-href="_a.website_url.replace('#', '?v=%s#' % _a.id)" t-esc="_a.name"/><small t-if="_metre or _a.product_template_attribute_value_ids" class="o_arafa_ellipsis" t-esc="' · '.join(_a.product_template_attribute_value_ids.mapped('name') + (['1 ' + _auom.name] if _metre else []))"/></span>
+<label><input type="checkbox" class="form-check-input" checked="checked" t-att-value="_a.id" t-att-data-price="_info['price']" t-att-aria-label="_a.x_website_name or _a.name"/><img t-att-src="website.image_url(_a, 'image_128')" alt="" loading="lazy"/>
+<span style="min-width: 0"><a class="o_arafa_ellipsis" t-att-href="_a.website_url.replace('#', '?v=%s#' % _a.id)" t-esc="_a.x_website_name + (', ' + _a.x_website_shade if _a.x_website_shade else '') if _a.x_website_name else _a.name"/><small t-if="_metre or _a.product_template_attribute_value_ids" class="o_arafa_ellipsis" t-esc="' · '.join(_a.product_template_attribute_value_ids.filtered(lambda a: not _a.x_website_name or 'size' in a.with_context(lang='en_US').attribute_id.name.lower()).mapped('name') + (['1 ' + _auom.name] if _metre else []))"/></span>
 <span class="o_arafa_fbt_price" t-esc="_info['price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/></label></t>
 <div class="o_arafa_fbt_sum"><span>Selected (<span class="o_arafa_fbt_count" t-esc="len(_acc)"/>)</span><b class="o_arafa_fbt_total" t-esc="0.0" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/></div>
 <button type="button" class="btn btn-outline-primary o_arafa_fbt_add">Add Selected (<span class="o_arafa_fbt_n" t-esc="len(_acc)"/>) to Cart</button></section>
@@ -232,6 +252,87 @@
     form.addEventListener('change', function (ev) { if (ev.target.dataset.value_id) { fit(isDesign(ev.target)); } }, true);
     fit(true);
     window.addEventListener('load', function () { [300, 1500].forEach(function (ms) { setTimeout(function () { fit(false); }, ms); }); });
+  }
+  // Website names: the heading follows the chosen variant
+  var names = document.getElementById('o_arafa_names');
+  if (names) {
+    var known = JSON.parse(names.dataset.names), h1 = document.querySelector('#product_detail h1');
+    var rename = function () {
+      var id = document.querySelector('#product_detail input.product_id');
+      if (!id || !Number(id.value)) { return; }
+      var text = known[id.value] || names.dataset.name;
+      [h1, document.querySelector('.o_arafa_crumb .o_arafa_wname')].forEach(function (el) { if (el.textContent !== text) { el.textContent = text; } });
+    };
+    // Only when variants of this page differ in name; designs shown separately have one name each
+    var tries = 0;
+    (function hook() {
+      if (window.jQuery) { window.jQuery(document).on('change', '#product_detail input.product_id', rename); return; }
+      tries += 1;
+      if (tries !== 150) { setTimeout(hook, 200); }
+    })();
+  }
+  // Sizes that another code with the same website name comes in, placed among the sizes of this one
+  document.querySelectorAll('.o_arafa_same').forEach(function (link) {
+    var order = JSON.parse(link.dataset.order), at = order.indexOf(Number(link.dataset.value));
+    var rows = Array.prototype.slice.call(document.querySelectorAll('#product_detail .js_attribute_value')).filter(function (li) {
+      var i = li.querySelector('input[data-value_id]');
+      return i ? order.indexOf(Number(i.dataset.value_id)) !== -1 : false;
+    });
+    if (!rows.length) { return; }
+    var li = document.createElement('li'), url = link.href;
+    li.className = rows[0].className + ' o_arafa_other';
+    link.className = 'o_arafa_size';
+    li.dataset.at = at;
+    li.appendChild(link);
+    var next = Array.prototype.slice.call(rows[0].parentNode.children).filter(function (el) {
+      var i = el.querySelector('input[data-value_id]');
+      return Math.max(i ? order.indexOf(Number(i.dataset.value_id)) : Number(el.dataset.at), at) !== at;
+    })[0] || null;
+    rows[0].parentNode.insertBefore(li, next);
+    // Back still leads to the page before this carpet
+    link.addEventListener('click', function (ev) {
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey) { return; }
+      ev.preventDefault();
+      location.replace(url);
+    });
+  });
+  // One name in several shades: photos to choose from, each opens that shade, in the same size when it can be bought
+  var shades = document.getElementById('o_arafa_shades'), options = document.querySelector('#product_detail .js_add_cart_variants');
+  if (shades ? options : false) {
+    var all = JSON.parse(shades.dataset.variants), done = [];
+    var row = document.createElement('li'), title = document.createElement('strong'), picked = document.createElement('span'), list = document.createElement('ul');
+    row.className = 'variant_attribute o_arafa_shades';
+    title.className = 'attribute_name';
+    title.textContent = 'Shade';
+    picked.className = 'o_arafa_chosen';
+    picked.textContent = shades.dataset.shade;
+    title.appendChild(picked);
+    list.className = 'list-inline o_wsale_product_attribute';
+    all.forEach(function (v) {
+      if (done.indexOf(v[0]) !== -1) { return; }
+      done.push(v[0]);
+      var item = document.createElement('li'), a = document.createElement('a'), img = document.createElement('img');
+      a.href = v[2];
+      a.title = v[0];
+      a.setAttribute('aria-label', v[0]);
+      if (v[0] === shades.dataset.shade) { a.setAttribute('aria-current', 'true'); }
+      img.src = v[1];
+      img.alt = '';
+      a.appendChild(img);
+      a.addEventListener('click', function (ev) {
+        if (ev.metaKey || ev.ctrlKey || ev.shiftKey) { return; }
+        ev.preventDefault();
+        if (v[0] === shades.dataset.shade) { return; }
+        var on = Array.prototype.slice.call(options.querySelectorAll('input:checked')).map(function (i) { return Number(i.dataset.value_id); });
+        var score = function (o) { return o[4] * 2 + (o[3].some(function (id) { return on.indexOf(id) !== -1; }) ? 1 : 0); };
+        location.replace(all.filter(function (o) { return o[0] === v[0]; }).sort(function (x, y) { return score(y) - score(x); })[0][2]);
+      });
+      item.appendChild(a);
+      list.appendChild(item);
+    });
+    row.appendChild(title);
+    row.appendChild(list);
+    options.prepend(row);
   }
   // Photo counter, kept right when a new colour brings new photos
   var photos = document.querySelector('.o_wsale_product_images');

@@ -12,6 +12,7 @@ Each page is one website view that can be switched off on its own.
 | `arafa_custom.look_product` | Product page | `website_sale.product` | 50 |
 | `arafa_custom.look_bag` | Styles shared by the cart, address, payment and confirmation pages | none (type QWeb) | 16 |
 | `arafa_custom.look_cart`, `look_cart_lines`, `look_checkout`, `look_address`, `look_payment`, `look_confirmation`, `look_address_on_payment`, `look_address_kanban` | One small view per page, calling `look_bag`. Styling only, no change to forms or payment. The bag shows line totals, and `lbag.js` (in `look_cart`) shows a tap on + or - at once and saves it behind | `website_sale.` + the same name | 100 |
+| `arafa_custom.look_summary`, `look_popover` | Website name in the order summary and the bag pop-up | `website_sale.cart_summary`, `website_sale.cart_popover` | 100 |
 | `arafa_custom.look_total` | Corrects Subtotal and Total Discount in the order summary: the `ecom_enhance` view counts the number of pieces twice from 2 up. The Total was always right | `website_sale.total` | 100 |
 | `arafa_custom.look_shop` | Shop and category pages | `website_sale.products` | 100 |
 
@@ -22,7 +23,13 @@ Each page is one website view that can be switched off on its own.
 - `look_product` needs `ecom_enhance` (accordion, sample and share blocks are only styled; if missing, nothing breaks).
 - Colour options: use display type Color, or Radio when the colours only have codes (squares are then cut from the
   variant photos). Never Select, which shows a drop-down. Palace Colors was changed from Select to Radio on staging.
-- One card with many designs inside (Solare): the design attribute's name contains "Design", its display type is Radio and
+- Website names: `x_website_name` and `x_website_shade` on `product.product` (manual, translated text fields, on the variant form
+  above the description). Customers see the name on cards, picker, product page, bag, checkout and in search; the system name,
+  code, stock and invoices never change. Empty means today's name. Codes with the same name are one card and one product
+  page with the sizes of all of them; with different shades they get a Shade choice. Never leave the same name, shade and
+  size visible on two codes: hide one (Website Hidden). `x_website_name` on `sale.order.line` (computed) shows it beside the
+  system name on orders. Install the fields before the views.
+- One card with many designs inside (Solare until 2026-12-23): the design attribute's name contains "Design", its display type is Radio and
   "Show Separately on eCommerce" is off. Photos of the designs replace their codes, the first design value in stock leads
   the card and the product page, and only sizes that exist for a design are offered. With the switch on, each design gets
   its own card as before.

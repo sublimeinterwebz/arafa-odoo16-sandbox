@@ -10,12 +10,22 @@
 <!-- A product sold as separate designs: the card shows one of them by name, like the shop does -->
 <t t-if="not _vid and _tmpl.attribute_line_ids.filtered(lambda l: l.show_separately_on_ecom)">
 <t t-set="_in" t-value="_all.with_prefetch(card_variants).filtered(lambda v: v.allow_out_of_stock_order or v.type != 'product' or v.sudo().with_context(warehouse=_wh).free_qty &gt; 0) or _all"/>
-<t t-set="_var" t-value="(_in.filtered(lambda v: v.image_variant_128) or _in)[:1]"/>
+<!-- With a photo first, then with a website name, then in the order of the designs -->
+<t t-set="_in" t-value="_in.filtered(lambda v: v.image_variant_128) or _in"/><t t-set="_in" t-value="_in.filtered(lambda v: v.x_website_name) or _in"/>
+<t t-set="_order" t-value="_tmpl.attribute_line_ids.filtered(lambda l: l.show_separately_on_ecom).product_template_value_ids"/>
+<t t-set="_var" t-value="_in.sorted(lambda v: min([_order.ids.index(i) for i in (v.product_template_attribute_value_ids &amp; _order).ids] or [0]))[:1]"/>
 <t t-if="_var"><t t-set="_vid" t-value="_var.id"/><t t-set="_url" t-value="_var.website_url.replace('#', '?v=%s#' % _var.id)"/><t t-set="_full" t-value="_var.ecom_lst_price"/>
 <t t-set="_name" t-value="' - '.join([_name] + _var.product_template_attribute_value_ids.filtered(lambda x: x.attribute_line_id.show_separately_on_ecom).mapped('name'))"/></t></t>
+<!-- The website name customers see, when the variant has one. A product shown as one card uses it only when all its variants share it. -->
+<t t-set="_wn" t-value="set((_var or _all).mapped('x_website_name'))"/>
+<t t-if="len(_wn) == 1 and list(_wn)[0]"><t t-set="_name" t-value="list(_wn)[0]"/></t>
 <t t-set="_fixed" t-value="_var.product_template_attribute_value_ids.filtered(lambda x: x.attribute_line_id.show_separately_on_ecom)"/>
 <t t-set="_vs" t-value="_all.filtered(lambda v: not (_fixed - v.product_template_attribute_value_ids))"/>
+<!-- Codes that share a website name are one carpet to the customer: this card offers the sizes of all of them -->
+<t t-set="_named" t-value="_var.x_website_name if _var else False"/>
+<t t-if="_named"><t t-set="_vs" t-value="_vs | _all.filtered(lambda v: v.x_website_name == _named)"/></t>
 <t t-set="_ok" t-value="_vs.with_prefetch(card_variants).filtered(lambda v: v.allow_out_of_stock_order or v.type != 'product' or v.sudo().with_context(warehouse=_wh).free_qty &gt; 0)"/>
+<t t-if="_named and _ok and _var not in _ok"><t t-set="_url" t-value="_ok[0].website_url.replace('#', '?v=%s#' % _ok[0].id)"/></t>
 <t t-set="_line" t-value="_tmpl.attribute_line_ids.filtered(lambda l: (l.attribute_id.display_type == 'color' or 'color' in l.with_context(lang='en_US').attribute_id.name.lower()) and not (_vid and l.show_separately_on_ecom))[:1]"/>
 <!-- Many designs on one card (attribute named ... Design, display type Radio, not shown separately): photos stand for the designs, the first one leads -->
 <t t-set="_design" t-value="_tmpl.attribute_line_ids.filtered(lambda l: l.attribute_id.display_type == 'radio' and 'design' in l.with_context(lang='en_US').attribute_id.name.lower() and not l.show_separately_on_ecom)[:1] if not _line else _line[:0]"/>
@@ -33,14 +43,19 @@
 <t t-if="_design and _lead"><t t-set="_pic" t-value="_lead"/></t>
 <t t-if="not _pic.image_128"><t t-set="_pic" t-value="_all.filtered(lambda v: v.image_variant_128)[:1] or _tmpl"/></t>
 <t t-set="_colours" t-value="[(x, _all &amp; x.ptav_product_variant_ids) for x in _line.product_template_value_ids]"/>
-<t t-set="_sws" t-value="[s for s in _colours if s[1] and (s[0].html_color or s[1][0].image_variant_128)]"/>
+<!-- Each square: value for the + picker, its variants, label, colour code -->
+<t t-set="_sws" t-value="[(x[0].id, x[1], x[0].name, x[0].html_color) for x in _colours if x[1] and (x[0].html_color or x[1][0].image_variant_128)]"/>
+<!-- One website name in several shades (field Website shade): the shades are the squares. Their picker values are -1, -2 ... -->
+<t t-set="_shades" t-value="[]"/><t t-if="_named"><t t-foreach="_vs" t-as="_v"><t t-if="_v.x_website_shade and _v.x_website_shade not in _shades"><t t-set="_done" t-value="_shades.append(_v.x_website_shade)"/></t></t></t>
+<t t-if="len(_shades) &gt; 1"><t t-set="_sws" t-value="[]"/><t t-foreach="_shades" t-as="_sh"><t t-set="_done" t-value="_sws.append((-1 - _sh_index, _vs.filtered(lambda v: v.x_website_shade == _sh), _sh, False))"/></t></t>
 <!-- What is left to choose, for the + picker: option groups, and which variant each choice means -->
 <t t-set="_pick" t-value="None"/><t t-if="_ok and len(_vs) &gt; 1"><t t-set="_groups" t-value="[]"/><t t-set="_variants" t-value="[]"/>
+<t t-if="len(_shades) &gt; 1"><t t-set="_done" t-value="_groups.append({'label': 'Shade', 'photo': True, 'colour': True, 'code': False, 'options': [[s[0], s[2], '', website.image_url(s[1][0], 'image_128')] for s in _sws]})"/></t>
 <t t-foreach="_tmpl.attribute_line_ids" t-as="_l"><t t-set="_vals" t-value="_l.product_template_value_ids &amp; _vs.product_template_attribute_value_ids"/>
-<t t-if="len(_vals) &gt; 1"><t t-set="_an" t-value="_l.attribute_id.with_context(lang='en_US').name.lower()"/><t t-set="_opts" t-value="[]"/>
+<t t-if="len(_vals) &gt; 1 and not (_named and _l.show_separately_on_ecom)"><t t-set="_an" t-value="_l.attribute_id.with_context(lang='en_US').name.lower()"/><t t-set="_opts" t-value="[]"/>
 <t t-foreach="_vals" t-as="_x"><t t-set="_xv" t-value="(_vs &amp; _x.ptav_product_variant_ids)[:1]"/><t t-set="_done" t-value="_opts.append([_x.id, _x.name, _x.html_color or '', website.image_url(_xv, 'image_128') if _l == _line and not _x.html_color and _xv.image_variant_128 else ''])"/></t>
 <t t-set="_done" t-value="_groups.append({'label': 'Design' if _l == _design else 'Colour' if _l == _line else 'Size' if 'size' in _an else 'Design' if 'design' in _an or 'style' in _an else _l.attribute_id.name, 'photo': _l == _design, 'colour': _l == _line, 'code': _l == _line and _l.attribute_id.display_type == 'radio', 'options': _opts})"/></t></t>
-<t t-foreach="_vs" t-as="_v"><t t-set="_done" t-value="_variants.append([_v.id, _v.product_template_attribute_value_ids.ids, 1 if _v in _ok else 0])"/></t>
+<t t-foreach="_vs" t-as="_v"><t t-set="_done" t-value="_variants.append([_v.id, _v.product_template_attribute_value_ids.ids + ([-1 - _shades.index(_v.x_website_shade)] if len(_shades) &gt; 1 and _v.x_website_shade else []), 1 if _v in _ok else 0])"/></t>
 <t t-set="_pick" t-value="json.dumps({'product': _tmpl.id, 'unit': _unit if _uom.category_id == request.env.ref('uom.uom_categ_length').sudo() else '', 'groups': _groups, 'variants': _variants})"/></t>
 <article class="o_arafa_card" t-att-data-categs="' '.join(set((c.parent_path or '').split('/')[0] for c in _tmpl.public_categ_ids))">
 <div class="o_arafa_card_top"><a class="o_arafa_card_media" data-go="1" tabindex="-1" aria-hidden="true" t-att-href="_url"><img t-att-src="website.image_url(_pic, 'image_512')" alt="" loading="lazy"/></a>
@@ -48,9 +63,9 @@
 <button t-if="_ok" type="button" class="o_arafa_plus" t-att-data-variant="_ok.id if len(_vs) == 1 else ''" t-att-data-pick="_pick" t-att-data-url="_url" t-att-data-name="_name" t-attf-aria-label="Add #{_name} to bag"><i class="fa fa-plus"/></button></div>
 <div class="o_arafa_card_body"><a class="o_arafa_card_link" data-go="1" t-att-href="_url"><h3 class="o_arafa_title o_arafa_ellipsis" t-esc="_name"/>
 <p class="o_arafa_price"><b><span t-esc="_full * (1.0 - _off / 100.0)" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/><t t-if="_unit"> / <t t-esc="_unit"/></t></b><del t-if="_off" class="o_arafa_strike" t-esc="_full" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/><span t-if="not _ok" class="o_arafa_soldout">Sold out</span></p></a>
-<div t-if="len(_sws) &gt; 1" t-attf-class="o_arafa_sws#{' o_designs' if _design else ''}" role="group" t-attf-aria-label="#{'Designs' if _design else 'Colours'} of #{_name}">
+<div t-if="len(_sws) &gt; 1" t-attf-class="o_arafa_sws#{' o_designs' if _design else ''}" role="group" t-attf-aria-label="#{'Designs' if _design else 'Shades' if len(_shades) &gt; 1 else 'Colours'} of #{_name}">
 <t t-foreach="_sws[:5]" t-as="_s"><t t-set="_v" t-value="_s[1][0]"/>
-<button type="button" class="o_arafa_sw" aria-pressed="false" t-att-title="_s[0].name" t-att-aria-label="_s[0].name" t-att-data-value="_s[0].id" t-att-data-img="website.image_url(_v, 'image_512') if _v.image_variant_128 else ''" t-att-data-url="_v.website_url.replace('#', '?v=%s#' % _v.id)" t-att-data-variant="_v.id if len(_s[1]) == 1 and _v in _ok else ''"><i t-att-style="'background-color: %s;' % _s[0].html_color if _s[0].html_color else 'background-image: url(%s);' % website.image_url(_v, 'image_128')"/></button></t>
+<button type="button" class="o_arafa_sw" aria-pressed="false" t-att-title="_s[2]" t-att-aria-label="_s[2]" t-att-data-value="_s[0]" t-att-data-img="website.image_url(_v, 'image_512') if _v.image_variant_128 else ''" t-att-data-url="_v.website_url.replace('#', '?v=%s#' % _v.id)" t-att-data-variant="_v.id if len(_s[1]) == 1 and _v in _ok else ''"><i t-att-style="'background-color: %s;' % _s[3] if _s[3] else 'background-image: url(%s);' % website.image_url(_v, 'image_128')"/></button></t>
 <a t-if="len(_sws) &gt; 5" class="o_arafa_swmore" t-att-href="_url" t-attf-aria-label="#{len(_sws) - 5} more #{'designs' if _design else 'colours'}">+<t t-esc="len(_sws) - 5"/></a></div></div>
 </article>
 </t>

@@ -58,6 +58,41 @@
   to { transform: translateX(340%); } }
 @media (prefers-reduced-motion: reduce) { #wrapwrap .o_arafa_shop .o_arafa_grid.o_new .o_arafa_card, #wrapwrap .o_arafa_shop .o_arafa_shop_bar::after { animation: none !important; } }
 </style>
+<!-- The cards Odoo hands over know nothing of website names, and list all designs of a product in a row.
+     Without filters the list is made again here: one card for each website name, names can be searched,
+     and a product with more than 12 cards is spread among the others. -->
+<t t-if="not any(request.params.get(k) for k in ('attrib', 'tags', 'min_price', 'max_price'))">
+<t t-set="_term" t-value="(original_search or search or '').strip()"/>
+<t t-set="_dom" t-value="website.sale_product_domain() + ([('public_categ_ids', 'child_of', category.id)] if category else [])"/>
+<t t-set="_by" t-value="'is_published desc, %s, id desc' % (request.params.get('order') or website.shop_default_sort)"/>
+<t t-set="_spread" t-value="not _term and not request.params.get('order')"/>
+<t t-set="_found" t-value="request.env['product.template'].search(_dom, order=_by)"/><t t-set="_hits" t-value="request.env['product.product']"/>
+<t t-if="_term">
+<t t-set="_words" t-value="[('x_website_name', 'ilike', w) for w in _term.split()]"/>
+<t t-set="_hit_dom" t-value="[('website_hidden', '=', False), ('x_website_name', '!=', False), ('product_tmpl_id', 'in', _found.ids)]"/>
+<t t-foreach="_term.split()" t-as="_w"><t t-set="_done" t-value="_hit_dom.extend(['|', '|', ('x_website_name', 'ilike', _w), ('x_website_shade', 'ilike', _w), ('product_tmpl_id.public_categ_ids.name', 'ilike', _w)])"/></t>
+<!-- Words found only in the category name are not a hit -->
+<t t-set="_hits" t-value="request.env['product.product'].search(_hit_dom).filtered_domain(['|'] * (len(_words) - 1) + _words)"/>
+<!-- A name found beats the similar word Odoo fell back to -->
+<t t-if="_hits and original_search"><t t-set="original_search" t-value="False"/><t t-set="search" t-value="_term"/><t t-set="search_count" t-value="0"/></t>
+<t t-set="_found" t-value="website._search_with_fuzzy('products_only', search, limit=None, order=_by, options={'displayDescription': True, 'displayDetail': True, 'displayExtraDetail': True, 'displayExtraLink': True, 'displayImage': True, 'allowFuzzy': False, 'category': str(category.id) if category else None, 'min_price': 0.0, 'max_price': 0.0, 'attrib_values': [], 'display_currency': website.currency_id})[1][0].get('results', _found) if search_count else _found[:0]"/>
+</t>
+<t t-set="_first" t-value="[]"/><t t-set="_rest" t-value="[]"/><t t-set="_big" t-value="[]"/>
+<t t-foreach="request.env['product.template'].search([('id', 'in', (_found | _hits.product_tmpl_id).ids)], order=_by)" t-as="_t">
+<t t-set="_cs" t-value="[]"/><t t-set="_seen" t-value="[]"/><t t-set="_hv" t-value="(_hits &amp; _t.product_variant_ids).product_template_attribute_value_ids.product_attribute_value_id"/>
+<t t-foreach="_t.get_ecom_virtual_cards()" t-as="_c"><t t-set="_own" t-value="'?v=' in _c.website_url"/><t t-set="_wn" t-value="_c.variant.x_website_name if _own else False"/>
+<t t-if="_wn not in _seen"><t t-set="_done" t-value="_wn and _seen.append(_wn)"/>
+<t t-if="_hits &amp; _t.product_variant_ids and (not _own or _c.attribute_value in _hv or _wn in _hits.mapped('x_website_name'))"><t t-set="_done" t-value="_first.append(_c)"/></t>
+<t t-elif="_t in _found"><t t-set="_done" t-value="_cs.append((not _wn, _c))"/></t></t></t>
+<t t-set="_done" t-value="_big.append((len(_rest), sorted(_cs, key=lambda x: x[0]))) if _spread and len(_cs) &gt; 12 else _rest.extend([x[1] for x in _cs])"/></t>
+<t t-set="_places" t-value="list(enumerate(_rest))"/>
+<t t-foreach="_big" t-as="_b"><t t-set="_gap" t-value="(len(_rest) - _b[0]) / len(_b[1])"/><t t-set="_done" t-value="_places.extend([(_b[0] - 0.5 + n * _gap, x[1]) for n, x in enumerate(_b[1])])"/></t>
+<!-- Matches by website name come first, then what Odoo found itself -->
+<t t-set="_cards" t-value="_first + [x[1] for x in sorted(_places, key=lambda x: x[0])]"/>
+<t t-set="search_count" t-value="len(_cards)"/>
+<t t-set="pager" t-value="website.pager(url='/shop' + ('/category/' + slug(category) if category else ''), total=search_count, page=int(request.params.get('page') or 1), step=ppg, scope=7, url_args=dict([(k, v) for k, v in request.httprequest.args.items()]))"/>
+<t t-set="search_product" t-value="_cards[pager['offset']:pager['offset'] + ppg]"/>
+</t>
 <t t-set="_tops" t-value="request.env['product.public.category'].search([('parent_id', '=', False)] + website.website_domain())"/>
 <t t-set="_root" t-value="category.parents_and_self[:1] if category else False"/>
 <t t-set="_title" t-value="category.name if category else 'Search results' if search else 'All Collections'"/>

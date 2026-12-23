@@ -209,6 +209,14 @@ $ar-head-gap: 20px;
                 }
                 .form-check-input:checked + .radio_input_value { background: $ar-s-lowest; border-color: #fff; outline: 2px solid $ar-primary; outline-offset: 1px; }
             }
+            // Codes that share a website name: a size of another code looks like any size, a shade like a design
+            .o_arafa_size { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid $ar-line; border-radius: 2px; background: $ar-s-lowest; color: $ar-ink; font: 500 14px/20px $ar-sans; letter-spacing: .15px; text-decoration: none; @include ar-lining; &:hover { border-color: $ar-primary; } }
+            .o_arafa_shades a {
+                display: block; width: 48px; height: 64px; overflow: hidden; border: 1px solid rgba(30, 27, 25, .16); border-radius: 2px;
+                img { width: 100%; height: 100%; object-fit: cover; }
+                &:hover { border-color: $ar-primary; }
+                &[aria-current] { border-color: #fff; outline: 2px solid $ar-primary; outline-offset: 1px; }
+            }
             .form-check-input:hover + .radio_input_value { border-color: $ar-primary; }
             .form-check-input:checked + .radio_input_value { background: $ar-primary; border-color: $ar-primary; color: #fff; span { color: #fff; } }
             .form-check-input:focus-visible + .radio_input_value { outline: 2px solid $ar-primary; outline-offset: 2px; }

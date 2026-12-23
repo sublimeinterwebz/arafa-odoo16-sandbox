@@ -184,7 +184,7 @@
       fetch('/sale/get_combination_info_website', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { product_template_id: data.product, product_id: asked, combination: now[1], add_qty: 1, pricelist_id: false, context: { website_sale_no_images: true } } })
+        body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { product_template_id: data.product, product_id: asked, combination: now[1].filter(function (id) { return Math.sign(id) === 1; }), add_qty: 1, pricelist_id: false, context: { website_sale_no_images: true } } })
       }).then(function (r) { return r.json(); }).then(function (r) {
         if (asked !== now[0]) { return; }
         var shown = card.querySelector('.o_arafa_price b span');
