@@ -117,32 +117,44 @@
 </div></section>
 <t t-set="Variant" t-value="request.env['product.product']"/>
 <t t-set="look_dom" t-value="[('website_hidden', '=', False), ('is_published', '=', True), ('sale_ok', '=', True)]"/>
-<!-- Shop The Look: exact variants in the photo, then the marker position (left %, top %) -->
+<!-- Shop The Look: one entry per photo. x and y slide the square photo inside the frame (x on phones, y from 600 px);
+     each spot is the exact variants in the photo, then the marker position (left %, top %) -->
 <!-- ?v= makes the product page open on this exact design -->
 <t t-set="look_url" t-value="lambda v: v.website_url.replace('#', '?v=%s#' % v.id)"/>
-<t t-set="look" t-value="[([55808], 44, 45), ([58583, 58578], 58, 64), ([60409], 73, 54)]"/>
+<t t-set="looks" t-value="[
+    {'img': '{{img:shop-the-look-living-2.jpg}}', 'x': '-20%', 'y': '-28%', 'alt': 'Living room with a blue chenille sofa, a grey knit throw and a beige maze-pattern carpet',
+     'spots': [([55808], 44, 45), ([58583, 58578], 58, 64), ([60409], 73, 54)]},
+    {'img': '{{img:shop-the-look-living-3.jpg}}', 'x': '-13%', 'y': '-36.5%', 'alt': 'Living room with a dark blue sofa, a brown knit throw, green cushions, two mugs and a vintage-pattern carpet',
+     'spots': [([60406], 28, 50), ([38428], 64.5, 46.5), ([38342], 73, 58), ([58614], 38, 68), ([58612], 54, 68.5), ([58654], 83.5, 73.5)]}]"/>
 <section t-ignore="true" class="o_arafa_sec o_arafa_band o_arafa_look o_not_editable"><div class="container">
-<h2 class="o_arafa_display">Shop The Look</h2><div class="o_arafa_look_media"><div class="o_arafa_look_stage">
-<img src="{{img:shop-the-look-living-2.jpg}}" alt="Living room with a blue chenille sofa, a grey knit throw and a beige maze-pattern carpet" loading="lazy"/>
-<t t-foreach="look" t-as="spot"><t t-set="vs" t-value="Variant.search(look_dom + [('id', 'in', spot[0])], order='id desc')"/>
-<button t-if="vs" type="button" class="o_arafa_hot" t-att-data-index="str(spot_index)" t-att-style="'left: %s%%; top: %s%%;' % (spot[1], spot[2])" aria-expanded="false" t-att-aria-controls="'o_arafa_look_%s' % spot_index" t-att-aria-label="'Show %s' % (vs[0].x_website_name or vs[0].name)"><span/></button></t></div>
-<t t-foreach="look" t-as="spot"><t t-set="vs" t-value="Variant.search(look_dom + [('id', 'in', spot[0])], order='id desc')"/>
+<div class="o_arafa_shead"><h2 class="o_arafa_display">Shop The Look</h2><div t-if="len(looks) &gt; 1" class="o_arafa_cnav">
+<button type="button" class="o_arafa_lookbtn" data-dir="-1" aria-label="Previous look" disabled="disabled"><i class="fa fa-angle-left"/></button>
+<button type="button" class="o_arafa_lookbtn" data-dir="1" aria-label="Next look"><i class="fa fa-angle-right"/></button></div></div>
+<div class="o_arafa_look_track">
+<div t-foreach="looks" t-as="look" class="o_arafa_look_media" role="group" t-attf-aria-label="Look #{look_index + 1} of #{len(looks)}"><div class="o_arafa_look_stage" t-attf-style="--look-x: #{look['x']}; --look-y: #{look['y']};">
+<img t-att-src="look['img']" t-att-alt="look['alt']" loading="lazy"/>
+<t t-foreach="look['spots']" t-as="spot"><t t-set="vs" t-value="Variant.search(look_dom + [('id', 'in', spot[0])], order='id desc')"/>
+<button t-if="vs" type="button" class="o_arafa_hot" t-attf-data-index="#{look_index}-#{spot_index}" t-att-style="'left: %s%%; top: %s%%;' % (spot[1], spot[2])" aria-expanded="false" t-att-aria-controls="'o_arafa_look_%s_%s' % (look_index, spot_index)" t-att-aria-label="'Show %s' % (vs[0].x_website_name or vs[0].name)"><span/></button></t></div>
+<t t-foreach="look['spots']" t-as="spot"><t t-set="vs" t-value="Variant.search(look_dom + [('id', 'in', spot[0])], order='id desc')"/>
 <t t-if="vs"><t t-set="free" t-value="dict((v.id, v.allow_out_of_stock_order or v.sudo().with_context(warehouse=website._get_warehouse_available()).free_qty &gt; 0) for v in vs)"/>
 <t t-set="cur" t-value="vs.filtered(lambda v: free[v.id])[:1] or vs[:1]"/>
 <t t-set="common" t-value="vs[0].product_template_attribute_value_ids &amp; vs[-1].product_template_attribute_value_ids"/>
 <t t-set="uom" t-value="vs[0].sudo().uom_id"/>
 <t t-set="by_length" t-value="uom.category_id == request.env.ref('uom.uom_categ_length').sudo()"/>
-<div class="o_arafa_lbox" t-att-id="'o_arafa_look_%s' % spot_index" t-att-data-index="str(spot_index)" t-att-data-unit="uom.name if by_length else ''" role="group" t-att-aria-label="(vs[0].x_website_name or vs[0].name)" hidden="hidden">
+<div class="o_arafa_lbox" t-att-id="'o_arafa_look_%s_%s' % (look_index, spot_index)" t-attf-data-index="#{look_index}-#{spot_index}" t-att-data-unit="uom.name if by_length else ''" role="group" t-att-aria-label="(vs[0].x_website_name or vs[0].name)" hidden="hidden">
 <a class="o_arafa_lbox_pic" t-att-href="look_url(cur)" tabindex="-1" aria-hidden="true"><img t-att-src="website.image_url(cur, 'image_256')" alt="" loading="lazy"/></a>
 <div class="o_arafa_lbox_text"><a class="o_arafa_lbox_name o_arafa_ellipsis" t-att-href="look_url(cur)" t-esc="(vs[0].x_website_name or vs[0].name)"/>
-<p t-if="common" class="o_arafa_lbox_color o_arafa_ellipsis" t-esc="' · '.join(common.mapped('name'))"/>
+<!-- Colours known only by a number show no name -->
+<t t-set="labels" t-value="[c.name for c in common if not c.name.strip().isdigit()]"/>
+<p t-if="labels" class="o_arafa_lbox_color o_arafa_ellipsis" t-esc="' · '.join(labels)"/>
 <t t-foreach="vs" t-as="v"><t t-set="info" t-value="v._get_combination_info_variant()"/>
 <p class="o_arafa_lbox_price" t-att-data-variant="v.id" t-att-hidden="None if v == cur else 'hidden'"><strong t-esc="info['price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/><span t-if="by_length"> / <t t-esc="uom.name"/></span> <del t-if="info['has_discounted_price']" class="o_arafa_strike" t-esc="info['list_price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/></p></t></div>
 <button type="button" class="o_arafa_lbox_add" t-att-data-product="cur.id" t-att-disabled="None if free[cur.id] else 'disabled'" t-esc="'Add' if free[cur.id] else 'Sold out'"/>
 <div t-if="len(vs) &gt; 1" class="o_arafa_lbox_sizes" role="group" aria-label="Size in metres"><span>Size (m)</span>
 <button t-foreach="vs" t-as="v" type="button" t-att-data-variant="v.id" t-att-data-url="look_url(v)" t-att-aria-pressed="'true' if v == cur else 'false'" t-att-disabled="None if free[v.id] else 'disabled'" t-esc="' '.join((v.product_template_attribute_value_ids - common).mapped('name'))"/></div>
 <p class="o_arafa_lbox_note" role="status" hidden="hidden"><span/> <a href="/shop/cart">View bag</a></p>
-</div></t></t></div></div></section>
+</div></t></t></div></div>
+<div t-if="len(looks) &gt; 1" class="o_arafa_look_dots"><button t-foreach="looks" t-as="look" type="button" class="o_arafa_dot" t-attf-aria-label="Show look #{look_index + 1}" t-att-aria-current="None if look_index else 'true'"/></div></div></section>
 <div class="oe_structure">
         <section class="s_arafa_heritage o_arafa_sec o_arafa_band" data-name="Arafa Heritage">
             <div class="container">

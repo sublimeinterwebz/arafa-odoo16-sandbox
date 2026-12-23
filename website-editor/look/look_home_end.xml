@@ -110,7 +110,32 @@
           open(el.getAttribute('aria-expanded') === 'true' ? null : el.dataset.index);
         });
       });
-      sec.querySelector('.o_arafa_look_stage img').addEventListener('click', function () { open(null); });
+      all(sec, '.o_arafa_look_stage img').forEach(function (img) {
+        img.addEventListener('click', function () { open(null); });
+      });
+      // Several photos: swipe, arrows or dots; changing the photo closes the product box
+      var track = sec.querySelector('.o_arafa_look_track'), looks = all(sec, '.o_arafa_look_media');
+      var arrows = all(sec, '.o_arafa_lookbtn'), dots = all(sec, '.o_arafa_look_dots button'), shown = 0;
+      function go(index) {
+        track.scrollTo({ left: looks[index].offsetLeft - looks[0].offsetLeft, behavior: 'smooth' });
+      }
+      arrows.forEach(function (el) {
+        el.addEventListener('click', function () {
+          go(Math.max(0, Math.min(looks.length - 1, shown + Number(el.dataset.dir))));
+        });
+      });
+      dots.forEach(function (el, i) { el.addEventListener('click', function () { go(i); }); });
+      track.addEventListener('scroll', function () {
+        var index = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+        if (index === shown) { return; }
+        shown = index;
+        var hot = sec.querySelector('.o_arafa_hot[aria-expanded=true]');
+        if (hot) { if (!looks[index].contains(hot)) { open(null); } }
+        dots.forEach(function (el, i) {
+          if (i === index) { el.setAttribute('aria-current', 'true'); } else { el.removeAttribute('aria-current'); }
+        });
+        arrows.forEach(function (el) { el.disabled = el.dataset.dir === '1' ? index === looks.length - 1 : index === 0; });
+      }, { passive: true });
       sec.addEventListener('keydown', function (ev) {
         if (ev.key !== 'Escape') { return; }
         var hot = sec.querySelector('.o_arafa_hot[aria-expanded=true]');
@@ -153,16 +178,17 @@
           }).then(function () { add.disabled = false; });
         });
       });
-      // The markers start pulsing the first time the photo is scrolled into view
-      var media = sec.querySelector('.o_arafa_look_media');
-      if (!window.IntersectionObserver) { media.classList.add('o_pulse'); return; }
-      var seen = new IntersectionObserver(function (entries) {
-        if (entries.some(function (e) { return e.isIntersecting; })) {
-          media.classList.add('o_pulse');
-          seen.disconnect();
-        }
-      }, { threshold: 0.4 });
-      seen.observe(media);
+      // The markers start pulsing the first time their photo is scrolled into view
+      looks.forEach(function (media) {
+        if (!window.IntersectionObserver) { media.classList.add('o_pulse'); return; }
+        var seen = new IntersectionObserver(function (entries) {
+          if (entries.some(function (e) { return e.isIntersecting; })) {
+            media.classList.add('o_pulse');
+            seen.disconnect();
+          }
+        }, { threshold: 0.4 });
+        seen.observe(media);
+      });
     });
   }
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
