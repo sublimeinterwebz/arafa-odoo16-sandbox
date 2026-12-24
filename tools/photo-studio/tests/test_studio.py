@@ -89,7 +89,7 @@ class PromptTests(unittest.TestCase):
     def test_shade_numbers_are_not_described_as_colours(self):
         facts = self.facts(product(), look("7", [("Palace Colors", "7")]))
         self.assertEqual((facts["kind"], facts["material"], facts["colour"]), ("fabric", "chenille", ""))
-        text = prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "Palace Chenille", "7", facts)
+        text = prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "Palace Chenille", "7", facts, {"room": "living"})
         self.assertIn("Match the colour to its photo exactly", text)
         self.assertNotIn("Chenille, 7", text)
         self.assertNotIn("{", text)
@@ -111,31 +111,52 @@ class PromptTests(unittest.TestCase):
 
     def test_size_in_metres(self):
         facts = self.facts(product("Solare", ["Carpets & Rugs"]), look(sizes=["1.6 x 2.2"]))
-        self.assertIn("1.6 by 2.2 metres", prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "Solare", "", facts))
+        self.assertIn("1.6 by 2.2 metres", prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "Solare", "", facts, {"room": "living"}))
 
     def test_every_default_template_builds_every_shot(self):
         self.assertTrue(prompts.valid_templates(prompts.DEFAULT_TEMPLATES))
         for kind in prompts.KIND_LABELS:
             facts = {"kind": kind, "material": "", "colour": "", "design": "", "size": ""}
-            text = prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "X", "", facts)
+            text = prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "X", "", facts, {"room": prompts.KIND_ROOMS[kind][0]})
             self.assertIn("Create 3 separate", text)
-            for number, name in enumerate(("Hero", "Lifestyle view", "Close-up")):
+            for number, name in enumerate(prompts.SHOTS):
                 self.assertIn("Image %d. %s:" % (number + 1, name), text)
-                one = prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "X", "", facts, number, "square")
+                one = prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "X", "", facts, {"room": prompts.KIND_ROOMS[kind][-1]}, number, "square")
                 self.assertIn("The shot. %s:" % name, one)
                 self.assertIn("square, 1:1", one)
+                self.assertIn("neutral white balance", one)
+                self.assertEqual("Setting\n" in one, number > 0)  # the main photo is always plain
+
+    def test_every_option_has_its_own_short_name(self):
+        for kind in ["scene", *prompts.KIND_LABELS]:
+            for room in prompts.KIND_ROOMS.get(kind, prompts.ROOM_LABELS):
+                for part, lines in prompts.options_for(prompts.DEFAULT_TEMPLATES, kind, room).items():
+                    names = [prompts.option_name(line) for line in lines]
+                    self.assertEqual(len(set(names)), len(names), (kind, room, part))
+                    self.assertTrue(all(len(n) < 32 and ": " in line for n, line in zip(names, lines)), names)
+        for lines in prompts.DEFAULT_TEMPLATES["rooms"].values():
+            self.assertEqual(len(lines), 6)
+            # These are often the product, so a setting must not bring its own.
+            self.assertNotRegex(" ".join(lines).lower(), r"\b(carpet|rug|curtain|sofa)s?\b")
+
+    def test_a_measured_colour_is_named_and_the_choices_are_used(self):
+        facts = {"kind": "fabric", "material": "linen", "colour": "", "design": "", "size": "", "tone": "#acacaa"}
+        mix = {"room": "dining", "setting": "Courtyard view", "light": "Overcast", "place": "Window bench",
+               "angle": "Straight-on", "detail": "Fold of fabric"}
+        text = prompts.build_prompt(prompts.DEFAULT_TEMPLATES, "Arora Linen", "14", facts, mix)
+        for words in ("#acacaa", "planted courtyard", "diffused daylight", "built-in bench", "symmetrical view", "loose fold"):
+            self.assertIn(words, text)
 
     def test_several_products_get_a_place_each_and_a_room_that_fits(self):
         def item(kind):
             return {"name": kind, "look": "", "facts": {"kind": kind, "material": "", "colour": "", "design": "", "size": ""}}
 
-        text = prompts.build_scene_prompt(prompts.DEFAULT_TEMPLATES, [item("carpet"), item("fabric"), item("fabric")])
+        text = prompts.build_scene_prompt(prompts.DEFAULT_TEMPLATES, [item("carpet"), item("fabric"), item("fabric")], {"room": "living"})
         self.assertIn("in a living room", text)
         self.assertIn("Photo 2: fabric (upholstery fabric).", text)
         self.assertIn("covering the sofa", text)
         self.assertIn("covering an armchair", text)
-        self.assertNotIn("Do not copy the exact products", text)
-        text = prompts.build_scene_prompt(prompts.DEFAULT_TEMPLATES, [item("bedding"), item("fabric")])
+        text = prompts.build_scene_prompt(prompts.DEFAULT_TEMPLATES, [item("bedding"), item("fabric")], {"room": "bedroom"})
         self.assertIn("covering the headboard", text)
         self.assertNotIn("sofa completely", text)
         for kinds, room in [
@@ -143,6 +164,13 @@ class PromptTests(unittest.TestCase):
             (["cook", "drink"], "kitchen"), (["fabric", "dine"], "living_dining"), (["bedding", "cook"], "home"),
         ]:
             self.assertEqual(prompts.room_type(kinds), room)
+        for kinds, rooms in [
+            (["carpet", "fabric"], ["living", "bedroom", "dining"]), (["carpet", "bedding"], ["bedroom"]),
+            (["fabric", "dine"], ["dining"]), (["bath", "bedding"], ["bedroom"]), (["bedding", "cook"], ["living"]),
+        ]:
+            self.assertEqual(prompts.rooms_for(kinds), rooms)
+        text = prompts.build_scene_prompt(prompts.DEFAULT_TEMPLATES, [item("bath"), item("bedding")], {"room": "bedroom"})
+        self.assertIn("opens onto its bathroom", text)
 
 
 class OdooTests(unittest.TestCase):
@@ -376,10 +404,63 @@ class StoreTests(unittest.TestCase):
         job, first = self.result()
         ids = [first] + [self.store.add_result(job["id"], PNG, "test") for _ in range(3)]
         self.assertEqual(
-            [self.store.result(i)[1]["shot"] for i in ids], ["Hero", "Lifestyle view", "Close-up", None]
+            [self.store.result(i)[1]["shot"] for i in ids], ["Main photo", "Room view", "Close-up", None]
         )
         self.store.update_job(job["id"], {"shot": 2})
         self.assertEqual(self.store.result(self.store.add_result(job["id"], PNG, "test"))[1]["shot"], "Close-up")
+
+    def test_shuffle_stays_in_the_room_and_keeps_what_is_locked(self):
+        job, _ = self.result()
+        store, room = self.store, job["mix"]["room"]
+        store.update_job(job["id"], {"mix": {"angle": "Straight-on"}})
+        self.assertEqual(job["locks"], ["angle"])
+        seen = [job["mix"]["setting"]]
+        for _ in range(12):
+            store.update_job(job["id"], {"shuffle": True})
+            self.assertEqual((job["mix"]["room"], job["mix"]["angle"]), (room, "Straight-on"))
+            self.assertNotIn(job["mix"]["setting"], seen[-3:])
+            seen.append(job["mix"]["setting"])
+        self.assertEqual(len(set(seen)), 6)
+        store.update_job(job["id"], {"locks": []})
+        self.assertEqual(job["locks"], [])
+
+    def test_a_new_room_brings_its_own_settings(self):
+        job, _ = self.result()
+        self.store.update_job(job["id"], {"mix": {"setting": "Garden villa"}})
+        self.store.update_job(job["id"], {"mix": {"light": "Midday"}})
+        self.store.update_job(job["id"], {"mix": {"room": "dining"}})
+        names = [prompts.option_name(line) for line in prompts.DEFAULT_TEMPLATES["rooms"]["dining"]]
+        self.assertIn(job["mix"]["setting"], names)
+        self.assertEqual((job["mix"]["light"], job["locks"]), ("Midday", ["light"]))
+        self.assertIn("A dining room:", job["prompt"])
+        for bad in ({"room": "bathroom"}, {"setting": "Garden villa"}):
+            with self.assertRaises(StoreError):
+                self.store.update_job(job["id"], {"mix": bad})
+
+    def test_products_added_together_get_different_settings(self):
+        jobs = [self.store.add_job(product(), look(str(i)), PNG) for i in range(5)]
+        self.assertEqual(len({j["mix"]["setting"] for j in jobs}), 5)
+
+    def test_measured_colour_follows_the_crop(self):
+        job, _ = self.result()
+        self.store.update_job(job["id"], {"item": 0, "tone": "#acacaa"})
+        self.assertIn("#acacaa", job["prompt"])
+        self.store.update_job(job["id"], {"crop_left": False})
+        self.assertNotIn("tone", job["facts"])
+        with self.assertRaises(StoreError):
+            self.store.update_job(job["id"], {"item": 0, "tone": "red"})
+
+    def test_a_setting_removed_from_the_templates_is_replaced(self):
+        job, _ = self.result()
+        self.store.update_job(job["id"], {"mix": {"setting": "Garden villa"}})
+        data = json.loads(json.dumps(prompts.DEFAULT_TEMPLATES))
+        data["rooms"]["living"] = ["My flat: my own words"]
+        self.store.set_templates(data)
+        self.assertEqual(job["mix"]["setting"], "My flat")
+        self.assertIn("my own words", job["prompt"])
+        data["rooms"]["living"] = []
+        with self.assertRaises(StoreError):
+            self.store.set_templates(data)
 
     def test_shots_keep_their_order_in_the_store_and_only_one_is_main(self):
         job, first = self.result(variants=(7,))
@@ -428,15 +509,21 @@ class StoreTests(unittest.TestCase):
 
     def test_work_from_the_previous_version_opens(self):
         job, _ = self.result()
-        for key in ("shape", "shot"):
+        for key in ("shape", "shot", "mix", "locks"):
             del job[key]
+        job["results"][0]["shot"] = "Hero"
         job["facts"]["kind"] = "carpet_printed"
         self.store.save()
         (self.store.folder / "prompt-templates.json").write_text('{"rules": "mine", "kinds": {}}')
         again = Store(self.folder.name)
         self.assertEqual((again.jobs[0]["facts"]["kind"], again.jobs[0]["shape"]), ("carpet", "portrait"))
         self.assertIn("Create 3 separate", again.jobs[0]["prompt"])
+        self.assertEqual(again.jobs[0]["results"][0]["shot"], "Main photo")
         self.assertIn("mine", (again.folder / "prompt-templates-old.json").read_text())
+        (self.store.folder / "prompt-templates.json").write_text('{"rules": "newer", "kinds": {}}')
+        Store(self.folder.name)
+        self.assertIn("mine", (again.folder / "prompt-templates-old.json").read_text())
+        self.assertIn("newer", (again.folder / "prompt-templates-old-2.json").read_text())
 
     def test_copies_to_drag_stay_in_their_folder(self):
         job, _ = self.result()
@@ -637,7 +724,7 @@ class MakerTests(unittest.TestCase):
     def test_a_set_arrives_for_review_under_the_right_shots(self):
         self.generate([0, 1, 2])
         self.settle()
-        self.assertEqual(sorted(r["shot"] for r in self.job["results"]), ["Close-up", "Hero", "Lifestyle view"])
+        self.assertEqual(sorted(r["shot"] for r in self.job["results"]), ["Close-up", "Main photo", "Room view"])
         self.assertEqual({(r["status"], r["origin"]) for r in self.job["results"]}, {("new", "Nano Banana 3")})
         self.assertAlmostEqual(self.app.maker.spending.spent, 0.15)
         self.assertTrue(all("Create one photorealistic image" in m[1] for m in FakeGemini.made))
@@ -658,7 +745,7 @@ class MakerTests(unittest.TestCase):
     def test_my_own_wording_is_used(self):
         self.app.store.update_job(self.job["id"], {"prompt": "MY WORDS"})
         self.assertEqual(self.app.store.prompt_for(self.job, 1),
-                         ("MY WORDS\n\nFor this request, make only image 2 (Lifestyle view), as one full image.", "Lifestyle view"))
+                         ("MY WORDS\n\nFor this request, make only image 2 (Room view), as one full image.", "Room view"))
         self.app.store.update_job(self.job["id"], {"shot": 1})
         self.app.store.update_job(self.job["id"], {"prompt": "MY WORDS"})
         self.assertEqual(self.app.store.prompt_for(self.job, 1)[0], "MY WORDS")

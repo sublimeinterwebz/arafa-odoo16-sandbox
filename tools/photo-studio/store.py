@@ -6,6 +6,7 @@ through `add_result`, whether it was made with the Gemini API or downloaded by h
 import hashlib
 import json
 import os
+import random
 import re
 import subprocess
 import sys
@@ -52,7 +53,12 @@ class Store:
         self.photos.mkdir(parents=True, exist_ok=True)
         self.jobs_file = self.folder / "jobs.json"
         self.templates_file = self.folder / "prompt-templates.json"
+        self.recent_file = self.folder / "recent-mixes.json"
         self.lock = threading.RLock()
+        try:
+            self.recent = json.loads(self.recent_file.read_text("utf-8"))
+        except (OSError, ValueError):
+            self.recent = {}
         self.jobs = json.loads(self.jobs_file.read_text("utf-8")) if self.jobs_file.exists() else []
         self.templates = prompts.DEFAULT_TEMPLATES
         if self.templates_file.exists():
@@ -61,14 +67,24 @@ class Store:
                 self.templates = saved
             else:
                 # Templates from an earlier version don't fit, but may hold someone's wording.
-                os.replace(str(self.templates_file), str(self.folder / "prompt-templates-old.json"))
+                number, old = 1, self.folder / "prompt-templates-old.json"
+                while old.exists():
+                    number += 1
+                    old = self.folder / ("prompt-templates-old-%d.json" % number)
+                os.replace(str(self.templates_file), str(old))
         for job in self.jobs:
             if "shape" not in job:
                 job.update(shape="portrait", shot=None)
                 job["facts"]["kind"] = prompts.OLD_KINDS.get(job["facts"]["kind"], job["facts"]["kind"])
-                if not job["prompt_edited"]:
+            if "mix" not in job:
+                job.update(mix={}, locks=[])
+                job.pop("scene", None)
+                if job["prompt_edited"]:
+                    self._fill_mix(job)
+                else:
                     self._rebuild(job)
             for result in job["results"]:
+                result["shot"] = prompts.OLD_SHOTS.get(result.get("shot"), result.get("shot"))
                 # The product page only shows photos attached to variants, so photos an
                 # earlier version put on the product itself have to be uploaded again.
                 if result["status"] == "uploaded" and any(t.startswith("template-") for t in result["uploaded"]):
@@ -91,7 +107,7 @@ class Store:
                 self.templates = data
                 write_json(self.templates_file, data)
             else:
-                raise StoreError("Every template needs a prompt text.")
+                raise StoreError("Some boxes are empty. Every box needs text, and every list at least one line.")
             for job in self.jobs:
                 if not job["prompt_edited"]:
                     self._rebuild(job)
@@ -121,13 +137,59 @@ class Store:
             self.job(job_id)["done"] = False
             self.save()
 
+    # -- rooms, settings and angles ----------------------------------------------
+
+    def _options(self, job):
+        kind = "scene" if is_scene(job) else job["facts"]["kind"]
+        options = prompts.options_for(self.templates, kind, job["mix"]["room"])
+        return {part: [prompts.option_name(line) for line in lines] for part, lines in options.items()}
+
+    def _fill_mix(self, job, avoid=None):
+        """Choose every part of the mix that has no valid choice yet."""
+        kinds = [item["facts"]["kind"] for item in job["items"]] if is_scene(job) else [job["facts"]["kind"]]
+        mix, job["rooms"] = job["mix"], prompts.rooms_for(kinds)
+        if mix.get("room") not in job["rooms"]:
+            mix["room"] = job["rooms"][0]
+        options = self._options(job)
+        for part, names in options.items():
+            if mix.get(part) not in names:
+                place = "" if part == "light" else mix["room"] if part == "setting" else job["facts"]["kind"] + "/" + mix["room"]
+                mix[part] = self._pick("%s/%s" % (part, place), names, (avoid or {}).get(part))
+        job["mix"] = {part: mix[part] for part in ["room", *options]}
+        job["locks"] = [part for part in job["locks"] if part in options]
+
+    def _pick(self, key, names, current):
+        """A random name that wasn't used lately, so photos of different products don't look alike."""
+        recent = self.recent.setdefault(key, [])
+        lately = recent[-max(1, len(names) - 2):]
+        pool = [n for n in names if n not in lately and n != current] or [n for n in names if n != current] or names
+        name = random.choice(pool)
+        self.recent[key] = (recent + [name])[-12:]
+        write_json(self.recent_file, self.recent)
+        return name
+
+    def _change_mix(self, job, changes):
+        for part, name in changes.items():
+            if part == "room":
+                if name not in job["rooms"]:
+                    raise StoreError("This room doesn't suit the product.")
+                # A setting belongs to its room, so it can't stay locked in another one.
+                job["mix"] = {"room": name, "light": job["mix"]["light"]}
+                job["locks"] = [p for p in job["locks"] if p == "light"]
+            elif name in self._options(job).get(part, []):
+                job["mix"][part] = name
+                job["locks"] = sorted(set(job["locks"]) | {part})  # something chosen by hand is kept
+            else:
+                raise StoreError("That choice is no longer in the templates.")
+
     def _rebuild(self, job):
+        self._fill_mix(job)
         if is_scene(job):
             job["mixed_rooms"] = prompts.room_type(item["facts"]["kind"] for item in job["items"]) == "home"
-            job["prompt"] = prompts.build_scene_prompt(self.templates, job["items"], job["scene"], job["shape"])
+            job["prompt"] = prompts.build_scene_prompt(self.templates, job["items"], job["mix"], job["shape"])
         else:
             job["prompt"] = prompts.build_prompt(
-                self.templates, job["name"], job["look"], job["facts"], job["shot"], job["shape"]
+                self.templates, job["name"], job["look"], job["facts"], job["mix"], job["shot"], job["shape"]
             )
         job["prompt_edited"] = False
 
@@ -153,6 +215,8 @@ class Store:
                 "only_look": len(product["looks"]) == 1,
                 "facts": facts,
                 "shot": None,  # None means every shot of the category
+                "mix": {},
+                "locks": [],
                 "shape": "portrait",
                 "source": source,
                 # Fabric photos put the chosen colour on the left and a swatch card on the right.
@@ -190,7 +254,7 @@ class Store:
                 "id": job_id, "type": "scene", "items": items,
                 "name": " + ".join(item["name"] for item in items), "look": "",
                 "template_id": None, "variant_ids": [], "only_look": False,
-                "facts": {"kind": "scene"}, "scene": 0, "shape": "square", "source": items[0]["source"],
+                "facts": {"kind": "scene"}, "mix": {}, "locks": [], "shape": "square", "source": items[0]["source"],
                 "results": [], "done": False,
             }
             self._rebuild(job)
@@ -207,6 +271,14 @@ class Store:
             if "crop_left" in changes:
                 target = job["items"][int(changes["item"])] if is_scene(job) else job
                 target["crop_left"] = bool(changes["crop_left"])
+                target["facts"].pop("tone", None)  # it was measured on the other crop
+            if "tone" in changes:
+                if not re.fullmatch(r"(#[0-9a-f]{6})?", str(changes["tone"])):
+                    raise StoreError("Unknown colour")
+                target = job["items"][int(changes["item"])] if is_scene(job) else job
+                target["facts"]["tone"] = changes["tone"]
+                if not job["prompt_edited"]:
+                    self._rebuild(job)
             if "kind" in changes:
                 if changes["kind"] not in prompts.KIND_LABELS:
                     raise StoreError("Unknown product type")
@@ -214,11 +286,11 @@ class Store:
                     raise StoreError("A combined photo has no single product type")
                 job["facts"]["kind"] = changes["kind"]
                 job["shot"] = None
+                job["mix"], job["locks"] = {}, []
                 self._rebuild(job)
             if "shot" in changes:
-                shots = prompts.shots_for(self.templates, job["facts"]["kind"])
-                if changes["shot"] is not None and changes["shot"] not in range(len(shots)):
-                    raise StoreError("That shot is no longer in the template")
+                if changes["shot"] is not None and changes["shot"] not in range(len(prompts.SHOTS)):
+                    raise StoreError("Unknown shot")
                 job["shot"] = changes["shot"]
                 self._rebuild(job)
             if "shape" in changes:
@@ -226,8 +298,15 @@ class Store:
                     raise StoreError("Unknown shape")
                 job["shape"] = changes["shape"]
                 self._rebuild(job)
-            if changes.get("next_scene") and is_scene(job):
-                job["scene"] += 1
+            if "mix" in changes:
+                self._change_mix(job, changes["mix"])
+                self._rebuild(job)
+            if "locks" in changes:
+                job["locks"] = [part for part in job["mix"] if part != "room" and part in changes["locks"]]
+            if changes.get("shuffle"):
+                before = job["mix"]
+                job["mix"] = {part: name for part, name in before.items() if part == "room" or part in job["locks"]}
+                self._fill_mix(job, avoid=before)
                 self._rebuild(job)
             if changes.get("reset_prompt"):
                 self._rebuild(job)
@@ -286,20 +365,19 @@ class Store:
         """The prompt that makes one photo, and the name of its shot. `shot` is None for a combined photo."""
         if is_scene(job):
             return job["prompt"], None
-        shots = prompts.shots_for(self.templates, job["facts"]["kind"])
-        if shot not in range(len(shots)):
-            raise StoreError("That shot is no longer in the template")
-        name = prompts.shot_name(shots[shot])
+        if shot not in range(len(prompts.SHOTS)):
+            raise StoreError("Unknown shot")
+        name = prompts.SHOTS[shot]
         if job["prompt_edited"] and job["shot"] in (None, shot):
             prompt = job["prompt"]
-            if job["shot"] is None and len(shots) > 1:
+            if job["shot"] is None:
                 prompt += "\n\nFor this request, make only image %d (%s), as one full image." % (shot + 1, name)
             return prompt, name
         return prompts.build_prompt(
-            self.templates, job["name"], job["look"], job["facts"], shot, job["shape"]
+            self.templates, job["name"], job["look"], job["facts"], job["mix"], shot, job["shape"]
         ), name
 
-    def add_result(self, job_id, data, origin, shot=None):
+    def add_result(self, job_id, data, origin, shot=None, setting=None):
         if len(data) > MAX_PHOTO_BYTES:
             raise StoreError("That photo is too large (over 40 MB).")
         kind = image_type(data)
@@ -315,7 +393,7 @@ class Store:
                 {
                     "id": result_id, "file": file, "origin": origin, "status": "new",
                     "target": "all" if job["only_look"] else "look",
-                    "uploaded": {}, "added": time.time(), "shot": shot,
+                    "uploaded": {}, "added": time.time(), "shot": shot, "setting": setting,
                 }
             )
             job["done"] = False
@@ -324,7 +402,7 @@ class Store:
 
     def _next_shot(self, job):
         """The name of the shot a new photo most likely is. It can be changed in the app."""
-        names = [prompts.shot_name(s) for s in prompts.shots_for(self.templates, job["facts"]["kind"])]
+        names = prompts.SHOTS
         if job["shot"] is not None and job["shot"] < len(names):
             return names[job["shot"]]
         taken = {r.get("shot") for r in job["results"] if r["status"] != "rejected"}
@@ -402,8 +480,8 @@ class Store:
             self.save()
 
     def _sequence(self, job, result):
-        """Extra photos start at 10 in the store. Shots follow those, in the order of the template."""
-        names = [prompts.shot_name(s) for s in prompts.shots_for(self.templates, job["facts"]["kind"])]
+        """Extra photos start at 10 in the store. Shots follow those, in the order of the set."""
+        names = prompts.SHOTS
         return 11 + (names.index(result["shot"]) if result.get("shot") in names else len(names))
 
     # -- combined photos ---------------------------------------------------

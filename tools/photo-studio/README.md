@@ -20,7 +20,11 @@ The first time, it asks for your Odoo email. The API key is read from `Downloads
 
 **Combined photos.** By hand, attach the product photos in the numbered order, or press *Show all photos in Finder* and drag them into Gemini together. After you approve the photo, find it under *Upload*: click each product in the photo to place its marker, then press *Copy the details* for the Shop The Look section. The app doesn't change the homepage. You can also add the photo to the pages of the products in it.
 
-The set of shots and the style for each product type are in the *Prompt templates* tab, one shot per line as `Name: description`. If you edited templates in an earlier version, your text is kept in `data/prompt-templates-old.json`.
+**Rooms and Shuffle.** Every product gets three photos: a plain *Main photo* that looks the same across the shop, a *Room view* and a *Close-up*. Choose the room, then press *Shuffle* for a new setting, light, way of showing the product, camera angle and close-up. Shuffle stays in the room, avoids what other products got lately, and keeps what you lock. Choosing something yourself locks it. *Shuffle all* does the whole list.
+
+The settings for each room, the kinds of light and the angles for each product type are in the *Prompt templates* tab, one per line as `Name: description`. If you edited templates in an earlier version, your text is kept in `data/prompt-templates-old.json`. The first carpet style is kept in `carpet-style-original.txt`.
+
+For a plain fabric, the app measures the average colour of the product photo and adds it to the prompt, because Gemini tends to make cool greys warmer.
 
 After an update, double-click **Start Photo Studio** again. It replaces the copy that is still open.
 

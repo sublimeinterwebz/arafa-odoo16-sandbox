@@ -69,7 +69,8 @@ class App:
         self.maker = PhotoMaker(
             Spending(self.store.folder / "gemini-spending.json", write_json),
             lambda task, photo: self.store.add_result(
-                task["job"], photo, MODELS[task["model"]]["label"], shot=task["shot_name"]
+                task["job"], photo, MODELS[task["model"]]["label"], shot=task["shot_name"],
+                setting=task["setting"],
             ),
         )
         if self.settings().get("gemini_key"):
@@ -154,12 +155,24 @@ class App:
             "downloads_blocked": self.watcher.blocked,
             "kinds": prompts.KIND_LABELS,
             "shapes": prompts.SHAPES,
-            "shots": {
-                kind: [prompts.shot_name(s) for s in prompts.shots_for(self.store.templates, kind)]
-                for kind in prompts.KIND_LABELS
-            },
+            "shots": prompts.SHOTS,
+            "rooms": prompts.ROOM_LABELS,
+            "options": self.mix_options(),
             "outdated": code_version() != LOADED_VERSION,
             "max_scene": prompts.MAX_SCENE_PRODUCTS,
+        }
+
+    def mix_options(self):
+        """The names to choose from, as {product type: {room: {part: [name, ...]}}}."""
+        return {
+            kind: {
+                room: {
+                    part: [prompts.option_name(line) for line in lines]
+                    for part, lines in prompts.options_for(self.store.templates, kind, room).items()
+                }
+                for room in prompts.KIND_ROOMS.get(kind, prompts.ROOM_LABELS)
+            }
+            for kind in ["scene", *prompts.KIND_LABELS]
         }
 
     # -- photos made with the Gemini API -------------------------------------
@@ -201,7 +214,8 @@ class App:
                 )
             requests.append(
                 {"job": job["id"], "shot": shot, "shot_name": name, "model": model, "prompt": prompt,
-                 "photos": photos, "shape": job["shape"]}
+                 "photos": photos, "shape": job["shape"],
+                 "setting": None if name == prompts.SHOTS[0] else job["mix"]["setting"]}
             )
         self.maker.add(requests)
         return {"queued": len(requests)}
@@ -268,7 +282,7 @@ class App:
         if path == "/api/filters":
             return self.require_client().filters()
         if path == "/api/templates":
-            return {"templates": self.store.templates, "kinds": prompts.KIND_LABELS}
+            return {"templates": self.store.templates, "kinds": prompts.KIND_LABELS, "rooms": prompts.ROOM_LABELS}
         if path == "/api/products":
             return self.require_client().products(
                 search=query.get("search", "").strip(),

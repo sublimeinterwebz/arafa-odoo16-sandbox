@@ -70,6 +70,13 @@ figcaption{font-size:14px;color:var(--soft);margin-top:4px}
 .choice button{border-radius:0;margin-left:-1px}
 .choice button:first-child{border-radius:6px 0 0 6px;margin-left:0}.choice button:last-child{border-radius:0 6px 6px 0}
 .choice [aria-pressed=true]{background:var(--wine);border-color:var(--wine);color:#fff;font-weight:600}
+.mix{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:6px}
+.mix .parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:10px}
+.mix .part label{display:block;font-size:14px;color:var(--soft)}
+.mix .part div{display:flex;gap:6px}
+.mix .part select{flex:1}
+.mix .part button{padding:6px 10px;font-size:14px}
+.mix [aria-pressed=true]{background:var(--wine);border-color:var(--wine);color:#fff}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:16px;font-size:14px;line-height:1.35}
 .items canvas{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:#ece8e6;margin-bottom:6px}
 .items button{margin-top:6px;width:100%}
@@ -176,7 +183,7 @@ const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const open = () => state.jobs.filter(j => !j.done);
 const fullName = j => j.name + (j.look ? " · " + j.look : "");
-let tab = "choose", state = {jobs: [], kinds: {}, shapes: {}, shots: {}, max_scene: 6, gemini: {ready: false, models: {}, tasks: []}}, current = null, shown = "", lastNotice = null, page = 0, busy = false;
+let tab = "choose", state = {jobs: [], kinds: {}, shapes: {}, shots: [], rooms: {}, options: {}, max_scene: 6, gemini: {ready: false, models: {}, tasks: []}}, current = null, shown = "", lastNotice = null, page = 0, busy = false;
 const picked = new Map();
 let listed = [];
 
@@ -232,9 +239,9 @@ function image(url) {
 }
 async function drawSource(canvas, job) {
   const i = await image("/photos/" + job.source);
-  // Only wide photos have the swatch card beside the fabric.
+  // Only wide photos have the swatch card beside the fabric. Its arrow starts just before the middle.
   const half = job.crop_left && i.naturalWidth > i.naturalHeight * 1.3;
-  canvas.width = half ? Math.floor(i.naturalWidth / 2) - 4 : i.naturalWidth; canvas.height = i.naturalHeight;
+  canvas.width = half ? Math.floor(i.naturalWidth * 0.48) : i.naturalWidth; canvas.height = i.naturalHeight;
   canvas.getContext("2d").drawImage(i, 0, 0);
   return canvas;
 }
@@ -342,18 +349,49 @@ const promptTools = job => `<label class="hint" for="shape">Shape</label><select
   ${job.prompt_edited ? '<button class="plain" data-do="reset">Undo my edits</button>' : ""}`;
 const promptBox = job => `<textarea id="prompt" rows="14" aria-label="Prompt" style="margin-top:10px">${esc(job.prompt)}</textarea>`;
 const cropBox = (item, index) => `<label class="hint" style="display:block;margin-top:6px"><input type="checkbox" data-crop="${index}" ${item.crop_left ? "checked" : ""}>Only the left half of a wide photo</label>`;
+const PARTS = {setting: "Setting", light: "Light", place: "Shown as", angle: "Camera angle", detail: "Close-up"};
+const kindOf = job => isScene(job) ? "scene" : job.facts.kind;
+function mixer(job) {
+  if (job.shot === 0) return '<p class="hint" style="margin-top:12px">The main photo always has the same plain background, so the shop stays tidy.</p>';
+  const all = state.options[kindOf(job)][job.mix.room];
+  return `<div class="mix"><div class="row"><label class="hint" for="room">Room</label>${job.rooms.length > 1 ? `<select id="room">${job.rooms.map(r => `<option value="${r}" ${r === job.mix.room ? "selected" : ""}>${esc(state.rooms[r])}</option>`).join("")}</select>` : `<strong id="room">${esc(state.rooms[job.mix.room])}</strong>`}
+      <button class="main" data-do="shuffle">Shuffle</button><span class="hint">Lock anything you want to keep.</span></div>
+    <div class="parts">${Object.keys(all).filter(part => all[part].length > 1).map(part => { const locked = job.locks.includes(part); return `<div class="part"><label for="mix-${part}">${PARTS[part]}</label><div><select id="mix-${part}" data-mix="${part}">${all[part].map(n => `<option ${n === job.mix[part] ? "selected" : ""}>${esc(n)}</option>`).join("")}</select><button data-lock="${part}" aria-pressed="${locked}">${locked ? "Locked" : "Lock"}</button></div></div>`; }).join("")}</div></div>`;
+}
+/* The average colour of a plain fabric goes in its prompt, because Gemini tends to warm it. */
+async function measureTones(job) {
+  let changed = false;
+  for (const [index, item] of (isScene(job) ? job.items : [job]).entries()) {
+    if (item.facts.kind !== "fabric" || "tone" in item.facts) continue;
+    const small = document.createElement("canvas"); small.width = small.height = 8;
+    const g = small.getContext("2d"), source = await drawSource(document.createElement("canvas"), item);
+    // Halving step by step averages every pixel, where one big step would skip most of them.
+    let from = source;
+    while (from.width > 16 || from.height > 16) {
+      const next = document.createElement("canvas"); next.width = Math.max(8, from.width >> 1); next.height = Math.max(8, from.height >> 1);
+      next.getContext("2d").drawImage(from, 0, 0, next.width, next.height); from = next;
+    }
+    g.drawImage(from, 0, 0, 8, 8);
+    const d = g.getImageData(0, 0, 8, 8).data, mean = [0, 1, 2].map(c => { let sum = 0; for (let i = c; i < 256; i += 4) sum += d[i]; return sum / 64; });
+    // One average says nothing about a fabric with a large pattern.
+    const plain = d.every((v, i) => i % 4 === 3 || Math.abs(v - mean[i % 4]) < 24);
+    await api("/api/job", {id: job.id, item: index, tone: plain ? "#" + mean.map(v => Math.round(v).toString(16).padStart(2, "0")).join("") : ""});
+    changed = true;
+  }
+  return changed;
+}
 function productWork(job) {
-  const shots = state.shots[job.facts.kind];
+  const shots = state.shots;
   return `<div class="work"><div><canvas id="source"></canvas>${cropBox(job, "")}</div>
     <div><div class="row"><label class="hint" for="kind">Template</label><select id="kind">${options(state.kinds, job.facts.kind)}</select>${promptTools(job)}</div>
       ${shots.length > 1 ? `<div class="choice" style="margin-top:10px"><button data-shot="" aria-pressed="${job.shot === null}">All ${shots.length} shots</button>${shots.map((s, i) => `<button data-shot="${i}" aria-pressed="${job.shot === i}">${esc(s)}</button>`).join("")}</div>` : ""}
-      ${promptBox(job)}</div></div>`;
+      ${mixer(job)}${promptBox(job)}</div></div>`;
 }
 function sceneWork(job) {
   return `${job.mixed_rooms ? '<p class="warn" style="margin:14px 0 0">These products usually belong in different rooms, so the photo may not look natural.</p>' : ""}
     <div class="items">${job.items.map((item, i) => `<div><canvas data-item="${i}"></canvas><strong>${i + 1}. ${esc(fullName(item))}</strong>${item.in_stock ? "" : '<br><span class="tag rejected">Out of stock</span>'}
       ${item.crop_left ? cropBox(item, i) : ""}<button data-copy-item="${i}">${(copied[job.id] || 0) > i ? "Copied, copy again" : "Copy photo " + (i + 1)}</button></div>`).join("")}</div>
-    <div class="row" style="margin-top:16px"><button data-do="scene">Try another room</button>${promptTools(job)}</div>${promptBox(job)}`;
+    <div class="row" style="margin-top:16px">${promptTools(job)}</div>${mixer(job)}${promptBox(job)}`;
 }
 function renderMake() {
   if (!open().length) {
@@ -363,7 +401,7 @@ function renderMake() {
   const job = open().find(j => j.id === current) || open()[0]; current = job.id;
   const scene = isScene(job), fresh = job.results.filter(r => r.status === "new").length, ready = scene ? 0 : job.results.filter(r => r.status === "approved").length;
   $("make").innerHTML = `${state.downloads_blocked ? '<p class="warn">Photo Studio can\'t see your Downloads folder, so new photos won\'t appear on their own. Allow Terminal in System Settings, Privacy & Security, Files and Folders, or drop photos on the page.</p>' : ""}
-  <div class="make"><div class="queue">${state.gemini.ready && unmade().length > 1 ? `<button class="all" data-do="generate-all" ${busy ? "disabled" : ""}>Make photos for ${unmade().length} products</button>` : ""}${open().map(j => `<button data-job="${j.id}" aria-current="${j.id === current}"><img alt="" src="/photos/${j.source}"><span>${esc(fullName(j))}<small>${summary(j)}</small></span></button>`).join("")}</div>
+  <div class="make"><div class="queue">${state.gemini.ready && unmade().length > 1 ? `<button class="all" data-do="generate-all" ${busy ? "disabled" : ""}>Make photos for ${unmade().length} products</button>` : ""}${open().length > 1 ? `<button class="all" data-do="shuffle-all">Shuffle all ${open().length}</button>` : ""}${open().map(j => `<button data-job="${j.id}" aria-current="${j.id === current}"><img alt="" src="/photos/${j.source}"><span>${esc(fullName(j))}<small>${summary(j)}</small></span></button>`).join("")}</div>
   <div class="panel"><div class="row"><h2>${scene ? "One photo of " + job.items.length + " products" : esc(fullName(job))}</h2><button class="plain" data-do="remove" style="margin-left:auto">Remove from list</button></div>
     ${scene ? sceneWork(job) : productWork(job)}
     <div class="steps">${state.gemini.ready ? geminiSteps(job) + `<details class="byhand" ${byHand ? "open" : ""}><summary>Or do it by hand in the Gemini app</summary>` : ""}<p class="waiting" id="waiting"></p>
@@ -379,13 +417,14 @@ function renderMake() {
   waiting();
   const draw = (c, from) => drawSource(c, from).catch(e => toast(e.message, true));
   if (scene) document.querySelectorAll(".items canvas").forEach(c => draw(c, job.items[c.dataset.item]));
-  else { draw($("source"), job); document.querySelectorAll(".results canvas").forEach(c => draw(c, job)); }
+  measureTones(job).then(changed => { if (changed) return refresh(); }).catch(() => {});
+  if (!scene) { draw($("source"), job); document.querySelectorAll(".results canvas").forEach(c => draw(c, job)); }
 }
 /* photos made with the Gemini API */
 const money = n => "$" + n.toFixed(2);
 const price = () => state.gemini.models[state.gemini.model].price;
 const tasksOf = job => state.gemini.tasks.filter(t => t.job === job.id);
-const shotsToMake = job => isScene(job) ? [null] : job.shot === null ? state.shots[job.facts.kind].map((_, i) => i) : [job.shot];
+const shotsToMake = job => isScene(job) ? [null] : job.shot === null ? state.shots.map((_, i) => i) : [job.shot];
 const unmade = () => open().filter(j => !tasksOf(j).length && !j.results.some(r => r.status !== "rejected"));
 const photos = n => n + (n === 1 ? " photo" : " photos");
 let byHand = false;
@@ -406,6 +445,7 @@ const toBase64 = blob => new Promise((ok, fail) => {
   const reader = new FileReader(); reader.onload = () => ok(reader.result.split(",")[1]); reader.onerror = () => fail(new Error("The photo couldn't be prepared.")); reader.readAsDataURL(blob);
 });
 async function queuePhotos(job, shots, extra) {
+  await measureTones(job);
   const sources = [];
   for (const item of isScene(job) ? job.items : [job]) sources.push(await toBase64(await toBlob(await drawSource(document.createElement("canvas"), item), "image/jpeg", 0.95)));
   await api("/api/generate", {job: job.id, shots, photos: sources, ...extra});
@@ -424,7 +464,7 @@ async function makeFor(list) {
   toast("Gemini has started. You can keep working on other products.");
 }
 async function makeAgain(id) {
-  const job = theJob(), r = job.results.find(x => x.id === id), shot = isScene(job) ? null : state.shots[job.facts.kind].indexOf(r.shot);
+  const job = theJob(), r = job.results.find(x => x.id === id), shot = isScene(job) ? null : state.shots.indexOf(r.shot);
   if (shot === -1) throw new Error("Choose which shot this is first.");
   $("again-note").value = ""; $("again-cost").textContent = `This costs about ${money(price())} with ${state.gemini.models[state.gemini.model].label}. The photo you have now stays here.`;
   $("again").returnValue = "no"; $("again").showModal();
@@ -458,9 +498,9 @@ function waiting() {
 }
 function renderResult(job, r) {
   const done = r.status === "uploaded" || Object.keys(r.uploaded).length, others = open().filter(j => j.id !== job.id);
-  const shots = isScene(job) ? [] : state.shots[job.facts.kind];
+  const shots = isScene(job) ? [] : state.shots;
   return `<figure class="${r.status}" data-result="${r.id}"><a href="/photos/${r.file}" target="_blank" title="See it full size"><img alt="Generated photo" src="/photos/${r.file}"></a><figcaption>
-    <span class="tag ${r.status}">${isScene(job) && r.status === "approved" ? "Approved" : LABELS[r.status]}</span>${Object.values(state.gemini.models).some(m => m.label === r.origin) ? `<br><span class="hint">Made with ${esc(r.origin)}</span>` : ""}
+    <span class="tag ${r.status}">${isScene(job) && r.status === "approved" ? "Approved" : LABELS[r.status]}</span>${Object.values(state.gemini.models).some(m => m.label === r.origin) ? `<br><span class="hint">Made with ${esc(r.origin)}${r.setting ? ", " + esc(r.setting) : ""}</span>` : ""}
     ${done ? (r.shot ? "<br>" + esc(r.shot) : "") : `
     ${shots.length > 1 ? `<select data-shot-of aria-label="Which shot this is"><option value="">Which shot is this?</option>${shots.map(s => `<option ${s === r.shot ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>` : ""}
     <div class="row">${r.status !== "approved" ? '<button class="main" data-status="approved">Approve</button>' : ""}${r.status !== "rejected" ? '<button data-status="rejected">Reject</button>' : ""}${r.status !== "new" ? '<button class="plain" data-status="new">Undo</button>' : ""}${state.gemini.ready && r.status !== "approved" ? '<button data-again>Make again</button>' : ""}</div>
@@ -493,8 +533,11 @@ async function copyItem(index) {
 const okToRewrite = async () => !theJob().prompt_edited || ask("Replace your edits?", "This rewrites the prompt, so your changes to it will be lost.", "Replace");
 const actions = {
   choose: () => show("choose"),
-  scene: async () => {
-    if (await okToRewrite()) await change({next_scene: true});
+  shuffle: async () => { if (await okToRewrite()) await change({shuffle: true}); },
+  "shuffle-all": async () => {
+    const list = open().filter(j => !j.prompt_edited);
+    for (const j of list) await api("/api/job", {id: j.id, shuffle: true});
+    await refresh(); toast(list.length + (list.length === 1 ? " product has" : " products have") + " a new mix." + (list.length < open().length ? " Prompts you edited were left alone." : ""));
   },
   reset: () => change({reset_prompt: true}),
   "approve-all": async () => {
@@ -536,6 +579,7 @@ $("make").onclick = run(async e => {
   await savePrompt();
   if (b.dataset.job) { current = b.dataset.job; render(); scrollTo(0, 0); }
   else if ("shot" in b.dataset) { if (await okToRewrite()) await change({shot: b.dataset.shot === "" ? null : +b.dataset.shot}); }
+  else if (b.dataset.lock) { const locks = theJob().locks, part = b.dataset.lock; await change({locks: locks.includes(part) ? locks.filter(p => p !== part) : [...locks, part]}); }
   else if (b.dataset.copyItem) await copyItem(+b.dataset.copyItem);
   else if (b.dataset.fix) { await navigator.clipboard.writeText(FIXES[b.dataset.fix][1]); await api("/api/active", {id: current}); state.active = current; waiting(); toast("Follow-up copied. Paste it in the same Gemini chat."); }
   else if (b.dataset.status) {
@@ -555,6 +599,10 @@ $("make").onchange = run(async e => {
   else if (e.target.id === "kind" || e.target.id === "shape") {
     await savePrompt();
     if (await okToRewrite()) await change({[e.target.id]: e.target.value}); else { shown = ""; render(); }
+  }
+  else if (e.target.id === "room" || e.target.dataset.mix) {
+    await savePrompt();
+    if (await okToRewrite()) await change({mix: {[e.target.dataset.mix || "room"]: e.target.value}}); else { shown = ""; render(); }
   }
   else if ("shotOf" in e.target.dataset) { await api("/api/result", {id: e.target.closest("[data-result]").dataset.result, shot: e.target.value}); await refresh(); }
   else if (e.target.id === "file") await addFiles(e.target.files);
@@ -576,7 +624,7 @@ addEventListener("paste", run(async e => {
 }));
 
 /* ---- 3. upload ---- */
-const shotOrder = (job, r) => { const i = state.shots[job.facts.kind].indexOf(r.shot); return i < 0 ? 99 : i; };
+const shotOrder = (job, r) => { const i = state.shots.indexOf(r.shot); return i < 0 ? 99 : i; };
 const products = () => state.jobs.filter(j => !isScene(j));
 const approved = () => products().flatMap(j => j.results.filter(r => r.status === "approved").sort((a, b) => shotOrder(j, a) - shotOrder(j, b)).map(r => ({job: j, r})));
 const scenes = () => state.jobs.filter(isScene).flatMap(j => j.results.filter(r => r.status === "approved" || r.status === "uploaded").map(r => ({job: j, r}))).reverse();
@@ -694,22 +742,31 @@ $("upload").onclick = run(async e => {
 
 /* ---- templates ---- */
 let templates;
+const field = (path, label, value, rows) => `<label>${esc(label)}<textarea data-path="${path}" ${Array.isArray(value) ? "data-list" : ""} rows="${rows || (Array.isArray(value) ? value.length + 2 : 3)}">${esc(Array.isArray(value) ? value.join("\n") : value)}</textarea></label>`;
 async function renderTemplates() {
-  const data = await api("/api/templates"); templates = data.templates;
+  const data = await api("/api/templates"), t = templates = data.templates;
+  const group = (title, body) => `<details class="template"><summary>${esc(title)}</summary>${body}</details>`;
   $("templates").innerHTML = `<h2>Prompt templates</h2>
-    <p class="hint">Each category has one style and a list of shots. The product's name, material, colour and size are added for you. Prompts you edited by hand keep your edits.</p>
-    <div class="template" style="padding-top:14px"><label>Rules added to every prompt<textarea id="t-rules" rows="4">${esc(templates.rules)}</textarea></label></div>
-    ${Object.entries(data.kinds).map(([k, label]) => `<details class="template"><summary>${esc(label)}</summary>
-      <label>Style<textarea id="t-${k}" rows="14">${esc(templates.kinds[k].style)}</textarea></label>
-      <label>Shots, one per line: a short name, a colon, then what the photo shows<textarea id="s-${k}" rows="5">${esc(templates.kinds[k].shots.join("\n"))}</textarea></label></details>`).join("")}
-    <details class="template"><summary>Photos of several products</summary><label>Style. The products and where each one goes are added for you.<textarea id="t-scene" rows="14">${esc(templates.scene)}</textarea></label></details>
-    <div class="row"><button class="main" id="t-save">Save templates</button><button class="plain" id="t-reset">Go back to the original templates</button></div>`;
+    <p class="hint">Lists have one choice per line: a short name, a colon, then what the prompt says. Shuffle picks from these. The product's name, material, colour and size, and the rule about its colour, are added for you.</p>
+    <h3 style="margin:20px 0 8px">Rooms</h3>
+    ${Object.entries(data.rooms).map(([k, label]) => group(label, field("rooms." + k, "Settings", t.rooms[k], 14))).join("")}
+    ${group("Light", field("lights", "Kinds of light", t.lights, 9))}
+    <h3 style="margin:20px 0 8px">Products</h3>
+    ${Object.entries(data.kinds).map(([k, label]) => { const v = t.kinds[k]; return group(label, field(`kinds.${k}.show`, "How to show the product, in every photo", v.show) + field(`kinds.${k}.main`, "Main photo", v.main)
+      + Object.entries(v.places).map(([room, list]) => field(`kinds.${k}.places.${room}`, "Shown as, in the " + data.rooms[room].toLowerCase(), list)).join("") + field(`kinds.${k}.angles`, "Camera angles for the room view", v.angles, 8) + field(`kinds.${k}.details`, "Close-ups", v.details, 6)); }).join("")}
+    ${group("Photos of several products", field("scene.angles", "Camera angles", t.scene.angles, 7))}
+    <h3 style="margin:20px 0 8px">In every photo</h3>
+    ${group("Look, main photo background and rules", field("look", "The look of the brand", t.look, 5) + field("plain", "Background of every main photo", t.plain) + field("rules", "Rules", t.rules, 4))}
+    <div class="row" style="margin-top:16px"><button class="main" id="t-save">Save templates</button><button class="plain" id="t-reset">Go back to the original templates</button></div>`;
 }
 $("templates").onclick = run(async e => {
   if (e.target.id === "t-save") {
-    const kinds = {};
-    for (const k in templates.kinds) kinds[k] = {style: $("t-" + k).value, shots: $("s-" + k).value.split("\n").map(s => s.trim()).filter(Boolean)};
-    await api("/api/templates", {templates: {rules: $("t-rules").value, scene: $("t-scene").value, kinds}}); toast("Templates saved."); await refresh();
+    const data = JSON.parse(JSON.stringify(templates));
+    for (const box of $("templates").querySelectorAll("[data-path]")) {
+      const keys = box.dataset.path.split("."), last = keys.pop(), at = keys.reduce((o, k) => o[k], data);
+      at[last] = "list" in box.dataset ? box.value.split("\n").map(s => s.trim()).filter(Boolean) : box.value.trim();
+    }
+    await api("/api/templates", {templates: data}); toast("Templates saved."); await refresh();
   } else if (e.target.id === "t-reset" && await ask("Go back to the original templates?", "Your changes to the templates will be lost.", "Go back")) {
     await api("/api/templates", {templates: null}); await renderTemplates(); await refresh();
   }
@@ -731,7 +788,7 @@ function render() {
   $("outdated").hidden = !state.outdated;
   $("gemini-open").textContent = state.gemini.ready ? "Gemini settings" : "Connect Gemini";
   if (busy) return;
-  const key = JSON.stringify([tab, state.jobs, current, state.downloads_blocked, state.shots, state.restoring, state.gemini]);
+  const key = JSON.stringify([tab, state.jobs, current, state.downloads_blocked, state.options, state.restoring, state.gemini]);
   // Don't redraw under someone who is typing.
   if (key === shown || (tab === "make" && document.activeElement?.id === "prompt" && unsaved)) return waiting();
   shown = key;
