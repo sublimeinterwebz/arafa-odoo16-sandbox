@@ -389,7 +389,8 @@
     input.spellcheck = false;
     clear = button('o_clear', form, 'Clear', function () { input.value = ''; draw(); input.focus({ preventScroll: true }); });
     clear.hidden = true;
-    cross = button('o_close', form, '', close);
+    cross = button('o_close o_arafa_bars', form, '', close);
+    [0, 1, 2].forEach(function () { cross.appendChild(document.createElement('i')); });
     cross.setAttribute('aria-label', 'Close search');
     body = make('div', 'o_found', panel);
     wrap.parentNode.insertBefore(shade, wrap.nextSibling);

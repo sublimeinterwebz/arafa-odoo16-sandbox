@@ -4,7 +4,7 @@
   if (window.o_arafa_menu) { return; }
   window.o_arafa_menu = true;
   var DURATION = 380;
-  var wrap, toggler, panel, inner, shade, side, width, timer;
+  var wrap, toggler, panel, inner, shade, sign, side, width, timer;
   var pinned = [], isOpen = false, shown = 0;
   var small = window.matchMedia('(max-width: 991.98px)');
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -90,6 +90,14 @@
     shade.style.opacity = share;
     inner.style.transform = 'translateX(' + side * (share - 1) * 72 + 'px)';
     inner.style.opacity = 0.3 + 0.7 * share;
+    // The three lines become the X as the menu comes in, also under a finger
+    sign.style.setProperty('--p', share);
+  }
+  // The sign stays where the header's three lines are, while the site moves away under it
+  function seat() {
+    var box = toggler.getBoundingClientRect(), icon = toggler.querySelector('.navbar-toggler-icon').getBoundingClientRect();
+    sign.style.left = icon.left + (side === 1 ? icon.width - 34 : -10) - side * shown * width + 'px';
+    sign.style.top = box.top + box.height / 2 - 22 + 'px';
   }
   // While the site is moved, fixed parts (the header, the toast) would jump to the top of the page
   function pin() {
@@ -118,7 +126,7 @@
       side = wrap.classList.contains('o_rtl') ? 1 : -1;
       panel.classList.toggle('o_left', side === 1);
       width = panel.offsetWidth;
-      if (!pinned.length) { pin(); }
+      if (!pinned.length) { seat(); pin(); }
       document.body.classList.add('o_arafa_menu_on');
       place(shown);
       shade.getBoundingClientRect();
@@ -128,7 +136,7 @@
     place(1);
     wrap.inert = true;
     toggler.setAttribute('aria-expanded', 'true');
-    panel.querySelector('.o_close').focus({ preventScroll: true });
+    sign.focus({ preventScroll: true });
   }
   function rest() {
     clearTimeout(timer);
@@ -188,13 +196,16 @@
     inner = make('div', 'o_inner', panel);
     var head = make('div', 'o_head', inner);
     make('span', '', head, 'Menu');
-    var shut = make('button', 'o_close', head);
-    shut.type = 'button';
-    shut.setAttribute('aria-label', 'Close menu');
     make('nav', '', inner).setAttribute('aria-label', 'Main');
     make('div', 'o_foot', inner);
     // Before the site in the page, so the site is drawn on top of it
     wrap.parentNode.insertBefore(panel, wrap);
+    // One icon: it takes the place of the header's three lines and turns into the X
+    sign = make('button', 'o_arafa_menu_sign o_arafa_bars');
+    sign.type = 'button';
+    sign.setAttribute('aria-label', 'Close menu');
+    [0, 1, 2].forEach(function () { make('i', '', sign); });
+    wrap.parentNode.insertBefore(sign, panel);
     shade = make('div', 'o_arafa_menu_shade');
     wrap.parentNode.insertBefore(shade, wrap.nextSibling);
 
@@ -206,9 +217,10 @@
       ev.stopPropagation();
       open();
     }, true);
-    [shut, shade].forEach(function (el) { el.addEventListener('click', function () { close(); }); });
+    [sign, shade].forEach(function (el) { el.addEventListener('click', function () { close(); }); });
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { close(); } });
     drag(shade);
+    drag(sign);
     drag(panel);
     small.addEventListener('change', function () { close(true); });
     window.addEventListener('resize', function () {
@@ -216,6 +228,7 @@
       width = panel.offsetWidth;
       moving(false);
       place(1);
+      seat();
     });
     // Coming back with the browser's Back button
     window.addEventListener('pageshow', function (ev) { if (ev.persisted) { close(true); } });
