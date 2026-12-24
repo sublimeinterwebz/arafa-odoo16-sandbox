@@ -889,3 +889,35 @@ $ar-head-gap: 20px;
 @media (prefers-reduced-motion: reduce) { #wrapwrap .o_arafa_added, #wrapwrap .oe_website_sale div.js_cart_lines.alert .btn { animation: none !important; } }
 // Odoo's flying photo: it lands on the search sign, as Odoo's own bag is hidden
 .o_website_sale_animate { visibility: hidden !important; }
+// The tapped photo on its way to the next page (lgo.js)
+.o_arafa_go { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1101; overflow: hidden; cursor: progress; touch-action: none;
+    .o_veil { position: absolute; inset: 0; background: $ar-bg; }
+    .o_frame { position: absolute; transform-origin: 0 0; overflow: hidden; will-change: transform;
+        .o_photo { position: absolute; top: 0; left: 0; transform-origin: 0 0; will-change: transform; }
+        img { display: block; width: 100%; height: 100%; max-width: none; }
+    }
+    .o_was { position: absolute; }
+    .o_name { position: absolute; font-family: $ar-serif; font-weight: 500; @include ar-lining; }
+    &.o_product {
+        .o_frame { box-sizing: border-box; border: 1px solid $ar-line; border-radius: 4px; background: #fff; view-transition-name: arafa-photo; }
+        .o_photo { top: -1px; left: -1px; }
+        .o_name { font-size: 28px; line-height: 34px; color: $ar-ink; @media (min-width: 992px) { font-size: 36px; line-height: 44px; } }
+    }
+    &.o_category {
+        .o_frame { inset: 0; view-transition-name: arafa-photo; &::after { content: ""; position: absolute; inset: 0; background: rgba(30, 27, 25, .34); } }
+        .o_name { top: 50%; left: 50%; width: max-content; max-width: 86vw; translate: -50% -50%; color: $ar-inv-ink; font-size: 40px; line-height: 48px; text-align: center; text-wrap: balance; view-transition-name: arafa-title; @include ar-desktop { font-size: 64px; line-height: 76px; } }
+    }
+}
+#wrapwrap #o-carousel-product .o_carousel_product_outer { view-transition-name: arafa-photo; }
+#wrapwrap .o_arafa_shop .o_arafa_shop_head h1 { view-transition-name: arafa-title; }
+.o_arafa_going #wrapwrap #o-carousel-product .o_carousel_product_outer, .o_arafa_going #wrapwrap .o_arafa_shop .o_arafa_shop_head h1 { view-transition-name: none; }
+::view-transition-group(arafa-photo), ::view-transition-group(arafa-title) { animation-duration: .45s; animation-timing-function: cubic-bezier(.3, .1, .1, 1); }
+// The header is the same on both pages: it stands still
+#wrapwrap header#top { view-transition-name: arafa-header; }
+::view-transition-old(arafa-header) { animation: none; }
+::view-transition-new(arafa-header) { animation: none; opacity: 0; }
+// The new photo comes up over the old one, which would otherwise wash out halfway
+::view-transition-old(arafa-photo) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(arafa-photo) { animation: o_arafa_fade .35s ease-out both; mix-blend-mode: normal; }
+::view-transition-old(arafa-photo):only-child { animation: o_arafa_open .5s cubic-bezier(.4, 0, .2, 1) both; }
+@keyframes o_arafa_open { to { opacity: 0; transform: scale(1.06); } }

@@ -7,7 +7,26 @@ def css(f):
     c=re.sub(r'\n+','\n',c).replace(' > ',' ').strip(); assert not set('<>&')&set(c)
     return c
 F='https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..700;1,400..700&amp;family=Raleway:wght@400;500;600;700&amp;display=swap'
+# In the head, so it counts for the very first thing the browser shows of a page: the page colour instead of white,
+# and, when a photo is on its way (lgo.js), waiting for the page to be complete enough to receive it
 pages=f'''<data inherit_id="website.layout">
+<xpath expr="//head" position="inside">
+<style t-ignore="true" type="text/css">
+html {{ background-color: #FFF8F5; }}
+@media (prefers-reduced-motion: no-preference) {{ @view-transition {{ navigation: auto; }} }}
+</style>
+<script t-ignore="true" type="text/javascript">
+(function () {{
+  try {{ if (!sessionStorage.getItem('o_arafa_going')) {{ return; }} }} catch (e) {{ return; }}
+  var link = document.createElement('link');
+  link.rel = 'expect';
+  link.setAttribute('blocking', 'render');
+  link.href = '#o_arafa_ready';
+  document.head.appendChild(link);
+}})();
+</script>
+</xpath>
+<xpath expr="//div[@id='wrapwrap']" position="after"><span id="o_arafa_ready" hidden="hidden"/></xpath>
 <xpath expr="//div[@id='wrapwrap']" position="before">
 <t t-call="arafa_custom.look_base"/>
 <style t-ignore="true" type="text/css">
@@ -24,6 +43,9 @@ base=f'''<t t-name="arafa_custom.look_base">
 </style>
 <script t-ignore="true" type="text/javascript">
 {open(D+'lsearch.js').read()}
+</script>
+<script t-ignore="true" type="text/javascript">
+{open(D+'lgo.js').read()}
 </script>
 <script t-ignore="true" type="text/javascript">
 {open(D+'lbase.js').read()}

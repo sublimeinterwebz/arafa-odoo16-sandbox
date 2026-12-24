@@ -412,6 +412,8 @@
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { close(); } });
     if (window.visualViewport) { window.visualViewport.addEventListener('resize', function () { if (isOpen) { var before = growing ? height() : 0; fit(); if (before) { grow(before); } } }); }
   }
+  // A product was tapped: its photo is already on the way (lgo.js)
+  window.o_arafa_search_close = close;
   window.o_arafa_search = function (btn) {
     if (!panel) { build(); }
     btn.addEventListener('pointerdown', function () { load().catch(function () { return; }); });

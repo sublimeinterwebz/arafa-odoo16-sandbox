@@ -1,4 +1,21 @@
 <data inherit_id="website.layout">
+<xpath expr="//head" position="inside">
+<style t-ignore="true" type="text/css">
+html { background-color: #FFF8F5; }
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+</style>
+<script t-ignore="true" type="text/javascript">
+(function () {
+  try { if (!sessionStorage.getItem('o_arafa_going')) { return; } } catch (e) { return; }
+  var link = document.createElement('link');
+  link.rel = 'expect';
+  link.setAttribute('blocking', 'render');
+  link.href = '#o_arafa_ready';
+  document.head.appendChild(link);
+})();
+</script>
+</xpath>
+<xpath expr="//div[@id='wrapwrap']" position="after"><span id="o_arafa_ready" hidden="hidden"/></xpath>
 <xpath expr="//div[@id='wrapwrap']" position="before">
 <t t-call="arafa_custom.look_base"/>
 <style t-ignore="true" type="text/css">
