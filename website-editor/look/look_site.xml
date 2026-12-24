@@ -6,7 +6,7 @@ html { background-color: #FFF8F5; }
 </style>
 <script t-ignore="true" type="text/javascript">
 (function () {
-  try { if (!sessionStorage.getItem('o_arafa_going')) { return; } } catch (e) { return; }
+  try { if (!(sessionStorage.getItem('o_arafa_going') || sessionStorage.getItem('o_arafa_back'))) { return; } } catch (e) { return; }
   var link = document.createElement('link');
   link.rel = 'expect';
   link.setAttribute('blocking', 'render');

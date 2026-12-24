@@ -3,8 +3,8 @@
 (function () {
   if (window.o_arafa_go) { return; }
   window.o_arafa_go = true;
-  var KEPT = 'o_arafa_going', GROW = 620, STEPS = 48;
-  var wrap, going = null;
+  var KEPT = 'o_arafa_going', BACK = 'o_arafa_back', FROM = 'o_arafa_from', GROW = 620, STEPS = 48;
+  var wrap, going = null, origin = null;
 
   function over(a, b) { return Math.sign(a - b) === 1; }
   function calm() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? true : !document.documentElement.animate; }
@@ -15,6 +15,15 @@
     if (text) { el.textContent = text; }
     if (parent) { parent.appendChild(el); }
     return el;
+  }
+
+  function read(key) { try { return JSON.parse(sessionStorage.getItem(key)); } catch (e) { return null; } }
+  function keep(key, value) { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch (e) { return; } }
+  function drop(key) { try { sessionStorage.removeItem(key); } catch (e) { return; } }
+  // A good part of it is on the screen
+  function visible(el) {
+    var r = el.getBoundingClientRect();
+    return over(Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0), r.height * 0.4) ? over(Math.min(r.right, window.innerWidth) - Math.max(r.left, 0), r.width * 0.4) : false;
   }
 
   // ---- The press --------------------------------------------------------
@@ -149,7 +158,13 @@
     }
     document.body.classList.add('o_arafa_going');
     going = { layer: layer, timer: setTimeout(function () { back(true); }, 15000) };
-    try { sessionStorage.setItem(KEPT, JSON.stringify({ at: Date.now(), kind: kind, path: new URL(href).pathname, img: new URL(src, window.location.href).href, down: down, text: words.text })); } catch (e) { return; }
+    var path = new URL(href).pathname, all = read(FROM) || {};
+    keep(KEPT, { at: Date.now(), kind: kind, path: path, img: new URL(src, window.location.href).href, down: down, text: words.text });
+    // For the way back
+    origin = { el: frame, path: path };
+    var what = ['.o_arafa_ccard', '.o_arafa_slide'].filter(function (s) { return frame.matches(s); })[0] || '.o_arafa_card_media';
+    all[path] = { path: window.location.pathname, what: what, href: href };
+    keep(FROM, all);
   }
   // The next page never came, or this page is shown again
   function back(slowly) {
@@ -194,14 +209,70 @@
   // Browsers with page transitions carry the photo over by themselves, but only for our own movement
   // A transition the browser gives up on is no error: the page simply opens
   function quiet(t) { [t.ready, t.finished].forEach(function (p) { p.catch(function () { return; }); }); }
-  window.addEventListener('pagereveal', function (ev) { if (ev.viewTransition) { quiet(ev.viewTransition); } });
   window.addEventListener('pageswap', function (ev) {
     if (!ev.viewTransition) { return; }
     quiet(ev.viewTransition);
-    if (!going) { ev.viewTransition.skipTransition(); }
+    if (going) { return; }
+    if (!returning(ev.activation)) { ev.viewTransition.skipTransition(); }
   });
-  var came = null;
-  try { came = JSON.parse(sessionStorage.getItem(KEPT)); sessionStorage.removeItem(KEPT); } catch (e) { came = null; }
+
+  // ---- Going back: the page shrinks into the photo it came from ---------
+  // A swipe from the edge of the screen already has the phone's own movement
+  var edge = 0;
+  document.addEventListener('touchstart', function (ev) {
+    var x = ev.touches[0].clientX;
+    edge = over(Math.min(x, window.innerWidth - x), 36) ? 0 : Date.now();
+  }, { passive: true, capture: true });
+  function returning(act) {
+    if (!act || calm() || editing()) { return false; }
+    if (act.navigationType !== 'traverse' || !act.entry) { return false; }
+    if (over(2500, Date.now() - edge)) { return false; }
+    var from = (read(FROM) || {})[window.location.pathname];
+    if (!from) { return false; }
+    if (new URL(act.entry.url).pathname !== from.path) { return false; }
+    var photo = document.querySelector('#o-carousel-product .o_carousel_product_outer');
+    // The photo when it is in view, otherwise the whole page
+    if (!(photo ? visible(photo) : false)) {
+      document.documentElement.classList.add('o_arafa_shrink');
+      setTimeout(function () { document.documentElement.classList.remove('o_arafa_shrink'); }, 1000);
+    }
+    keep(BACK, { path: window.location.pathname, what: from.what, href: from.href });
+    return true;
+  }
+  // The photo on this page that led there
+  function source(info) {
+    var el = origin ? (origin.path === info.path ? origin.el : null) : null;
+    if (el ? el.isConnected : false) { return el; }
+    var links = Array.from(document.querySelectorAll(info.what)).filter(function (a) { return a.pathname === info.path; });
+    var same = links.filter(function (a) { return a.href === info.href; });
+    return (same.length ? same : links).filter(visible)[0] || null;
+  }
+  window.addEventListener('pagereveal', function (ev) {
+    var info = read(BACK), t = ev.viewTransition;
+    drop(BACK);
+    // This page may have been kept as it was left, with the photo still open
+    back();
+    if (!t) { return; }
+    quiet(t);
+    if (!info) { return; }
+    var el = source(info), root = document.documentElement;
+    if (!(el ? visible(el) : false)) { t.skipTransition(); return; }
+    root.classList.add('o_arafa_return');
+    document.body.classList.add('o_arafa_going');
+    el.style.viewTransitionName = 'arafa-photo';
+    // The name of a category box waits in its place, instead of shrinking along in huge letters
+    var label = el.querySelector('.o_arafa_ccard_name');
+    if (label) { label.style.viewTransitionName = 'arafa-label'; }
+    function tidy() {
+      el.style.viewTransitionName = '';
+      if (label) { label.style.viewTransitionName = ''; }
+      root.classList.remove('o_arafa_return');
+      document.body.classList.remove('o_arafa_going');
+    }
+    t.finished.then(tidy, tidy);
+  });
+  var came = read(KEPT);
+  drop(KEPT);
   if (!came) { return; }
   if (came.path !== window.location.pathname || over(Date.now() - came.at, 30000)) { return; }
   if (came.kind === 'product') {
@@ -221,7 +292,8 @@
     layer.style.pointerEvents = 'none';
     layer.animate({ opacity: [1, 0] }, { duration: 420, easing: 'ease-in-out', fill: 'forwards' }).onfinish = function () { layer.remove(); };
   }
+  // Only the first time: the page is revealed again when somebody comes back to it
   if ('onpagereveal' in window) {
-    window.addEventListener('pagereveal', function (ev) { if (!ev.viewTransition) { uncover(); } });
+    window.addEventListener('pagereveal', function (ev) { if (!ev.viewTransition) { uncover(); } }, { once: true });
   } else { uncover(); }
 })();

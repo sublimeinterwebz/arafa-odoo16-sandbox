@@ -920,4 +920,12 @@ $ar-head-gap: 20px;
 ::view-transition-old(arafa-photo) { animation: none; mix-blend-mode: normal; }
 ::view-transition-new(arafa-photo) { animation: o_arafa_fade .35s ease-out both; mix-blend-mode: normal; }
 ::view-transition-old(arafa-photo):only-child { animation: o_arafa_open .5s cubic-bezier(.4, 0, .2, 1) both; }
+// Going back: the page or its photo shrinks into the box it came from
+.o_arafa_shrink { #wrapwrap#wrapwrap { view-transition-name: arafa-photo; } #wrapwrap#wrapwrap h1, #wrapwrap#wrapwrap #o-carousel-product .o_carousel_product_outer { view-transition-name: none !important; } }
+.o_arafa_return {
+    &::view-transition-group(arafa-photo) { animation-duration: .5s; animation-timing-function: cubic-bezier(.3, .1, .1, 1); }
+    &::view-transition-new(arafa-label) { animation: o_arafa_fade .25s .25s ease-out both; }
+    &::view-transition-image-pair(arafa-photo) { overflow: clip; border-radius: 4px; }
+    &::view-transition-old(arafa-photo), &::view-transition-new(arafa-photo) { height: 100%; object-fit: cover; object-position: 50% 50%; }
+}
 @keyframes o_arafa_open { to { opacity: 0; transform: scale(1.06); } }
