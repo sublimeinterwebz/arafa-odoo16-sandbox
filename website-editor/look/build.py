@@ -218,7 +218,7 @@ shop=f'''<data inherit_id="website_sale.products">
 <h2><button type="button" class="o_no_wait_lazy_js o_arafa_fold" aria-expanded="true" t-attf-aria-controls="o_arafa_f_#{{_g[0]}}"><span t-esc="_g[1]"/><i class="o_arafa_down" aria-hidden="true"/></button></h2>
 <t t-set="_tone" t-value="_g[0] == 'colour'"/><t t-set="_look" t-value="'o_no_wait_lazy_js ' + ('o_arafa_tone' if _tone else 'o_arafa_chip o_arafa_label')"/>
 <div t-att-class="'o_arafa_opts' + (' o_tones' if _tone else '')" t-attf-id="o_arafa_f_#{{_g[0]}}"><button type="button" t-att-class="_look" data-value="" t-att-aria-pressed="'false' if any(o[2] for o in _g[2]) else 'true'" t-att-aria-label="'All colours' if _tone else None"><i t-if="_tone" aria-hidden="true">All</i><t t-else="">All</t></button>
-<button t-foreach="_g[2]" t-as="_o" type="button" t-att-class="_look" t-att-data-value="_o[0]" t-att-aria-pressed="'true' if _o[2] else 'false'" t-att-disabled="None if _o[2] or _o[3] else 'disabled'"><i t-if="_tone" aria-hidden="true"/><t t-esc="_o[1]"/></button></div></section></t>
+<button t-foreach="_g[2]" t-as="_o" type="button" t-att-class="_look" t-att-data-value="_o[0]" t-att-title="_o[1] if _tone else None" t-att-aria-pressed="'true' if _o[2] else 'false'" t-att-disabled="None if _o[2] or _o[3] else 'disabled'"><t t-if="_tone"><i aria-hidden="true"/><span class="visually-hidden" t-esc="_o[1]"/></t><t t-else="" t-esc="_o[1]"/></button></div></section></t>
 <div class="o_arafa_panel_end"><button type="button" class="o_no_wait_lazy_js btn btn-outline-primary o_arafa_clear">Clear all filters</button><button type="button" class="o_no_wait_lazy_js btn btn-primary o_arafa_done">Done</button></div>
 </div>
 </div>

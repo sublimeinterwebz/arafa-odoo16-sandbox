@@ -43,13 +43,11 @@
 #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_chip { background: #FFFFFF; transition: background-color .25s ease-out, border-color .25s ease-out, color .25s ease-out, opacity .2s; }
 #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_chip[aria-pressed="true"] { background: #543825; }
 #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_chip:disabled { opacity: .4; border-style: dashed; cursor: default; }
-#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_tones { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 10px 4px; }
-@media (min-width: 900px) { #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_tones { grid-template-columns: repeat(auto-fill, 72px); } }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_tones { gap: 8px; margin: 0 -3px; }
 #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_tones[hidden] { display: none; }
-#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_tone { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0 2px; border: 0; background: none; color: #50453E; font: 500 11px/14px Raleway, "Helvetica Neue", Arial, sans-serif; text-align: center; -webkit-tap-highlight-color: transparent; transition: opacity .2s; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_tone { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; transition: opacity .2s; }
 #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_tone i { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid rgba(30, 27, 25, 0.2); border-radius: 2px; background-color: #FFFFFF; color: #1E1B19; font: 600 12px/16px Raleway, "Helvetica Neue", Arial, sans-serif; outline: 1px solid transparent; outline-offset: 3px; transition: outline-color .2s ease-out; }
 #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_tone:hover i { border-color: #543825; }
-#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_tone[aria-pressed="true"] { color: #1E1B19; font-weight: 700; }
 #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_tone[aria-pressed="true"] i { outline: 2px solid #543825; outline-offset: 2px; }
 #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_tone[data-value=""][aria-pressed="true"] i { background: #543825; color: #fff; outline-color: transparent; }
 #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_tone:focus-visible { outline: 2px solid #543825; outline-offset: 0; }
@@ -204,7 +202,7 @@
 <h2><button type="button" class="o_no_wait_lazy_js o_arafa_fold" aria-expanded="true" t-attf-aria-controls="o_arafa_f_#{_g[0]}"><span t-esc="_g[1]"/><i class="o_arafa_down" aria-hidden="true"/></button></h2>
 <t t-set="_tone" t-value="_g[0] == 'colour'"/><t t-set="_look" t-value="'o_no_wait_lazy_js ' + ('o_arafa_tone' if _tone else 'o_arafa_chip o_arafa_label')"/>
 <div t-att-class="'o_arafa_opts' + (' o_tones' if _tone else '')" t-attf-id="o_arafa_f_#{_g[0]}"><button type="button" t-att-class="_look" data-value="" t-att-aria-pressed="'false' if any(o[2] for o in _g[2]) else 'true'" t-att-aria-label="'All colours' if _tone else None"><i t-if="_tone" aria-hidden="true">All</i><t t-else="">All</t></button>
-<button t-foreach="_g[2]" t-as="_o" type="button" t-att-class="_look" t-att-data-value="_o[0]" t-att-aria-pressed="'true' if _o[2] else 'false'" t-att-disabled="None if _o[2] or _o[3] else 'disabled'"><i t-if="_tone" aria-hidden="true"/><t t-esc="_o[1]"/></button></div></section></t>
+<button t-foreach="_g[2]" t-as="_o" type="button" t-att-class="_look" t-att-data-value="_o[0]" t-att-title="_o[1] if _tone else None" t-att-aria-pressed="'true' if _o[2] else 'false'" t-att-disabled="None if _o[2] or _o[3] else 'disabled'"><t t-if="_tone"><i aria-hidden="true"/><span class="visually-hidden" t-esc="_o[1]"/></t><t t-else="" t-esc="_o[1]"/></button></div></section></t>
 <div class="o_arafa_panel_end"><button type="button" class="o_no_wait_lazy_js btn btn-outline-primary o_arafa_clear">Clear all filters</button><button type="button" class="o_no_wait_lazy_js btn btn-primary o_arafa_done">Done</button></div>
 </div>
 </div>
