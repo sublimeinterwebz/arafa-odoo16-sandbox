@@ -68,6 +68,7 @@ prod=f'''<data inherit_id="website_sale.product">
 <t t-set="_ar_categ" t-value="category or product.public_categ_ids.filtered(lambda c: not c.parent_id)[:1] or product.public_categ_ids[:1]"/>
 <nav class="o_arafa_crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <t t-if="_ar_categ"><a t-attf-href="/shop/category/#{{slug(_ar_categ)}}" t-esc="_ar_categ.name"/> / </t><span class="o_arafa_wname" t-esc="product_variant.x_website_name or product.name"/></nav>
 </xpath>
+<xpath expr="//a[@id='add_to_cart']/i" position="replace"/>
 <xpath expr="//a[@id='add_to_cart']/span" position="replace"><span>Add to bag</span></xpath>
 <xpath expr="//t[@t-set='additional_title']" position="attributes"><attribute name="t-value">product_variant.x_website_name or product.name</attribute></xpath>
 <!-- The website name of the chosen variant, when it has one -->

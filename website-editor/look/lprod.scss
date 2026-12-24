@@ -241,7 +241,7 @@ $ar-head-gap: 20px;
         }
         // Quantity and Add to cart on one row, the rest below at full width
         #o_wsale_cta_wrapper {
-            gap: 10px;
+            gap: 12px;
             #add_to_cart_wrap:not(.d-none) { display: contents !important; }
             .css_quantity { order: 1; flex: none; width: 132px; margin: 0 !important; }
             #add_to_cart { order: 2; flex: 1 1 160px !important; margin: 0; }
@@ -252,7 +252,10 @@ $ar-head-gap: 20px;
             .btn span { font-weight: 600 !important; }
             #order_sample_btn { display: block !important; text-align: center; line-height: 46px; padding: 0 12px; span { line-height: inherit; } }
             #order_sample_btn { @include ar-label-lg; min-height: 48px; padding: 0 20px; }
-            #add_to_cart { white-space: nowrap; }
+            // Hussain, 2026-12-24: 52px high, 16px above and below, 24px at the sides, no icon
+            #add_to_cart { white-space: nowrap; min-height: 52px; padding: 15px 24px; font-size: 14px; line-height: 20px; letter-spacing: 1px; }
+            @media (min-width: 992px) { #add_to_cart { max-width: 320px; } }
+            @media (max-width: 359px) { .css_quantity { width: 120px; } #add_to_cart { flex-basis: 150px !important; padding: 15px 16px; } }
             .custom_product_share_wrapper .btn {
                 min-height: 0;
                 padding: 0;
@@ -269,10 +272,10 @@ $ar-head-gap: 20px;
             border: 1px solid $ar-line;
             border-radius: 2px;
             background: $ar-s-lowest;
-            height: 48px;
+            height: 52px;
             flex-wrap: nowrap;
             .btn { border: 0; width: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: $ar-ink; }
-            .form-control { border: 0; min-height: 0; height: 46px; min-width: 40px; padding: 0; background: transparent; box-shadow: none; }
+            .form-control { border: 0; min-height: 0; height: 50px; min-width: 40px; padding: 0; background: transparent; box-shadow: none; }
         }
         // Description
         #ecommDescAccordion {
@@ -332,7 +335,7 @@ $ar-head-gap: 20px;
             @include ar-lining;
             b { font: 500 22px/28px $ar-serif; color: $ar-tertiary; @include ar-lining; }
         }
-        .o_arafa_fbt_add { width: 100%; gap: 0 !important; white-space: pre; }
+        .o_arafa_fbt_add { width: 100%; min-height: 52px !important; padding: 15px 24px !important; font-size: 14px; line-height: 20px; letter-spacing: 1px; gap: 0 !important; white-space: pre; }
     }
     // Similar Products: a row to swipe on phones, a grid on larger screens
     .o_arafa_similar {
