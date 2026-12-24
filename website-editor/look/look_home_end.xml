@@ -312,11 +312,12 @@
         });
         add.addEventListener('click', function () {
           add.disabled = true;
+          var rest = window.o_arafa_busy(add);
           fetch('/shop/cart/update_json', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { product_id: Number(add.dataset.product), add_qty: 1, display: false } })
-          }).then(function (r) { return r.json(); }).then(function (data) {
+          }).then(function (r) { return r.json(); }).then(rest.after).then(function (data) {
             var res = data.result;
             if (!res) { throw new Error('cart'); }
             if (res.cart_quantity === undefined) { throw new Error('cart'); }
@@ -326,7 +327,7 @@
             say(res.warning || (res.quantity + (unit ? ' ' + unit : '') + ' in your bag'), true);
           }).catch(function () {
             say('Could not add this. Please try again.', false);
-          }).then(function () { add.disabled = false; });
+          }).then(function () { rest(); add.disabled = false; });
         });
       });
       // The markers start pulsing the first time their photo is scrolled into view

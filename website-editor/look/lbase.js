@@ -127,6 +127,30 @@
     setTimeout(function () { cover.remove(); }, 1800);
     return cover.firstChild;
   }
+  // While something is on its way to the bag: a turning circle, and waves from the middle to the sides.
+  // Returns what puts the button back; its after() lets a very quick answer wait until the first wave is out.
+  window.o_arafa_busy = function (btn) {
+    var plus = btn.classList.contains('o_arafa_plus'), home = plus ? btn.querySelector('i') : btn, at = Date.now();
+    if (getComputedStyle(home).position === 'static') { home.style.position = 'relative'; }
+    var cover = make('span', 'o_arafa_busy', home);
+    cover.setAttribute('aria-hidden', 'true');
+    btn.setAttribute('aria-busy', 'true');
+    [0, 1, 2].forEach(function () { make('b', 'o_wave', cover); });
+    make('b', 'o_turn', cover);
+    function rest() {
+      if (!cover) { return; }
+      var gone = cover;
+      cover = null;
+      btn.removeAttribute('aria-busy');
+      // Under "Added" it stays until that has faded in, so the name doesn't flash through
+      if (!btn.querySelector('.o_arafa_added')) { gone.classList.add('o_gone'); }
+      setTimeout(function () { gone.remove(); }, 260);
+    }
+    rest.after = function (value) {
+      return new Promise(function (go) { setTimeout(function () { go(value); }, Math.max(0, 850 - (Date.now() - at))); });
+    };
+    return rest;
+  };
   function cheer(btn, tick) {
     if (calm()) { return; }
     tick.animate({ transform: ['scale(.3)', 'scale(1.25)', 'scale(.94)', 'scale(1)'] }, { duration: 480, easing: 'ease-out' });
@@ -245,11 +269,12 @@
     });
     go.addEventListener('click', function () {
       go.disabled = true;
-      add([now[0]]).then(function (note) {
+      var rest = window.o_arafa_busy(go);
+      add([now[0]]).then(rest.after).then(function (note) {
         say(note || (btn.dataset.name + ' added'), true);
         closePicker(true);
         if (!note) { done(btn); }
-      }).catch(function () { go.disabled = false; failed(); });
+      }).catch(function () { rest(); go.disabled = false; failed(); });
     });
     x.addEventListener('click', function () { closePicker(true); });
     root.addEventListener('click', function (ev) { if (ev.target === root) { closePicker(true); } });
@@ -277,10 +302,11 @@
         return;
       }
       btn.disabled = true;
-      add([btn.dataset.variant]).then(function (note) {
+      var rest = window.o_arafa_busy(btn);
+      add([btn.dataset.variant]).then(rest.after).then(function (note) {
         say(note || (btn.dataset.name + ' added'), true);
         if (!note) { done(btn); }
-      }).catch(failed).then(function () { btn.disabled = false; });
+      }).catch(failed).then(function () { rest(); btn.disabled = false; });
       return;
     }
     // Frequently bought together
@@ -289,8 +315,9 @@
       var ids = all('.o_arafa_fbt input:checked').map(function (i) { return i.value; });
       if (!ids.length) { return; }
       buy.disabled = true;
-      add(ids).then(function (note) { say(note || (ids.length === 1 ? '1 item added' : ids.length + ' items added'), true); if (!note) { window.o_arafa_added(buy); } })
-        .catch(failed).then(function () { buy.disabled = false; });
+      var rested = window.o_arafa_busy(buy);
+      add(ids).then(rested.after).then(function (note) { say(note || (ids.length === 1 ? '1 item added' : ids.length + ' items added'), true); if (!note) { window.o_arafa_added(buy); } })
+        .catch(failed).then(function () { rested(); buy.disabled = false; });
     }
   });
 
@@ -319,8 +346,27 @@
     var asked = null;
     document.addEventListener('click', function (ev) {
       var btn = ev.target.closest ? ev.target.closest('#add_to_cart') : null;
-      if (btn) { asked = { btn: btn, at: Date.now(), had: Number(n.textContent) || 0 }; }
+      if (!btn) { return; }
+      if (asked) { if (asked.rest) { asked.rest(); } }
+      asked = { btn: btn, at: Date.now(), had: Number(n.textContent) || 0, rest: window.o_arafa_busy(btn) };
+      watch(asked);
     }, true);
+    // Odoo may also ask something first, or say no: then the button goes back to normal
+    function watch(ask) {
+      setTimeout(function () {
+        if (ask !== asked) { return; }
+        var open = document.querySelector('.modal.show'), late = Math.sign(Date.now() - ask.at - 15000) === 1;
+        var works = Math.sign(1500 - (Date.now() - ask.at)) === 1 ? true : ask.btn.matches('.o_website_btn_loading, .pe-none');
+        if (late) {
+          // No answer from the shop: Odoo would keep the button locked for good
+          ask.btn.classList.remove('o_website_btn_loading', 'disabled', 'pe-none');
+          ask.btn.disabled = false;
+          ask.btn.querySelectorAll('.fa-spin').forEach(function (i) { i.remove(); });
+        }
+        if (open || late || !works) { ask.rest(); return; }
+        watch(ask);
+      }, 250);
+    }
     function count() {
       n.textContent = qty ? (qty.textContent.trim() || '0') : '0';
       bag.setAttribute('aria-label', 'Bag, items: ' + n.textContent);
@@ -330,6 +376,7 @@
       if (asked) {
         if (Math.sign(Number(n.textContent) - asked.had) === 1) {
           if (Math.sign(Date.now() - asked.at - 15000) !== 1) { window.o_arafa_added(asked.btn); }
+          asked.rest();
           asked = null;
         }
       }

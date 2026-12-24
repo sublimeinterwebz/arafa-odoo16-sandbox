@@ -147,6 +147,7 @@
 <t t-set="_ar_categ" t-value="category or product.public_categ_ids.filtered(lambda c: not c.parent_id)[:1] or product.public_categ_ids[:1]"/>
 <nav class="o_arafa_crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <t t-if="_ar_categ"><a t-attf-href="/shop/category/#{slug(_ar_categ)}" t-esc="_ar_categ.name"/> / </t><span class="o_arafa_wname" t-esc="product_variant.x_website_name or product.name"/></nav>
 </xpath>
+<xpath expr="//a[@id='add_to_cart']/span" position="replace"><span>Add to bag</span></xpath>
 <xpath expr="//t[@t-set='additional_title']" position="attributes"><attribute name="t-value">product_variant.x_website_name or product.name</attribute></xpath>
 <!-- The website name of the chosen variant, when it has one -->
 <xpath expr="//h1[@itemprop='name']" position="attributes"><attribute name="t-if">not product_variant.x_website_name</attribute></xpath>
@@ -176,7 +177,7 @@
 <span style="min-width: 0"><a class="o_arafa_ellipsis" t-att-href="_a.website_url.replace('#', '?v=%s#' % _a.id)" t-esc="_a.x_website_name + (', ' + _a.x_website_shade if _a.x_website_shade else '') if _a.x_website_name else _a.name"/><small t-if="_metre or _a.product_template_attribute_value_ids" class="o_arafa_ellipsis" t-esc="' · '.join(_a.product_template_attribute_value_ids.filtered(lambda a: not _a.x_website_name or 'size' in a.with_context(lang='en_US').attribute_id.name.lower()).mapped('name') + (['1 ' + _auom.name] if _metre else []))"/></span>
 <span class="o_arafa_fbt_price" t-esc="_info['price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/></label></t>
 <div class="o_arafa_fbt_sum"><span>Selected (<span class="o_arafa_fbt_count" t-esc="len(_acc)"/>)</span><b class="o_arafa_fbt_total" t-esc="0.0" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/></div>
-<button type="button" class="btn btn-outline-primary o_arafa_fbt_add">Add Selected (<span class="o_arafa_fbt_n" t-esc="len(_acc)"/>) to Cart</button></section>
+<button type="button" class="btn btn-outline-primary o_arafa_fbt_add">Add selected (<span class="o_arafa_fbt_n" t-esc="len(_acc)"/>) to bag</button></section>
 </xpath>
 <xpath expr="//section[@id='product_detail']" position="after">
 <!-- Alternative Products on the product form, up to eight, in stock only -->

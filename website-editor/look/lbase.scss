@@ -929,3 +929,22 @@ $ar-head-gap: 20px;
     &::view-transition-old(arafa-photo), &::view-transition-new(arafa-photo) { height: 100%; object-fit: cover; object-position: 50% 50%; }
 }
 @keyframes o_arafa_open { to { opacity: 0; transform: scale(1.06); } }
+// While something is being added to the bag (lbase.js)
+.o_arafa_busy { position: absolute; inset: -1px; z-index: 1; overflow: hidden; border-radius: inherit; background: $ar-primary; color: #fff; cursor: progress; animation: o_arafa_fade .16s ease-out; transition: opacity .2s;
+    &.o_gone { opacity: 0; }
+    b { position: absolute; top: 50%; left: 50%; border-radius: 50%; }
+    // Soft rings, one after the other
+    .o_wave { width: 130%; margin: -65% 0 0 -65%; aspect-ratio: 1; background: radial-gradient(closest-side, rgba(232, 190, 164, 0) 30%, rgba(232, 190, 164, .5) 78%, rgba(232, 190, 164, 0) 100%); opacity: 0; will-change: transform, opacity; animation: o_arafa_wave 1.35s cubic-bezier(.3, .4, .6, 1) infinite backwards;
+        &:nth-child(2) { animation-delay: .45s; }
+        &:nth-child(3) { animation-delay: .9s; }
+    }
+    .o_turn { width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2px solid rgba(255, 255, 255, .3); border-top-color: #fff; animation: o_arafa_turn .75s linear infinite; }
+}
+@keyframes o_arafa_wave { 0% { transform: scale(.04); opacity: 0; } 10% { opacity: 1; } 70% { opacity: .7; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes o_arafa_turn { to { transform: rotate(1turn); } }
+#wrapwrap .o_arafa_plus .o_arafa_busy { inset: 0; .o_turn { width: 18px; height: 18px; margin: -9px 0 0 -9px; } }
+#wrapwrap [aria-busy].btn, #wrapwrap [aria-busy].o_arafa_plus, #wrapwrap [aria-busy].o_arafa_lbox_add { opacity: 1 !important; }
+// Odoo's own loading sign, and the blue ring its buttons get when pressed
+#wrapwrap #add_to_cart { .fa-spin { display: none; } .o_arafa_added .fa { display: inline-block; } &.disabled, &.o_website_btn_loading { opacity: 1 !important; background-color: $ar-primary; border-color: $ar-primary; } }
+#wrapwrap .btn { &:focus, &:active, &:active:focus, &.active:focus { box-shadow: none !important; } }
+@media (prefers-reduced-motion: reduce) { .o_arafa_busy .o_wave { display: none; } .o_arafa_busy .o_turn { animation-duration: 2s; } }

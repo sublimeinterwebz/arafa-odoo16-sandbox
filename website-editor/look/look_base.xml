@@ -357,6 +357,28 @@
 .o_arafa_return::view-transition-old(arafa-photo), .o_arafa_return::view-transition-new(arafa-photo) { height: 100%; object-fit: cover; object-position: 50% 50%; }
 @keyframes o_arafa_open { to { opacity: 0;
     transform: scale(1.06); } }
+.o_arafa_busy { position: absolute; inset: -1px; z-index: 1; overflow: hidden; border-radius: inherit; background: #543825; color: #fff; cursor: progress; animation: o_arafa_fade .16s ease-out; transition: opacity .2s; }
+.o_arafa_busy.o_gone { opacity: 0; }
+.o_arafa_busy b { position: absolute; top: 50%; left: 50%; border-radius: 50%; }
+.o_arafa_busy .o_wave { width: 130%; margin: -65% 0 0 -65%; aspect-ratio: 1; background: radial-gradient(closest-side, rgba(232, 190, 164, 0) 30%, rgba(232, 190, 164, 0.5) 78%, rgba(232, 190, 164, 0) 100%); opacity: 0; will-change: transform, opacity; animation: o_arafa_wave 1.35s cubic-bezier(0.3, 0.4, 0.6, 1) infinite backwards; }
+.o_arafa_busy .o_wave:nth-child(2) { animation-delay: .45s; }
+.o_arafa_busy .o_wave:nth-child(3) { animation-delay: .9s; }
+.o_arafa_busy .o_turn { width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2px solid rgba(255, 255, 255, 0.3); border-top-color: #fff; animation: o_arafa_turn .75s linear infinite; }
+@keyframes o_arafa_wave { 0% { transform: scale(0.04);
+    opacity: 0; }
+  10% { opacity: 1; }
+  70% { opacity: .7; }
+  100% { transform: scale(1);
+    opacity: 0; } }
+@keyframes o_arafa_turn { to { transform: rotate(1turn); } }
+#wrapwrap .o_arafa_plus .o_arafa_busy { inset: 0; }
+#wrapwrap .o_arafa_plus .o_arafa_busy .o_turn { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
+#wrapwrap [aria-busy].btn, #wrapwrap [aria-busy].o_arafa_plus, #wrapwrap [aria-busy].o_arafa_lbox_add { opacity: 1 !important; }
+#wrapwrap #add_to_cart .fa-spin { display: none; }
+#wrapwrap #add_to_cart .o_arafa_added .fa { display: inline-block; }
+#wrapwrap #add_to_cart.disabled, #wrapwrap #add_to_cart.o_website_btn_loading { opacity: 1 !important; background-color: #543825; border-color: #543825; }
+#wrapwrap .btn:focus, #wrapwrap .btn:active, #wrapwrap .btn:active:focus, #wrapwrap .btn.active:focus { box-shadow: none !important; }
+@media (prefers-reduced-motion: reduce) { .o_arafa_busy .o_wave { display: none; } .o_arafa_busy .o_turn { animation-duration: 2s; } }
 </style>
 <script t-ignore="true" type="text/javascript">
 // Search: the header bar grows into a panel, with a small bounce. It opens with popular searches and best sellers,
@@ -1224,6 +1246,30 @@
     setTimeout(function () { cover.remove(); }, 1800);
     return cover.firstChild;
   }
+  // While something is on its way to the bag: a turning circle, and waves from the middle to the sides.
+  // Returns what puts the button back; its after() lets a very quick answer wait until the first wave is out.
+  window.o_arafa_busy = function (btn) {
+    var plus = btn.classList.contains('o_arafa_plus'), home = plus ? btn.querySelector('i') : btn, at = Date.now();
+    if (getComputedStyle(home).position === 'static') { home.style.position = 'relative'; }
+    var cover = make('span', 'o_arafa_busy', home);
+    cover.setAttribute('aria-hidden', 'true');
+    btn.setAttribute('aria-busy', 'true');
+    [0, 1, 2].forEach(function () { make('b', 'o_wave', cover); });
+    make('b', 'o_turn', cover);
+    function rest() {
+      if (!cover) { return; }
+      var gone = cover;
+      cover = null;
+      btn.removeAttribute('aria-busy');
+      // Under "Added" it stays until that has faded in, so the name doesn't flash through
+      if (!btn.querySelector('.o_arafa_added')) { gone.classList.add('o_gone'); }
+      setTimeout(function () { gone.remove(); }, 260);
+    }
+    rest.after = function (value) {
+      return new Promise(function (go) { setTimeout(function () { go(value); }, Math.max(0, 850 - (Date.now() - at))); });
+    };
+    return rest;
+  };
   function cheer(btn, tick) {
     if (calm()) { return; }
     tick.animate({ transform: ['scale(.3)', 'scale(1.25)', 'scale(.94)', 'scale(1)'] }, { duration: 480, easing: 'ease-out' });
@@ -1342,11 +1388,12 @@
     });
     go.addEventListener('click', function () {
       go.disabled = true;
-      add([now[0]]).then(function (note) {
+      var rest = window.o_arafa_busy(go);
+      add([now[0]]).then(rest.after).then(function (note) {
         say(note || (btn.dataset.name + ' added'), true);
         closePicker(true);
         if (!note) { done(btn); }
-      }).catch(function () { go.disabled = false; failed(); });
+      }).catch(function () { rest(); go.disabled = false; failed(); });
     });
     x.addEventListener('click', function () { closePicker(true); });
     root.addEventListener('click', function (ev) { if (ev.target === root) { closePicker(true); } });
@@ -1374,10 +1421,11 @@
         return;
       }
       btn.disabled = true;
-      add([btn.dataset.variant]).then(function (note) {
+      var rest = window.o_arafa_busy(btn);
+      add([btn.dataset.variant]).then(rest.after).then(function (note) {
         say(note || (btn.dataset.name + ' added'), true);
         if (!note) { done(btn); }
-      }).catch(failed).then(function () { btn.disabled = false; });
+      }).catch(failed).then(function () { rest(); btn.disabled = false; });
       return;
     }
     // Frequently bought together
@@ -1386,8 +1434,9 @@
       var ids = all('.o_arafa_fbt input:checked').map(function (i) { return i.value; });
       if (!ids.length) { return; }
       buy.disabled = true;
-      add(ids).then(function (note) { say(note || (ids.length === 1 ? '1 item added' : ids.length + ' items added'), true); if (!note) { window.o_arafa_added(buy); } })
-        .catch(failed).then(function () { buy.disabled = false; });
+      var rested = window.o_arafa_busy(buy);
+      add(ids).then(rested.after).then(function (note) { say(note || (ids.length === 1 ? '1 item added' : ids.length + ' items added'), true); if (!note) { window.o_arafa_added(buy); } })
+        .catch(failed).then(function () { rested(); buy.disabled = false; });
     }
   });
 
@@ -1416,8 +1465,27 @@
     var asked = null;
     document.addEventListener('click', function (ev) {
       var btn = ev.target.closest ? ev.target.closest('#add_to_cart') : null;
-      if (btn) { asked = { btn: btn, at: Date.now(), had: Number(n.textContent) || 0 }; }
+      if (!btn) { return; }
+      if (asked) { if (asked.rest) { asked.rest(); } }
+      asked = { btn: btn, at: Date.now(), had: Number(n.textContent) || 0, rest: window.o_arafa_busy(btn) };
+      watch(asked);
     }, true);
+    // Odoo may also ask something first, or say no: then the button goes back to normal
+    function watch(ask) {
+      setTimeout(function () {
+        if (ask !== asked) { return; }
+        var open = document.querySelector('.modal.show'), late = Math.sign(Date.now() - ask.at - 15000) === 1;
+        var works = Math.sign(1500 - (Date.now() - ask.at)) === 1 ? true : ask.btn.matches('.o_website_btn_loading, .pe-none');
+        if (late) {
+          // No answer from the shop: Odoo would keep the button locked for good
+          ask.btn.classList.remove('o_website_btn_loading', 'disabled', 'pe-none');
+          ask.btn.disabled = false;
+          ask.btn.querySelectorAll('.fa-spin').forEach(function (i) { i.remove(); });
+        }
+        if (open || late || !works) { ask.rest(); return; }
+        watch(ask);
+      }, 250);
+    }
     function count() {
       n.textContent = qty ? (qty.textContent.trim() || '0') : '0';
       bag.setAttribute('aria-label', 'Bag, items: ' + n.textContent);
@@ -1427,6 +1495,7 @@
       if (asked) {
         if (Math.sign(Number(n.textContent) - asked.had) === 1) {
           if (Math.sign(Date.now() - asked.at - 15000) !== 1) { window.o_arafa_added(asked.btn); }
+          asked.rest();
           asked = null;
         }
       }
