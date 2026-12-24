@@ -53,6 +53,28 @@
     // A finger may be about to scroll
     soon = { el: el, small: small, timer: setTimeout(function () { soon = null; press(el, small); }, 60) };
   }, { passive: true });
+  // Bag, logo and the rows of the phone menu turn reddish brown while pressed (Hussain, 2026-12-24).
+  // A link keeps the colour until the next page is there; a row that only unfolds lets go of it.
+  var TINT = '.o_arafa_bag, #top .navbar-brand, .o_arafa_menu .o_inner a, .o_arafa_menu .o_name, .o_arafa_menu button.o_sign';
+  var tint = null;
+  function untint() { if (tint) { clearTimeout(tint.timer); tint.el.classList.remove('o_arafa_tap'); tint = null; } }
+  function dye() { if (tint) { if (!tint.at) { tint.at = Date.now(); tint.el.classList.add('o_arafa_tap'); } } }
+  document.addEventListener('pointerdown', function (ev) {
+    untint();
+    var el = ev.target.closest ? ev.target.closest(TINT) : null;
+    if (!el || ev.button || editing()) { return; }
+    tint = { el: el };
+    if (ev.pointerType === 'mouse') { dye(); } else { tint.timer = setTimeout(dye, 60); }
+  }, { passive: true });
+  document.addEventListener('pointerup', function () {
+    if (!tint) { return; }
+    clearTimeout(tint.timer);
+    dye();
+    tint.timer = setTimeout(untint, tint.el.matches('a[href]') ? 5000 : Math.max(0, 220 - (Date.now() - tint.at)));
+  }, { passive: true });
+  document.addEventListener('pointercancel', untint, { passive: true });
+  document.addEventListener('dragstart', untint, { passive: true });
+  window.addEventListener('pageshow', untint);
   // The words of a banner photo, wherever the photo is tapped
   function pressable(target) {
     var slide = target.closest('.o_arafa_slide');

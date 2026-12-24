@@ -948,3 +948,14 @@ $ar-head-gap: 20px;
 #wrapwrap #add_to_cart { .fa-spin { display: none; } .o_arafa_added .fa { display: inline-block; } &.disabled, &.o_website_btn_loading { opacity: 1 !important; background-color: $ar-primary; border-color: $ar-primary; } }
 #wrapwrap .btn { &:focus, &:active, &:active:focus, &.active:focus { box-shadow: none !important; } }
 @media (prefers-reduced-motion: reduce) { .o_arafa_busy .o_wave { display: none; } .o_arafa_busy .o_turn { animation-duration: 2s; } }
+// The colour of a tap on the bag, the logo and the rows of the phone menu (lgo.js)
+.o_arafa_bag, #top .navbar-brand, .o_arafa_menu .o_inner a, .o_arafa_menu .o_name, .o_arafa_menu button.o_sign {
+    -webkit-tap-highlight-color: transparent;
+    transition: color .12s ease-out;
+    &.o_arafa_tap { color: $ar-tertiary !important; * { color: inherit !important; } }
+    &.o_arafa_tap[aria-current] { opacity: .55; } // has that colour already
+}
+.o_arafa_bag.o_arafa_tap span { color: #fff !important; }
+@media (hover: hover) {
+    #wrapwrap #top .navbar-brand:hover, .o_arafa_menu .o_inner a:hover, .o_arafa_menu .o_name:hover, .o_arafa_menu button.o_sign:hover { color: $ar-tertiary; }
+}
