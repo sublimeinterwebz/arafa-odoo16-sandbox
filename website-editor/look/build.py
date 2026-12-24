@@ -123,6 +123,9 @@ prod=f'''<data inherit_id="website_sale.product">
 </script>
 </xpath>
 </data>'''
+# The results page matches words the way the search panel does (lsearch.js): same plurals, same other words for things.
+def words(text): return f"""[w[:-3] + 'y' if len(w) &gt; 5 and w.endswith('ies') else w[:-2] if w.endswith(('ches', 'shes', 'sses', 'xes')) else w[:-1] if len(w) &gt; 3 and w.endswith('s') and not w.endswith('ss') else w for w in ''.join([x if x.isalnum() else ' ' for x in ({text}).lower()]).split()]"""
+also=dict(re.findall(r"(\w+): '([^']+)'",re.search(r'var ALSO = \{(.*?)\};',open(D+'lsearch.js').read(),re.S)[1]))
 shop=f'''<data inherit_id="website_sale.products">
 <xpath expr="//div[hasclass('o_wsale_products_main_row')]" position="attributes"><attribute name="t-if">False</attribute></xpath>
 <xpath expr="//div[hasclass('o_wsale_products_main_row')]" position="before">
@@ -140,29 +143,15 @@ shop=f'''<data inherit_id="website_sale.products">
 <t t-set="_dom" t-value="website.sale_product_domain() + ([('public_categ_ids', 'child_of', category.id)] if category else [])"/>
 <t t-set="_by" t-value="'is_published desc, %s, id desc' % (request.params.get('order') or website.shop_default_sort)"/>
 <t t-set="_spread" t-value="not _term and not request.params.get('order')"/>
-<t t-set="_found" t-value="request.env['product.template'].search(_dom, order=_by)"/><t t-set="_hits" t-value="request.env['product.product']"/>
-<t t-if="_term">
-<t t-set="_words" t-value="[('x_website_name', 'ilike', w) for w in _term.split()]"/>
-<t t-set="_hit_dom" t-value="[('website_hidden', '=', False), ('x_website_name', '!=', False), ('product_tmpl_id', 'in', _found.ids)]"/>
-<t t-foreach="_term.split()" t-as="_w"><t t-set="_done" t-value="_hit_dom.extend(['|', '|', ('x_website_name', 'ilike', _w), ('x_website_shade', 'ilike', _w), ('product_tmpl_id.public_categ_ids.name', 'ilike', _w)])"/></t>
-<!-- Words found only in the category name are not a hit -->
-<t t-set="_hits" t-value="request.env['product.product'].search(_hit_dom).filtered_domain(['|'] * (len(_words) - 1) + _words)"/>
-<!-- A name found beats the similar word Odoo fell back to -->
-<t t-if="_hits and original_search"><t t-set="original_search" t-value="False"/><t t-set="search" t-value="_term"/><t t-set="search_count" t-value="0"/></t>
-<t t-set="_found" t-value="website._search_with_fuzzy('products_only', search, limit=None, order=_by, options={{'displayDescription': True, 'displayDetail': True, 'displayExtraDetail': True, 'displayExtraLink': True, 'displayImage': True, 'allowFuzzy': False, 'category': str(category.id) if category else None, 'min_price': 0.0, 'max_price': 0.0, 'attrib_values': [], 'display_currency': website.currency_id}})[1][0].get('results', _found) if search_count else _found[:0]"/>
-</t>
-<t t-set="_first" t-value="[]"/><t t-set="_rest" t-value="[]"/><t t-set="_big" t-value="[]"/>
-<t t-foreach="request.env['product.template'].search([('id', 'in', (_found | _hits.product_tmpl_id).ids)], order=_by)" t-as="_t">
-<t t-set="_cs" t-value="[]"/><t t-set="_seen" t-value="[]"/><t t-set="_hv" t-value="(_hits &amp; _t.product_variant_ids).product_template_attribute_value_ids.product_attribute_value_id"/>
-<t t-foreach="_t.get_ecom_virtual_cards()" t-as="_c"><t t-set="_own" t-value="'?v=' in _c.website_url"/><t t-set="_wn" t-value="_c.variant.x_website_name if _own else False"/>
-<t t-if="_wn not in _seen"><t t-set="_done" t-value="_wn and _seen.append(_wn)"/>
-<t t-if="_hits &amp; _t.product_variant_ids and (not _own or _c.attribute_value in _hv or _wn in _hits.mapped('x_website_name'))"><t t-set="_done" t-value="_first.append(_c)"/></t>
-<t t-elif="_t in _found"><t t-set="_done" t-value="_cs.append((not _wn, _c))"/></t></t></t>
+<t t-set="_found" t-value="request.env['product.template'].search(_dom, order=_by)"/>
+<t t-set="_rest" t-value="[]"/><t t-set="_big" t-value="[]"/>
+<t t-foreach="_found" t-as="_t"><t t-set="_cs" t-value="[]"/><t t-set="_seen" t-value="[]"/>
+<t t-foreach="_t.get_ecom_virtual_cards()" t-as="_c"><t t-set="_wn" t-value="_c.variant.x_website_name if '?v=' in _c.website_url else False"/>
+<t t-if="_wn not in _seen"><t t-set="_done" t-value="_wn and _seen.append(_wn)"/><t t-set="_done" t-value="_cs.append((not _wn, _c))"/></t></t>
 <t t-set="_done" t-value="_big.append((len(_rest), sorted(_cs, key=lambda x: x[0]))) if _spread and len(_cs) &gt; 12 else _rest.extend([x[1] for x in _cs])"/></t>
 <t t-set="_places" t-value="list(enumerate(_rest))"/>
 <t t-foreach="_big" t-as="_b"><t t-set="_gap" t-value="(len(_rest) - _b[0]) / len(_b[1])"/><t t-set="_done" t-value="_places.extend([(_b[0] - 0.5 + n * _gap, x[1]) for n, x in enumerate(_b[1])])"/></t>
-<!-- Matches by website name come first, then what Odoo found itself -->
-<t t-set="_cards" t-value="_first + [x[1] for x in sorted(_places, key=lambda x: x[0])]"/>
+<t t-set="_cards" t-value="[x[1] for x in sorted(_places, key=lambda x: x[0])]"/>
 <!-- Odoo sorts by its own store price. Customers see the website price of each card, so that one counts here. -->
 <t t-if="(request.params.get('order') or '').startswith('list_price')"><t t-set="_cards" t-value="sorted(_cards, key=lambda c: c._get_ecom_card_price() * (1.0 - (c.ecommerce_discount or 0.0) / 100.0), reverse=request.params['order'].endswith('desc'))"/></t>
 <!-- Filters: material (x_filter_material, product form) and colour (x_filter_colour, x_filter_colour_2, variant form).
@@ -173,13 +162,30 @@ shop=f'''<data inherit_id="website_sale.products">
 <t t-set="_live" t-value="_range.product_variant_ids.filtered(lambda v: not v.website_hidden)"/>
 <t t-set="_stocked" t-value="_live.filtered(lambda v: v.allow_out_of_stock_order or v.type != 'product') | _live.sudo().with_context(warehouse=website._get_warehouse_available()).filtered(lambda v: v.free_qty &gt; 0).sudo(False).with_context(warehouse=None)"/>
 <t t-set="_has_mat" t-value="set(_range.mapped('x_filter_material'))"/><t t-set="_has_col" t-value="set(_live.mapped('x_filter_colour') + _live.mapped('x_filter_colour_2'))"/>
-<t t-set="_facts" t-value="[]"/>
+<t t-set="_facts" t-value="[]"/><t t-set="_hits" t-value="[]"/>
+<!-- A search: every word must be found, or one of the other words for it -->
+<t t-set="_also" t-value="{also}"/><t t-set="_ask" t-value="[[[w]] + ([_also[w].split()] if w in _also else []) for w in {words('_term')}]"/>
 <t t-foreach="_cards" t-as="_c"><t t-set="_tv" t-value="request.env['product.template'].browse(_c.id).product_variant_ids &amp; _live"/>
 <t t-if="'?v=' in _c.website_url"><t t-set="_v0" t-value="_c.variant"/><t t-set="_sep" t-value="_v0.product_template_attribute_value_ids.filtered(lambda a: a.attribute_line_id.show_separately_on_ecom)"/>
 <t t-set="_tv" t-value="_tv.filtered(lambda v: not (_sep - v.product_template_attribute_value_ids) or (_v0.x_website_name and v.x_website_name == _v0.x_website_name))"/></t>
+<t t-if="_ask"><t t-set="_tn" t-value="request.env['product.template'].browse(_c.id)"/><t t-set="_vn" t-value="_c.variant.x_website_name if '?v=' in _c.website_url else False"/>
+<t t-set="_text" t-value="_vn or _c.name"/><t t-set="_w1" t-value="' %s ' % ' '.join({words('_text')})"/>
+<t t-set="_text" t-value="' '.join([_tn.name] + _tv.product_template_attribute_value_ids.mapped('name'))"/><t t-set="_w2" t-value="' %s ' % ' '.join({words('_text')})"/>
+<t t-set="_text" t-value="' '.join(_tn.public_categ_ids.parents_and_self.mapped('name'))"/><t t-set="_w3" t-value="' %s ' % ' '.join({words('_text')})"/>
+<!-- 12 a word of the name, 10 the start of one, 5 the system name or an option, 3 the category -->
+<t t-set="_pts" t-value="[]"/>
+<t t-foreach="_ask" t-as="_ways"><t t-set="_best" t-value="0"/>
+<t t-foreach="_ways" t-as="_one"><t t-set="_best" t-value="max(_best, min([max(12 * (' %s ' % w in _w1), 10 * (' ' + w in _w1), 5 * (' ' + w in _w2), 3 * (' ' + w in _w3)) for w in _one]))"/></t>
+<t t-set="_done" t-value="_pts.append(_best)"/></t>
+<t t-if="all(_pts)"><t t-set="_done" t-value="_hits.append((0 if _tv &amp; _stocked else 1, -sum(_pts), len(_facts)))"/></t></t>
 <!-- Only colours that can be bought count, unless the whole card is sold out -->
 <t t-set="_tv" t-value="(_tv &amp; _stocked) or _tv"/>
 <t t-set="_done" t-value="_facts.append((_c, request.env['product.template'].browse(_c.id).x_filter_material, set(_tv.mapped('x_filter_colour') + _tv.mapped('x_filter_colour_2'))))"/></t>
+<!-- Without a hit: what Odoo itself finds, also in descriptions and with a letter wrong -->
+<t t-if="_hits"><t t-set="_facts" t-value="[_facts[h[2]] for h in (_hits if request.params.get('order') else sorted(_hits))]"/>
+<t t-set="original_search" t-value="False"/><t t-set="search" t-value="_term"/></t>
+<t t-elif="_term"><t t-set="_near" t-value="website._search_with_fuzzy('products_only', search, limit=None, order=_by, options={{'displayDescription': True, 'displayDetail': True, 'displayExtraDetail': True, 'displayExtraLink': True, 'displayImage': True, 'allowFuzzy': False, 'category': str(category.id) if category else None, 'min_price': 0.0, 'max_price': 0.0, 'attrib_values': [], 'display_currency': website.currency_id}})[1][0].get('results', _found) if search_count else _found[:0]"/>
+<t t-set="_facts" t-value="[f for f in _facts if f[0].id in _near.ids]"/></t>
 <t t-set="_can_mat" t-value="set([f[1] for f in _facts if not _cols or f[2].intersection(_cols)])"/>
 <t t-set="_can_col" t-value="set([k for f in _facts if not _mats or f[1] in _mats for k in f[2]])"/>
 <t t-set="_cards" t-value="[f[0] for f in _facts if (not _mats or f[1] in _mats) and (not _cols or f[2].intersection(_cols))]"/>
@@ -210,8 +216,9 @@ shop=f'''<data inherit_id="website_sale.products">
 <div id="o_arafa_panel" class="o_arafa_panel" hidden="hidden" role="group" aria-label="Filters">
 <t t-foreach="_groups or []" t-as="_g"><section t-if="_g[2]" t-att-data-group="_g[0]">
 <h2><button type="button" class="o_no_wait_lazy_js o_arafa_fold" aria-expanded="true" t-attf-aria-controls="o_arafa_f_#{{_g[0]}}"><span t-esc="_g[1]"/><i class="o_arafa_down" aria-hidden="true"/></button></h2>
-<div class="o_arafa_opts" t-attf-id="o_arafa_f_#{{_g[0]}}"><button type="button" class="o_no_wait_lazy_js o_arafa_chip o_arafa_label" data-value="" t-att-aria-pressed="'false' if any(o[2] for o in _g[2]) else 'true'">All</button>
-<button t-foreach="_g[2]" t-as="_o" type="button" class="o_no_wait_lazy_js o_arafa_chip o_arafa_label" t-att-data-value="_o[0]" t-att-aria-pressed="'true' if _o[2] else 'false'" t-att-disabled="None if _o[2] or _o[3] else 'disabled'" t-esc="_o[1]"/></div></section></t>
+<t t-set="_tone" t-value="_g[0] == 'colour'"/><t t-set="_look" t-value="'o_no_wait_lazy_js ' + ('o_arafa_tone' if _tone else 'o_arafa_chip o_arafa_label')"/>
+<div t-att-class="'o_arafa_opts' + (' o_tones' if _tone else '')" t-attf-id="o_arafa_f_#{{_g[0]}}"><button type="button" t-att-class="_look" data-value="" t-att-aria-pressed="'false' if any(o[2] for o in _g[2]) else 'true'" t-att-aria-label="'All colours' if _tone else None"><i t-if="_tone" aria-hidden="true">All</i><t t-else="">All</t></button>
+<button t-foreach="_g[2]" t-as="_o" type="button" t-att-class="_look" t-att-data-value="_o[0]" t-att-aria-pressed="'true' if _o[2] else 'false'" t-att-disabled="None if _o[2] or _o[3] else 'disabled'"><i t-if="_tone" aria-hidden="true"/><t t-esc="_o[1]"/></button></div></section></t>
 <div class="o_arafa_panel_end"><button type="button" class="o_no_wait_lazy_js btn btn-outline-primary o_arafa_clear">Clear all filters</button><button type="button" class="o_no_wait_lazy_js btn btn-primary o_arafa_done">Done</button></div>
 </div>
 </div>

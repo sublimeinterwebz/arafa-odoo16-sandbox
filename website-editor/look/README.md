@@ -65,3 +65,6 @@ Each top category is a collection with its own page: its name and number of item
 - Under a colour filter a card opens in the matching colour (`card_colours` in `look_card`).
 - Price sorting uses the website price after discount. "Name" is left out of Sort.
 - Install the fields before the views.
+- The colour filter shows boxes. A new colour value needs its colour in `.o_arafa_tone` (`lshop.scss`).
+- `/shop?search=` matches words as `lsearch.js` does (plurals, other words for things, points); `build.py` takes the ALSO list from there. Odoo's own search only counts when nothing matches.
+- QWeb: an inner comprehension must not use a variable of an outer one, and no comment may stand between `t-if` and `t-elif`.

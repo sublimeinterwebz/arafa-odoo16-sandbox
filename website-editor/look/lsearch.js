@@ -401,11 +401,12 @@
       wait = setTimeout(draw, 90);
     });
     form.addEventListener('submit', function (ev) {
-      if (!list) { return; }
       ev.preventDefault();
       clearTimeout(wait);
-      draw();
       input.blur();
+      if (list) { draw(); return; }
+      // Pressed before the list has arrived: it is drawn here when it does. Only without it, the shop page searches.
+      load().catch(function () { form.submit(); });
     });
     // Scrolling the results puts the keyboard away
     body.addEventListener('touchmove', function () { input.blur(); }, { passive: true });

@@ -28,7 +28,7 @@
 
   // ---- The press --------------------------------------------------------
   var BIG = '.o_arafa_card, .o_arafa_ccard, .o_arafa_search .o_tile, .o_arafa_slide_caption .container';
-  var SMALL = '.btn, .o_arafa_chip, .o_arafa_plus, .o_arafa_lbox_add, .o_arafa_lbox_pic, .o_arafa_search .o_pills a, .o_arafa_search .o_pills button, .o_arafa_search .o_all';
+  var SMALL = '.btn, .o_arafa_chip, .o_arafa_tone, .o_arafa_plus, .o_arafa_lbox_add, .o_arafa_lbox_pic, .o_arafa_search .o_pills a, .o_arafa_search .o_pills button, .o_arafa_search .o_all';
   var held = null, soon = null;
   function press(el, small) {
     held = { el: el, move: el.animate({ scale: ['1', small ? '.94' : '.965'] }, { duration: 130, easing: 'cubic-bezier(.2, 0, .2, 1)', fill: 'forwards' }) };
