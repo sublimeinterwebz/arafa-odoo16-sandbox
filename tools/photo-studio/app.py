@@ -1,4 +1,6 @@
 """Photo Studio: a small local web app. Run it with `python3 app.py`."""
+import base64
+import binascii
 import json
 import os
 import re
@@ -16,8 +18,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import prompts
+from gemini import MODELS, GeminiClient, GeminiError, PhotoMaker, Spending, clean_key
 from odoo_client import ODOO_DB, ODOO_URL, OdooClient, OdooError
-from store import MAX_PHOTO_BYTES, DownloadsWatcher, Store, StoreError
+from store import MAX_PHOTO_BYTES, DownloadsWatcher, Store, StoreError, image_type, is_scene, write_json
 
 HERE = Path(__file__).resolve().parent
 PORT = 8765
@@ -26,7 +29,7 @@ TYPES = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp"}
 
 def code_version():
     """Changes when an update is installed."""
-    return [(HERE / name).stat().st_mtime_ns for name in ("app.py", "odoo_client.py", "prompts.py", "store.py")]
+    return [(HERE / name).stat().st_mtime_ns for name in ("app.py", "gemini.py", "odoo_client.py", "prompts.py", "store.py")]
 
 
 LOADED_VERSION = code_version()
@@ -45,7 +48,7 @@ def key_from_docx(path):
 
 
 class App:
-    def __init__(self, data_folder, downloads, settings_file, key_file, client_class=OdooClient):
+    def __init__(self, data_folder, downloads, settings_file, key_file, client_class=OdooClient, gemini_class=GeminiClient):
         self.store = Store(data_folder)
         self.watcher = DownloadsWatcher(downloads)
         self.settings_file = Path(settings_file)
@@ -61,6 +64,16 @@ class App:
         self.progress_lock = threading.Lock()
         self.restoring = None  # {"done", "total"} while photos are brought back from the store
         self.connect_error = None
+        self.settings_lock = threading.Lock()
+        self.gemini_class = gemini_class
+        self.maker = PhotoMaker(
+            Spending(self.store.folder / "gemini-spending.json", write_json),
+            lambda task, photo: self.store.add_result(
+                task["job"], photo, MODELS[task["model"]]["label"], shot=task["shot_name"]
+            ),
+        )
+        if self.settings().get("gemini_key"):
+            self.maker.client = gemini_class(self.settings()["gemini_key"])
 
     # -- sign-in -----------------------------------------------------------
 
@@ -84,10 +97,16 @@ class App:
         # The key stays in the Word file unless it was typed in.
         if typed_key or settings.get("key"):
             saved["key"] = key
-        self.settings_file.parent.mkdir(parents=True, exist_ok=True)
-        handle = os.open(str(self.settings_file), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(handle, "w", encoding="utf-8") as file:
-            json.dump(saved, file)
+        self.save_settings(saved)
+
+    def save_settings(self, changes):
+        """Keys are kept in the home folder, readable only by its owner. None removes a setting."""
+        with self.settings_lock:
+            saved = {k: v for k, v in dict(self.settings(), **changes).items() if v is not None}
+            self.settings_file.parent.mkdir(parents=True, exist_ok=True)
+            handle = os.open(str(self.settings_file), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(handle, "w", encoding="utf-8") as file:
+                json.dump(saved, file)
 
     def require_client(self):
         if not self.client:
@@ -131,6 +150,7 @@ class App:
             "active": self.active,
             "notice": self.notice,
             "restoring": self.restoring,
+            "gemini": self.maker.state(),
             "downloads_blocked": self.watcher.blocked,
             "kinds": prompts.KIND_LABELS,
             "shapes": prompts.SHAPES,
@@ -141,6 +161,50 @@ class App:
             "outdated": code_version() != LOADED_VERSION,
             "max_scene": prompts.MAX_SCENE_PRODUCTS,
         }
+
+    # -- photos made with the Gemini API -------------------------------------
+
+    def set_gemini(self, data):
+        self.maker.spending.set(data.get("limit"), data.get("model"))
+        if data.get("disconnect"):
+            self.maker.client = None
+            self.maker.forget()
+            self.save_settings({"gemini_key": None})
+        elif data.get("key"):
+            key = clean_key(data["key"])
+            client = self.gemini_class(key)
+            client.check()
+            self.save_settings({"gemini_key": key})
+            self.maker.client = client
+
+    def generate(self, data):
+        """Queue photos of one job. `photos` are the prepared product photos, in order, as base64."""
+        job, model = self.store.job(data["job"]), self.maker.spending.model
+        photos = [base64.b64decode(photo, validate=True) for photo in data["photos"]]
+        if len(photos) != (len(job["items"]) if is_scene(job) else 1) or not all(map(image_type, photos)):
+            raise StoreError("The product photos couldn't be prepared. Try again.")
+        note, change = str(data.get("note") or "").strip()[:1000], data.get("change")
+        if change:
+            owner, result = self.store.result(change)
+            if owner is not job:
+                raise StoreError("That photo belongs to another product.")
+            if note:
+                photos.append((self.store.photos / result["file"]).read_bytes())
+        photos = [(photo, TYPES[image_type(photo)]) for photo in photos]
+        requests = []
+        for shot in data["shots"]:
+            prompt, name = self.store.prompt_for(job, shot)
+            if change and note:
+                prompt += (
+                    "\n\nThe last attached image is an earlier try at this photo. Keep it as it is, apart from this "
+                    "change: %s\nThe product must still match its own photo exactly." % note
+                )
+            requests.append(
+                {"job": job["id"], "shot": shot, "shot_name": name, "model": model, "prompt": prompt,
+                 "photos": photos, "shape": job["shape"]}
+            )
+        self.maker.add(requests)
+        return {"queued": len(requests)}
 
     def add_scene(self, items):
         client = self.require_client()
@@ -237,6 +301,12 @@ class App:
             self.sign_in(data.get("email"), data.get("key"))
         elif path == "/api/restore":
             return self.restore()
+        elif path == "/api/gemini":
+            self.set_gemini(data)
+        elif path == "/api/generate":
+            return self.generate(data)
+        elif path == "/api/generate/forget":
+            self.maker.forget(data.get("job"), data.get("task"))
         elif path == "/api/scenes":
             return self.add_scene(data["items"])
         elif path == "/api/copy/show":
@@ -247,6 +317,7 @@ class App:
             self.store.update_job(data["id"], data)
         elif path == "/api/job/remove":
             self.store.remove_job(data["id"])
+            self.maker.forget(job_id=data["id"])
             if self.active == data["id"]:
                 self.active = None
         elif path == "/api/job/reopen":
@@ -302,11 +373,11 @@ def make_handler(app, port):
                     self.send(200, *answer)
                 else:
                     self.send(200, answer)
-            except (OdooError, StoreError) as error:
+            except (GeminiError, OdooError, StoreError) as error:
                 self.send(400, {"error": str(error)})
             except (BrokenPipeError, ConnectionResetError):
                 pass
-            except (KeyError, ValueError, IndexError, TypeError) as error:
+            except (KeyError, ValueError, IndexError, TypeError, binascii.Error) as error:
                 self.send(400, {"error": "Bad request: %s" % error})
 
         def do_GET(self):

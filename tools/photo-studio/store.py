@@ -1,8 +1,7 @@
 """Jobs, prompt templates and photos, kept as plain files in the data folder.
 
 A job is one product look waiting for lifestyle photos. Every new photo enters
-through `add_result`, wherever it came from, so photos generated with the Gemini
-API can be added there without changing review or upload.
+through `add_result`, whether it was made with the Gemini API or downloaded by hand.
 """
 import hashlib
 import json
@@ -283,7 +282,24 @@ class Store:
             self.save()
             return True
 
-    def add_result(self, job_id, data, origin):
+    def prompt_for(self, job, shot):
+        """The prompt that makes one photo, and the name of its shot. `shot` is None for a combined photo."""
+        if is_scene(job):
+            return job["prompt"], None
+        shots = prompts.shots_for(self.templates, job["facts"]["kind"])
+        if shot not in range(len(shots)):
+            raise StoreError("That shot is no longer in the template")
+        name = prompts.shot_name(shots[shot])
+        if job["prompt_edited"] and job["shot"] in (None, shot):
+            prompt = job["prompt"]
+            if job["shot"] is None and len(shots) > 1:
+                prompt += "\n\nFor this request, make only image %d (%s), as one full image." % (shot + 1, name)
+            return prompt, name
+        return prompts.build_prompt(
+            self.templates, job["name"], job["look"], job["facts"], shot, job["shape"]
+        ), name
+
+    def add_result(self, job_id, data, origin, shot=None):
         if len(data) > MAX_PHOTO_BYTES:
             raise StoreError("That photo is too large (over 40 MB).")
         kind = image_type(data)
@@ -292,7 +308,7 @@ class Store:
         with self.lock:
             job = self.job(job_id)
             result_id = uuid.uuid4().hex[:12]
-            shot = None if is_scene(job) else self._next_shot(job)
+            shot = None if is_scene(job) else shot or self._next_shot(job)
             file = "%s-%s.%s" % (job_id, result_id, kind)
             (self.photos / file).write_bytes(data)
             job["results"].append(

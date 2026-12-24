@@ -9,13 +9,15 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{background:var(--wine);color:#fff;padding:0 24px;display:flex;flex-wrap:wrap;gap:4px 28px;align-items:center;position:sticky;top:0;z-index:5}
+header{background:var(--wine);color:#fff;padding:0 24px;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;position:sticky;top:0;z-index:5}
 header h1{font-size:19px;margin:0;padding:14px 0}
 nav{display:flex;flex-wrap:wrap}
 nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:#f1dfe3;padding:14px 16px}
 nav button[aria-current=page]{color:#fff;border-color:#fff;font-weight:600}
 nav button:hover{background:var(--wine-dark)}
 #store{margin-left:auto;font-size:13px;color:#f1dfe3}
+header #gemini-open{background:none;border-color:#b98a95;color:#fff;font-size:14px;min-height:36px;padding:4px 12px}
+header #gemini-open:hover{background:var(--wine-dark)}
 main{max-width:1280px;margin:0 auto;padding:24px 24px 110px}
 h2{font-size:24px;line-height:1.2;margin:0 0 4px}
 h3{font-size:16px;margin:0}
@@ -29,7 +31,7 @@ button.main:hover{background:var(--wine-dark)}
 button.plain{border-color:transparent;background:none;text-decoration:underline;padding:8px}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid #d58a9b;outline-offset:2px}
-select,input[type=text],input[type=email],input[type=password],input[type=search]{min-height:42px;border:1px solid #b9b0ae;border-radius:6px;padding:8px 10px;background:#fff;max-width:100%}
+select,input[type=text],input[type=email],input[type=password],input[type=search],input[type=number]{min-height:42px;border:1px solid #b9b0ae;border-radius:6px;padding:8px 10px;background:#fff;max-width:100%}
 textarea{width:100%;border:1px solid #b9b0ae;border-radius:6px;padding:12px;background:#fff;resize:vertical;line-height:1.5}
 input[type=checkbox]{width:18px;height:18px;accent-color:var(--wine);vertical-align:-3px;margin:0 6px 0 0}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -78,6 +80,14 @@ figcaption{font-size:14px;color:var(--soft);margin-top:4px}
 .results .row{margin-top:8px;gap:8px}
 .results select{width:100%;margin-top:8px}
 .results .rejected>a{opacity:.35}
+.results .task{padding:26px 14px;background:#faf8f7;text-align:center;font-size:14px}
+.results .task p{margin:0 0 6px}
+.results .task .row{justify-content:center}
+.spin{width:26px;height:26px;margin:0 auto 10px;border:3px solid var(--line);border-top-color:var(--wine);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.byhand{margin-top:14px}.byhand summary{cursor:pointer;font-weight:600;padding:6px 0}
+.queue .all{display:block;text-align:center;font-weight:600;padding:10px}
 .scene{background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px;margin-top:16px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:start}
 .scene h3{margin:18px 0 4px}.scene h3:first-child{margin-top:0}
 .stage{position:relative;cursor:crosshair}
@@ -112,6 +122,7 @@ dialog label{display:block;margin-bottom:12px;font-size:14px}dialog input{width:
     <button data-tab="templates">Prompt templates</button>
   </nav>
   <span id="store"></span>
+  <button id="gemini-open" type="button">Connect Gemini</button>
 </header>
 <p class="warn" id="outdated" style="margin:16px 24px 0" hidden>An update was installed. Double-click <strong>Start Photo Studio</strong> again to use it.</p>
 <main>
@@ -141,6 +152,20 @@ dialog label{display:block;margin-bottom:12px;font-size:14px}dialog input{width:
   <label id="key-row">API key<input type="password" id="key" autocomplete="off"></label>
   <button class="main">Connect</button>
 </form></dialog>
+<dialog id="gemini"><form id="gemini-form">
+  <h2>Gemini settings</h2>
+  <p class="hint" id="gemini-hint"></p>
+  <label>Gemini API key<input type="password" id="gemini-key" autocomplete="off" spellcheck="false"></label>
+  <label>Most to spend each month, in US dollars<input type="number" id="gemini-limit" min="0" max="1000" step="0.5" required></label>
+  <p class="warn" id="gemini-error" hidden></p>
+  <div class="row"><button class="main" id="gemini-save">Save</button><button type="button" id="gemini-close">Cancel</button><button type="button" class="plain" id="gemini-off">Disconnect</button></div>
+</form></dialog>
+<dialog id="again"><form method="dialog">
+  <h2>Make this photo again</h2>
+  <label>What should change? Leave this empty for a completely new try.<textarea id="again-note" rows="4" maxlength="1000" placeholder="For example: softer light, and move the chair away from the carpet"></textarea></label>
+  <p class="hint" id="again-cost"></p>
+  <div class="row"><button class="main" value="yes">Make it</button><button value="no">Cancel</button></div>
+</form></dialog>
 <dialog id="confirm"><form method="dialog">
   <h2 id="confirm-title"></h2><p id="confirm-text"></p>
   <div class="row"><button class="main" value="yes" id="confirm-yes"></button><button value="no">Cancel</button></div>
@@ -151,7 +176,7 @@ const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const open = () => state.jobs.filter(j => !j.done);
 const fullName = j => j.name + (j.look ? " · " + j.look : "");
-let tab = "choose", state = {jobs: [], kinds: {}, shapes: {}, shots: {}, max_scene: 6}, current = null, shown = "", lastNotice = null, page = 0, busy = false;
+let tab = "choose", state = {jobs: [], kinds: {}, shapes: {}, shots: {}, max_scene: 6, gemini: {ready: false, models: {}, tasks: []}}, current = null, shown = "", lastNotice = null, page = 0, busy = false;
 const picked = new Map();
 let listed = [];
 
@@ -309,8 +334,8 @@ const LABELS = {new: "Waiting for your review", approved: "Approved, not in the 
 const isScene = j => j.type === "scene";
 const copied = {};  // how many product photos of each combined photo were copied so far
 function summary(job) {
-  const count = s => job.results.filter(r => r.status === s).length;
-  return ["new", "approved", "uploaded"].filter(count).map(s => count(s) + " " + {new: "to review", approved: "approved, not uploaded", uploaded: "in the store"}[s]).join(", ") || (isScene(job) ? job.items.length + " products, no photos yet" : "No photos yet");
+  const count = s => job.results.filter(r => r.status === s).length, making = tasksOf(job).filter(t => t.status !== "failed").length, failed = tasksOf(job).length - making;
+  return [making ? making + " being made" : "", failed ? failed + " not made" : "", ...["new", "approved", "uploaded"].filter(count).map(s => count(s) + " " + {new: "to review", approved: "approved, not uploaded", uploaded: "in the store"}[s])].filter(Boolean).join(", ") || (isScene(job) ? job.items.length + " products, no photos yet" : "No photos yet");
 }
 const options = (list, chosen) => Object.entries(list).map(([k, l]) => `<option value="${esc(k)}" ${k === chosen ? "selected" : ""}>${esc(l)}</option>`).join("");
 const promptTools = job => `<label class="hint" for="shape">Shape</label><select id="shape">${options(Object.fromEntries(Object.entries(state.shapes).map(([k, v]) => [k, v[0].toUpperCase() + v.slice(1)])), job.shape)}</select>
@@ -338,24 +363,92 @@ function renderMake() {
   const job = open().find(j => j.id === current) || open()[0]; current = job.id;
   const scene = isScene(job), fresh = job.results.filter(r => r.status === "new").length, ready = scene ? 0 : job.results.filter(r => r.status === "approved").length;
   $("make").innerHTML = `${state.downloads_blocked ? '<p class="warn">Photo Studio can\'t see your Downloads folder, so new photos won\'t appear on their own. Allow Terminal in System Settings, Privacy & Security, Files and Folders, or drop photos on the page.</p>' : ""}
-  <div class="make"><div class="queue">${open().map(j => `<button data-job="${j.id}" aria-current="${j.id === current}"><img alt="" src="/photos/${j.source}"><span>${esc(fullName(j))}<small>${summary(j)}</small></span></button>`).join("")}</div>
+  <div class="make"><div class="queue">${state.gemini.ready && unmade().length > 1 ? `<button class="all" data-do="generate-all" ${busy ? "disabled" : ""}>Make photos for ${unmade().length} products</button>` : ""}${open().map(j => `<button data-job="${j.id}" aria-current="${j.id === current}"><img alt="" src="/photos/${j.source}"><span>${esc(fullName(j))}<small>${summary(j)}</small></span></button>`).join("")}</div>
   <div class="panel"><div class="row"><h2>${scene ? "One photo of " + job.items.length + " products" : esc(fullName(job))}</h2><button class="plain" data-do="remove" style="margin-left:auto">Remove from list</button></div>
     ${scene ? sceneWork(job) : productWork(job)}
-    <div class="steps"><p class="waiting" id="waiting"></p>
+    <div class="steps">${state.gemini.ready ? geminiSteps(job) + `<details class="byhand" ${byHand ? "open" : ""}><summary>Or do it by hand in the Gemini app</summary>` : ""}<p class="waiting" id="waiting"></p>
       <div class="row"><button class="main" data-do="copy-photo">${scene ? "Copy photo " + (nextItem(job) + 1) + " of " + job.items.length : "Copy photo"}</button><button class="main" data-do="copy-prompt">Copy prompt</button>
       <button data-do="gemini">Open Gemini</button><button data-do="finder">${scene ? "Show all photos in Finder" : "Show photo in Finder"}</button></div>
       <p class="hint" style="margin:10px 0 0">${scene ? "Attach the photos in this order, before the prompt. From Finder you can drag them all into Gemini at once." : "Attach the photo in Gemini, then paste the prompt."} Not quite right? Copy a follow-up and send it in the same chat:</p>
-      <div class="row">${FIXES.map((f, i) => f[2] && f[2] !== (scene ? "scene" : "set") ? "" : `<button data-fix="${i}">${f[0]}</button>`).join("")}</div></div>
+      <div class="row">${FIXES.map((f, i) => f[2] && f[2] !== (scene ? "scene" : "set") ? "" : `<button data-fix="${i}">${f[0]}</button>`).join("")}</div>${state.gemini.ready ? "</details>" : ""}</div>
     <div class="drop" id="drop">Photos you download from Gemini appear here on their own. You can also drop them here, paste one, or <button class="plain" data-do="browse">choose files</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp" multiple hidden></div>
-    ${job.results.length ? `<div class="row" style="margin-top:20px"><h2>Review</h2>${fresh > 1 && !scene ? `<button data-do="approve-all">Approve all ${fresh}</button>` : ""}
+    ${job.results.length || tasksOf(job).length ? `<div class="row" style="margin-top:20px"><h2>Review</h2>${fresh > 1 && !scene ? `<button data-do="approve-all">Approve all ${fresh}</button>` : ""}
       ${ready ? `<button class="main" data-do="send-all" ${busy ? "disabled" : ""}>Upload ${ready} approved ${ready === 1 ? "photo" : "photos"}</button>` : ""}</div>
-      <div class="results">${scene ? "" : "<figure><canvas></canvas><figcaption>Original</figcaption></figure>"}${job.results.map(r => renderResult(job, r)).join("")}</div>` : ""}
+      <div class="results">${scene ? "" : "<figure><canvas></canvas><figcaption>Original</figcaption></figure>"}${job.results.map(r => renderResult(job, r)).join("")}${tasksOf(job).map(renderTask).join("")}</div>` : ""}
   </div></div>`;
   waiting();
   const draw = (c, from) => drawSource(c, from).catch(e => toast(e.message, true));
   if (scene) document.querySelectorAll(".items canvas").forEach(c => draw(c, job.items[c.dataset.item]));
   else { draw($("source"), job); document.querySelectorAll(".results canvas").forEach(c => draw(c, job)); }
 }
+/* photos made with the Gemini API */
+const money = n => "$" + n.toFixed(2);
+const price = () => state.gemini.models[state.gemini.model].price;
+const tasksOf = job => state.gemini.tasks.filter(t => t.job === job.id);
+const shotsToMake = job => isScene(job) ? [null] : job.shot === null ? state.shots[job.facts.kind].map((_, i) => i) : [job.shot];
+const unmade = () => open().filter(j => !tasksOf(j).length && !j.results.some(r => r.status !== "rejected"));
+const photos = n => n + (n === 1 ? " photo" : " photos");
+let byHand = false;
+function geminiSteps(job) {
+  const g = state.gemini, n = shotsToMake(job).length, waitingTasks = g.tasks.filter(t => t.status === "waiting").length;
+  return `<p class="waiting">Make ${n === 1 ? "this photo" : "these photos"} with Gemini</p>
+    <div class="row"><button class="main" data-do="generate" ${busy ? "disabled" : ""}>Make ${photos(n)}, about ${money(n * price())}</button>
+      <select id="model" aria-label="Gemini model">${Object.entries(g.models).map(([k, m]) => `<option value="${k}" ${k === g.model ? "selected" : ""}>${esc(m.label)}, about ${money(m.price)} a photo</option>`).join("")}</select>
+      ${waitingTasks ? `<button data-do="stop">Cancel ${photos(waitingTasks)} not started</button>` : ""}</div>
+    <p class="hint" style="margin:10px 0 0">About ${money(g.spent)} of your ${money(g.limit)} limit is spent this month.</p>`;
+}
+function renderTask(t) {
+  const name = t.shot_name ? esc(t.shot_name) : "Combined photo";
+  if (t.status === "failed") return `<figure class="task" data-task="${t.id}"><p class="tag rejected">${name} wasn't made</p><p>${esc(t.error)}</p><div class="row"><button data-retry="${t.shot ?? ""}">Try again</button><button class="plain" data-do="dismiss">Dismiss</button></div></figure>`;
+  return `<figure class="task">${t.status === "making" ? '<div class="spin"></div>' : ""}<p class="tag">${name}</p><p class="hint">${t.status === "making" ? "Gemini is making it. This can take a minute or two." : "Waiting for its turn"}</p></figure>`;
+}
+const toBase64 = blob => new Promise((ok, fail) => {
+  const reader = new FileReader(); reader.onload = () => ok(reader.result.split(",")[1]); reader.onerror = () => fail(new Error("The photo couldn't be prepared.")); reader.readAsDataURL(blob);
+});
+async function queuePhotos(job, shots, extra) {
+  const sources = [];
+  for (const item of isScene(job) ? job.items : [job]) sources.push(await toBase64(await toBlob(await drawSource(document.createElement("canvas"), item), "image/jpeg", 0.95)));
+  await api("/api/generate", {job: job.id, shots, photos: sources, ...extra});
+}
+const okToSpend = n => {
+  const g = state.gemini;
+  return ask("Make " + photos(n) + "?", `This costs about ${money(n * price())} with ${g.models[g.model].label}. You have about ${money(Math.max(0, g.limit - g.spent - g.waiting_cost))} left of your ${money(g.limit)} limit for this month.`, "Make " + photos(n));
+};
+async function makeFor(list) {
+  if (busy) return;
+  const work = list.map(job => [job, shotsToMake(job)]), n = work.reduce((sum, [, shots]) => sum + shots.length, 0);
+  if (!await okToSpend(n)) return;
+  busy = true;
+  try { for (const [job, shots] of work) await queuePhotos(job, shots); }
+  finally { busy = false; shown = ""; await refresh(); }
+  toast("Gemini has started. You can keep working on other products.");
+}
+async function makeAgain(id) {
+  const job = theJob(), r = job.results.find(x => x.id === id), shot = isScene(job) ? null : state.shots[job.facts.kind].indexOf(r.shot);
+  if (shot === -1) throw new Error("Choose which shot this is first.");
+  $("again-note").value = ""; $("again-cost").textContent = `This costs about ${money(price())} with ${state.gemini.models[state.gemini.model].label}. The photo you have now stays here.`;
+  $("again").returnValue = "no"; $("again").showModal();
+  await new Promise(done => $("again").addEventListener("close", done, {once: true}));
+  if ($("again").returnValue !== "yes") return;
+  await queuePhotos(job, [shot], {change: id, note: $("again-note").value}); await refresh();
+}
+$("gemini-open").onclick = () => {
+  const g = state.gemini;
+  $("gemini-hint").innerHTML = g.ready ? "Gemini is connected. Paste a new key only if you want to replace the one saved on this Mac."
+    : 'Paste the key you made in <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. It needs billing turned on. It is kept only on this Mac.';
+  $("gemini-key").value = ""; $("gemini-key").required = !g.ready; $("gemini-limit").value = g.limit ?? 5; $("gemini-off").hidden = !g.ready; $("gemini-error").hidden = true;
+  $("gemini").showModal();
+};
+$("gemini-close").onclick = () => $("gemini").close();
+async function saveGemini(data, done) {
+  $("gemini-save").disabled = true; $("gemini-error").hidden = true;
+  try { await api("/api/gemini", data); $("gemini-key").value = ""; $("gemini").close(); shown = ""; await refresh(); toast(done); }
+  catch (e) { $("gemini-error").textContent = e.message; $("gemini-error").hidden = false; }
+  finally { $("gemini-save").disabled = false; }
+}
+$("gemini-form").onsubmit = e => { e.preventDefault(); return saveGemini({key: $("gemini-key").value, limit: +$("gemini-limit").value}, $("gemini-key").value ? "Gemini is connected." : "Saved."); };
+$("gemini-off").onclick = () => saveGemini({disconnect: true}, "Gemini is disconnected, and its key was removed from this Mac.");
+
 const nextItem = job => (copied[job.id] || 0) % job.items.length;
 function waiting() {
   const active = state.jobs.find(j => j.id === state.active);
@@ -367,10 +460,10 @@ function renderResult(job, r) {
   const done = r.status === "uploaded" || Object.keys(r.uploaded).length, others = open().filter(j => j.id !== job.id);
   const shots = isScene(job) ? [] : state.shots[job.facts.kind];
   return `<figure class="${r.status}" data-result="${r.id}"><a href="/photos/${r.file}" target="_blank" title="See it full size"><img alt="Generated photo" src="/photos/${r.file}"></a><figcaption>
-    <span class="tag ${r.status}">${isScene(job) && r.status === "approved" ? "Approved" : LABELS[r.status]}</span>
+    <span class="tag ${r.status}">${isScene(job) && r.status === "approved" ? "Approved" : LABELS[r.status]}</span>${Object.values(state.gemini.models).some(m => m.label === r.origin) ? `<br><span class="hint">Made with ${esc(r.origin)}</span>` : ""}
     ${done ? (r.shot ? "<br>" + esc(r.shot) : "") : `
     ${shots.length > 1 ? `<select data-shot-of aria-label="Which shot this is"><option value="">Which shot is this?</option>${shots.map(s => `<option ${s === r.shot ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>` : ""}
-    <div class="row">${r.status !== "approved" ? '<button class="main" data-status="approved">Approve</button>' : ""}${r.status !== "rejected" ? '<button data-status="rejected">Reject</button>' : ""}${r.status !== "new" ? '<button class="plain" data-status="new">Undo</button>' : ""}</div>
+    <div class="row">${r.status !== "approved" ? '<button class="main" data-status="approved">Approve</button>' : ""}${r.status !== "rejected" ? '<button data-status="rejected">Reject</button>' : ""}${r.status !== "new" ? '<button class="plain" data-status="new">Undo</button>' : ""}${state.gemini.ready && r.status !== "approved" ? '<button data-again>Make again</button>' : ""}</div>
     ${r.status === "approved" && !isScene(job) ? `<div class="row">${mainBox(r)}</div>` : ""}
     ${others.length ? `<select data-move aria-label="Move to another product"><option value="">Belongs somewhere else?</option>${others.map(j => `<option value="${j.id}">${esc(fullName(j))}</option>`).join("")}</select>` : ""}`}</figcaption></figure>`;
 }
@@ -433,6 +526,10 @@ const actions = {
     toast(list.length > 1 ? "Select all the photos in Finder and drag them into Gemini." : "Drag the photo from Finder into Gemini.");
   },
   browse: () => $("file").click(),
+  generate: () => makeFor([theJob()]),
+  "generate-all": () => makeFor(unmade()),
+  stop: async () => { for (const t of state.gemini.tasks) if (t.status === "waiting") await api("/api/generate/forget", {task: t.id}); await refresh(); },
+  dismiss: async button => { await api("/api/generate/forget", {task: button.closest("[data-task]").dataset.task}); await refresh(); },
 };
 $("make").onclick = run(async e => {
   const b = e.target.closest("button"); if (!b) return;
@@ -446,9 +543,13 @@ $("make").onclick = run(async e => {
     await api("/api/result", {id: b.closest("[data-result]").dataset.result, status: b.dataset.status}); await refresh();
     if (scene && b.dataset.status === "approved") toast("Approved. Choose where it goes under Upload.");
   }
+  else if ("again" in b.dataset) await makeAgain(b.closest("[data-result]").dataset.result);
+  else if ("retry" in b.dataset) { if (await okToSpend(1)) { await queuePhotos(theJob(), [b.dataset.retry === "" ? null : +b.dataset.retry]); await refresh(); } }
   else if (b.dataset.do) await actions[b.dataset.do](b);
 });
+$("make").addEventListener("toggle", e => { if (e.target.matches(".byhand")) byHand = e.target.open; }, true);
 $("make").onchange = run(async e => {
+  if (e.target.id === "model") { await api("/api/gemini", {model: e.target.value}); await refresh(); return; }
   if ("main" in e.target.dataset) { await wantMain(e.target); return; }
   if ("crop" in e.target.dataset) await change({crop_left: e.target.checked, item: e.target.dataset.crop});
   else if (e.target.id === "kind" || e.target.id === "shape") {
@@ -628,8 +729,9 @@ function render() {
   const waitingCount = open().length, ready = approved().length + scenes().filter(s => s.r.status === "approved").length;
   $("count-make").textContent = waitingCount ? `(${waitingCount})` : ""; $("count-upload").textContent = ready ? `(${ready})` : "";
   $("outdated").hidden = !state.outdated;
+  $("gemini-open").textContent = state.gemini.ready ? "Gemini settings" : "Connect Gemini";
   if (busy) return;
-  const key = JSON.stringify([tab, state.jobs, current, state.downloads_blocked, state.shots, state.restoring]);
+  const key = JSON.stringify([tab, state.jobs, current, state.downloads_blocked, state.shots, state.restoring, state.gemini]);
   // Don't redraw under someone who is typing.
   if (key === shown || (tab === "make" && document.activeElement?.id === "prompt" && unsaved)) return waiting();
   shown = key;
@@ -644,7 +746,7 @@ async function poll() {
 /* ---- start ---- */
 let storeName = "";
 async function start() {
-  const s = await api("/api/session"); storeName = s.store.split(" ")[0]; $("store").textContent = s.connected ? "Connected to " + s.store : "Not connected";
+  const s = await api("/api/session"); storeName = s.store.split(" ")[0]; $("store").textContent = s.connected ? storeName : "Not connected";
   if (s.connected) {
     await loadFilters(); loadProducts();
     let total = 0;

@@ -54,7 +54,7 @@ def _read_answer(response, patient):
             received, since = 0, time.monotonic()
 
 
-def _ssl_context():
+def ssl_context():
     # Python from python.org ships without certificates on macOS.
     context = ssl.create_default_context()
     if not context.cert_store_stats().get("x509_ca") and os.path.exists("/etc/ssl/cert.pem"):
@@ -82,7 +82,7 @@ class OdooClient:
         self.login = login
         self.key = key
         self.uid = None
-        self._context = _ssl_context()
+        self._context = ssl_context()
         self._has_source_url = None
 
     # -- transport ---------------------------------------------------------

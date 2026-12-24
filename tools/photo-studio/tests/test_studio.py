@@ -1,5 +1,6 @@
 import base64
 import json
+import stat
 import sys
 import tempfile
 import threading
@@ -12,11 +13,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import gemini
 import prompts
 from app import App, key_from_docx, make_handler
+from gemini import GeminiClient, GeminiError, PhotoMaker, Spending
 import odoo_client
 from odoo_client import ConnectionDropped, OdooClient, OdooError
-from store import DownloadsWatcher, Store, StoreError
+from store import DownloadsWatcher, Store, StoreError, write_json
 
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
@@ -492,6 +495,235 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(list(watcher.new_photos()), [])  # still checking its size
             self.assertEqual([n for n, _ in watcher.new_photos()], ["Gemini_Generated_Image_new.png"])
             self.assertEqual(list(watcher.new_photos()), [])
+
+
+def photo_answer(*parts, reason="STOP", image_tokens=1680):
+    return {
+        "candidates": [{"content": {"parts": list(parts)}, "finishReason": reason}],
+        "usageMetadata": {
+            "promptTokenCount": 1000, "candidatesTokenCount": image_tokens, "thoughtsTokenCount": 400,
+            "candidatesTokensDetails": [{"modality": "IMAGE", "tokenCount": image_tokens}],
+        },
+    }
+
+
+def image_part(data=PNG, **more):
+    return dict({"inlineData": {"mimeType": "image/png", "data": base64.b64encode(data).decode()}}, **more)
+
+
+class GeminiTests(unittest.TestCase):
+    MODEL = gemini.DEFAULT_MODEL
+
+    def setUp(self):
+        waits, gemini.RETRY_WAITS = gemini.RETRY_WAITS, (0, 0)
+        self.addCleanup(setattr, gemini, "RETRY_WAITS", waits)
+        self.answers, self.requests = [], []
+        test = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                test.requests.append((self.path, self.headers["x-goog-api-key"], body))
+                status, answer = test.answers.pop(0)
+                if status is None:
+                    return self.connection.close()
+                data = json.dumps(answer).encode()
+                self.send_response(status)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        server.handle_error = lambda *args: None
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.client = GeminiClient("secret-key", "http://127.0.0.1:%d" % server.server_address[1])
+
+    def make(self, model=None):
+        return self.client.make_photo(model or self.MODEL, "a sofa", [(PNG, "image/png"), (NEW, "image/png")], "portrait")
+
+    def test_a_photo_is_asked_for_and_its_cost_worked_out(self):
+        self.answers = [(200, photo_answer(image_part(OLD, thought=True), {"text": "Here it is"}, image_part(NEW)))]
+        photo, cost = self.make()
+        self.assertEqual(photo, NEW)
+        self.assertAlmostEqual(cost, (1000 * 1.5 + 400 * 7.5 + 1680 * 30) / 1e6)
+        self.assertLess(cost, gemini.estimate(self.MODEL))
+        path, key, body = self.requests[0]
+        self.assertEqual((path, key), ("/models/gemini-nano-banana-3:generateContent", "secret-key"))
+        self.assertEqual(body["generationConfig"]["imageConfig"], {"aspectRatio": "3:4", "imageSize": "2K"})
+        parts = body["contents"][0]["parts"]
+        self.assertEqual([base64.b64decode(p["inlineData"]["data"]) for p in parts[:2]], [PNG, NEW])
+        self.assertEqual(parts[2], {"text": "a sofa"})
+
+    def test_a_busy_answer_is_tried_again_but_a_dropped_one_is_not(self):
+        self.answers = [(503, {}), (200, photo_answer(image_part()))]
+        self.assertEqual(self.make()[0], PNG)
+        self.answers = [(None, None), (200, photo_answer(image_part()))]
+        with self.assertRaises(GeminiError) as caught:
+            self.make()
+        self.assertEqual(caught.exception.cost, gemini.estimate(self.MODEL))
+        self.assertEqual(len(self.answers), 1)
+
+    def test_problems_are_explained(self):
+        bad_key = {"error": {"message": "API key not valid. Please pass a valid API key.", "details": [{"reason": "API_KEY_INVALID"}]}}
+        for status, answer, words, stop in [
+            (400, bad_key, "didn't accept the Gemini key", True),
+            (402, {"error": {"message": "Payment required"}}, "credit is used up", True),
+            (429, {"error": {"message": "Quota exceeded: free_tier_requests, limit: 0"}}, "no billing", True),
+            (400, {"error": {"message": "User location is not supported"}}, "User location is not supported", False),
+            (200, photo_answer(reason="IMAGE_SAFETY", image_tokens=0), "safety filter", False),
+            (200, {"promptFeedback": {"blockReason": "PROHIBITED_CONTENT"}}, "doesn't allow", False),
+            (200, {"candidates": None}, "without a photo", False),
+            (200, photo_answer({"text": "I can't make that."}, image_tokens=0), "I can't make that.", False),
+        ]:
+            self.answers = [(status, answer)]
+            with self.assertRaises(GeminiError) as caught:
+                self.make()
+            self.assertIn(words, str(caught.exception))
+            self.assertEqual(caught.exception.stop, stop)
+            self.assertLess(caught.exception.cost, 0.01)
+            self.assertNotIn("secret-key", str(caught.exception))
+
+
+class FakeGemini:
+    """Makes a photo, or raises, for each request in turn."""
+    made, problems, wait = [], [], None
+
+    def __init__(self, key):
+        self.key = key
+
+    def check(self):
+        if self.key.startswith("wrong"):
+            raise GeminiError("Google didn't accept the Gemini key.", stop=True)
+
+    def make_photo(self, model, prompt, photos, shape):
+        if FakeGemini.wait:
+            FakeGemini.wait.wait(5)
+        FakeGemini.made.append((model, prompt, photos, shape))
+        if FakeGemini.problems:
+            raise FakeGemini.problems.pop(0)
+        return NEW, 0.05
+
+
+class MakerTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        FakeGemini.made, FakeGemini.problems, FakeGemini.wait = [], [], None
+        self.app = self.open_app()
+        self.app.set_gemini({"key": "k" * 39})
+        self.job = self.app.store.add_job(product("Vintage", ["Carpets"]), look("9133"), PNG)
+        self.photo = base64.b64encode(PNG).decode()
+
+    def open_app(self):
+        return App(self.root / "data", self.root / "dl", self.root / "s" / "settings.json", "/nope", FakeRpc, FakeGemini)
+
+    def generate(self, shots, **more):
+        return self.app.generate(dict({"job": self.job["id"], "shots": shots, "photos": [self.photo]}, **more))
+
+    def settle(self, left=0):
+        for _ in range(200):
+            tasks = self.app.maker.state()["tasks"]
+            if len(tasks) == left and all(t["status"] == "failed" for t in tasks):
+                return tasks
+            time.sleep(0.01)
+        self.fail("still busy: %s" % tasks)
+
+    def test_a_set_arrives_for_review_under_the_right_shots(self):
+        self.generate([0, 1, 2])
+        self.settle()
+        self.assertEqual(sorted(r["shot"] for r in self.job["results"]), ["Close-up", "Hero", "Lifestyle view"])
+        self.assertEqual({(r["status"], r["origin"]) for r in self.job["results"]}, {("new", "Nano Banana 3")})
+        self.assertAlmostEqual(self.app.maker.spending.spent, 0.15)
+        self.assertTrue(all("Create one photorealistic image" in m[1] for m in FakeGemini.made))
+
+    def test_a_change_sends_the_earlier_photo_too(self):
+        self.generate([1])
+        self.settle()
+        first = self.job["results"][0]["id"]
+        self.generate([1], change=first, note="softer light")
+        self.settle()
+        _, prompt, photos, _ = FakeGemini.made[1]
+        self.assertIn("softer light", prompt)
+        self.assertEqual([p[0] for p in photos], [PNG, NEW])
+        self.generate([1], change=first, note=" ")
+        self.settle()
+        self.assertEqual(len(FakeGemini.made[2][2]), 1)
+
+    def test_my_own_wording_is_used(self):
+        self.app.store.update_job(self.job["id"], {"prompt": "MY WORDS"})
+        self.assertEqual(self.app.store.prompt_for(self.job, 1),
+                         ("MY WORDS\n\nFor this request, make only image 2 (Lifestyle view), as one full image.", "Lifestyle view"))
+        self.app.store.update_job(self.job["id"], {"shot": 1})
+        self.app.store.update_job(self.job["id"], {"prompt": "MY WORDS"})
+        self.assertEqual(self.app.store.prompt_for(self.job, 1)[0], "MY WORDS")
+        self.assertNotIn("MY WORDS", self.app.store.prompt_for(self.job, 0)[0])
+
+    def test_the_limit_counts_what_is_waiting(self):
+        self.app.set_gemini({"limit": 0.2})
+        FakeGemini.wait = threading.Event()
+        self.generate([0, 1, 2])
+        with self.assertRaises(GeminiError):
+            self.generate([0])
+        FakeGemini.wait.set()
+        self.settle()
+        with self.assertRaises(GeminiError):
+            self.generate([0])
+        self.assertEqual(len(FakeGemini.made), 3)
+        with self.assertRaises(GeminiError):
+            self.app.set_gemini({"limit": float("nan")})
+
+    def test_a_problem_with_the_key_stops_the_rest(self):
+        gemini_at_once, gemini.AT_ONCE = gemini.AT_ONCE, 1
+        self.addCleanup(setattr, gemini, "AT_ONCE", gemini_at_once)
+        FakeGemini.problems = [GeminiError("credit is used up", stop=True)]
+        self.generate([0, 1, 2])
+        self.assertEqual({t["error"] for t in self.settle(3)}, {"credit is used up"})
+        self.assertEqual((len(FakeGemini.made), self.app.maker.spending.spent), (1, 0))
+        self.generate([0])
+        self.settle(2)
+        self.assertEqual(len(self.job["results"]), 1)
+
+    def test_a_removed_product_drops_its_photos(self):
+        FakeGemini.wait = threading.Event()
+        self.generate([0, 1, 2])
+        time.sleep(0.05)
+        self.app.post("/api/job/remove", {}, json.dumps({"id": self.job["id"]}).encode())
+        FakeGemini.wait.set()
+        self.settle()
+        self.assertEqual(self.app.store.jobs, [])
+
+    def test_the_key_stays_private_and_is_remembered(self):
+        key, file = "k" * 39, self.root / "s" / "settings.json"
+        self.assertEqual(stat.S_IMODE(file.stat().st_mode), 0o600)
+        self.app.sign_in("a@example.com", "k" * 40)
+        self.assertEqual(self.open_app().maker.client.key, key)
+        self.assertNotIn(key, json.dumps([self.app.state(), self.app.maker.spending.file.exists()]))
+        self.generate([0])
+        self.settle()
+        for path in (self.root / "data").rglob("*.json"):
+            self.assertNotIn(key, path.read_text())
+        with self.assertRaises(GeminiError):
+            self.app.set_gemini({"key": "wrong" + "k" * 30})
+        self.assertEqual(self.app.maker.client.key, key)
+        self.app.set_gemini({"disconnect": True})
+        self.assertNotIn("gemini_key", file.read_text())
+        self.assertIn("a@example.com", file.read_text())
+        with self.assertRaises(GeminiError):
+            self.generate([0])
+
+    def test_spending_is_kept_after_closing(self):
+        self.generate([0])
+        self.settle()
+        again = self.open_app().maker.spending
+        self.assertAlmostEqual(again.spent, 0.05)
+        again.months = {"2020-01": 99.0}
+        self.assertEqual(again.spent, 0)
 
 
 class ServerTests(unittest.TestCase):
