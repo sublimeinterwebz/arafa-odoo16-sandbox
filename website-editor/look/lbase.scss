@@ -841,8 +841,8 @@ $ar-head-gap: 20px;
     .o_tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
     .o_row { display: flex; gap: 12px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none; &::-webkit-scrollbar { display: none; } .o_tile { flex: 0 0 38%; scroll-snap-align: start; } }
     .o_tile { min-width: 0;
-        .o_pic { display: block; aspect-ratio: 1; margin-bottom: 8px; border: 1px solid $ar-line; border-radius: 4px; overflow: hidden; background: $ar-s-lowest; }
-        img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .o_pic { position: relative; display: block; aspect-ratio: 1; margin-bottom: 8px; border: 1px solid $ar-line; border-radius: 4px; overflow: hidden; background: $ar-s-lowest; }
+        img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
         b { @include ar-ellipsis; font: 600 14px/20px $ar-sans; }
         small { @include ar-ellipsis; font: 500 13px/18px $ar-sans; color: $ar-ink2; }
         .o_price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; font: 500 13px/18px $ar-sans; }

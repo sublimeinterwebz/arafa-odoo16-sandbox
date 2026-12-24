@@ -126,6 +126,13 @@
     layer.style.top = top + 'px';
     layer.setAttribute('aria-hidden', 'true');
     var veil = make('div', 'o_veil', layer), box = make('div', 'o_frame', layer), pic = make('div', 'o_photo', box), src = img.currentSrc || img.src;
+    // What carries on around a photo that doesn't fill its frame (lfit.js) fades into the white of the product page
+    if (frame.style.backgroundImage || frame.style.backgroundColor) {
+      var rest = make('div', 'o_rest', box);
+      rest.style.cssText = 'position: absolute; inset: 0; background: ' + frame.style.backgroundColor + ' ' + frame.style.backgroundImage + ' 0 0 / 100% 100%';
+      box.insertBefore(rest, pic);
+      rest.animate({ opacity: [1, 0] }, { duration: GROW * 0.7, easing: 'ease-in', fill: 'both' });
+    }
     // In a box of its own: the theme forbids transforms on pictures on phones
     make('img', '', pic).src = src;
     var product = kind === 'product', place = product ? productPlace(fabric) : null;
@@ -176,7 +183,7 @@
       var shift = start ? 'translate(' + (start.x + start.w / 2 - end.x - end.w / 2) + 'px, ' + (start.y + start.h / 2 - end.y - end.h / 2) + 'px) scale(' + small + ')' : 'translateY(20px)';
       title.animate([{ opacity: start ? 1 : 0, transform: shift }, { opacity: 1, transform: 'none' }], { duration: start ? GROW : 420, delay: start ? 0 : 200, easing: 'cubic-bezier(.3, .1, .1, 1)', fill: 'both' });
       // A slow drift, so a long wait never looks frozen
-      box.firstChild.animate({ scale: ['1', '1.07'] }, { duration: 7000, delay: GROW, easing: 'ease-out', fill: 'forwards' });
+      pic.animate({ scale: ['1', '1.07'] }, { duration: 7000, delay: GROW, easing: 'ease-out', fill: 'forwards' });
     }
     document.body.classList.add('o_arafa_going');
     going = { layer: layer, timer: setTimeout(function () { back(true); }, 15000) };

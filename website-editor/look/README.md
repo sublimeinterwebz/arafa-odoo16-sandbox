@@ -68,3 +68,10 @@ Each top category is a collection with its own page: its name and number of item
 - The colour filter shows boxes. Their names are only for screen readers and the pointer (Hussain, 2026-12-24). A new colour value needs its colour in `.o_arafa_tone` (`lshop.scss`).
 - `/shop?search=` matches words as `lsearch.js` does (plurals, other words for things, points); `build.py` takes the ALSO list from there. Odoo's own search only counts when nothing matches.
 - QWeb: an inner comprehension must not use a variable of an outer one, and no comment may stand between `t-if` and `t-elif`.
+
+## Whole product on every card (2026-12-24)
+`lfit.js` (in look_base, view 3016) places each card and search photo when it loads: as large as possible with the
+whole product in view, and the photo's own background carried on where the photo ends. Room and pattern photos still
+fill the frame. No product data or photo files are changed, and new products need nothing. `ROOM` is the margin round
+the product, `MANY` how far a pixel must differ from the background to count as product. `lgo.js` takes the background
+along while the photo grows into the product page.
