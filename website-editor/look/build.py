@@ -132,6 +132,9 @@ shop=f'''<data inherit_id="website_sale.products">
 <!-- The cards Odoo hands over know nothing of website names, and list all designs of a product in a row.
      Without filters the list is made again here: one card for each website name, names can be searched,
      and a product with more than 12 cards is spread among the others. -->
+<t t-set="_tops" t-value="request.env['product.public.category'].search([('parent_id', '=', False)] + website.website_domain())"/>
+<!-- A collection is a top category. Its page keeps its name, and its sub-categories are the pills. -->
+<t t-set="_root" t-value="category.parents_and_self[:1] if category else False"/>
 <t t-if="not any(request.params.get(k) for k in ('attrib', 'tags', 'min_price', 'max_price'))">
 <t t-set="_term" t-value="(original_search or search or '').strip()"/>
 <t t-set="_dom" t-value="website.sale_product_domain() + ([('public_categ_ids', 'child_of', category.id)] if category else [])"/>
@@ -160,32 +163,64 @@ shop=f'''<data inherit_id="website_sale.products">
 <t t-foreach="_big" t-as="_b"><t t-set="_gap" t-value="(len(_rest) - _b[0]) / len(_b[1])"/><t t-set="_done" t-value="_places.extend([(_b[0] - 0.5 + n * _gap, x[1]) for n, x in enumerate(_b[1])])"/></t>
 <!-- Matches by website name come first, then what Odoo found itself -->
 <t t-set="_cards" t-value="_first + [x[1] for x in sorted(_places, key=lambda x: x[0])]"/>
+<!-- Odoo sorts by its own store price. Customers see the website price of each card, so that one counts here. -->
+<t t-if="(request.params.get('order') or '').startswith('list_price')"><t t-set="_cards" t-value="sorted(_cards, key=lambda c: c._get_ecom_card_price() * (1.0 - (c.ecommerce_discount or 0.0) / 100.0), reverse=request.params['order'].endswith('desc'))"/></t>
+<!-- Filters: material (x_filter_material, product form) and colour (x_filter_colour, x_filter_colour_2, variant form).
+     The panel offers what the whole collection has. What would find nothing with the other choice is greyed out. -->
+<t t-set="_mats" t-value="[k for k in (request.params.get('material') or '').split(',') if k]"/>
+<t t-set="_cols" t-value="[k for k in (request.params.get('colour') or '').split(',') if k]"/>
+<t t-set="_range" t-value="request.env['product.template'].search(website.sale_product_domain() + ([('public_categ_ids', 'child_of', _root.id)] if _root else []))"/>
+<t t-set="_live" t-value="_range.product_variant_ids.filtered(lambda v: not v.website_hidden)"/>
+<t t-set="_stocked" t-value="_live.filtered(lambda v: v.allow_out_of_stock_order or v.type != 'product') | _live.sudo().with_context(warehouse=website._get_warehouse_available()).filtered(lambda v: v.free_qty &gt; 0).sudo(False).with_context(warehouse=None)"/>
+<t t-set="_has_mat" t-value="set(_range.mapped('x_filter_material'))"/><t t-set="_has_col" t-value="set(_live.mapped('x_filter_colour') + _live.mapped('x_filter_colour_2'))"/>
+<t t-set="_facts" t-value="[]"/>
+<t t-foreach="_cards" t-as="_c"><t t-set="_tv" t-value="request.env['product.template'].browse(_c.id).product_variant_ids &amp; _live"/>
+<t t-if="'?v=' in _c.website_url"><t t-set="_v0" t-value="_c.variant"/><t t-set="_sep" t-value="_v0.product_template_attribute_value_ids.filtered(lambda a: a.attribute_line_id.show_separately_on_ecom)"/>
+<t t-set="_tv" t-value="_tv.filtered(lambda v: not (_sep - v.product_template_attribute_value_ids) or (_v0.x_website_name and v.x_website_name == _v0.x_website_name))"/></t>
+<!-- Only colours that can be bought count, unless the whole card is sold out -->
+<t t-set="_tv" t-value="(_tv &amp; _stocked) or _tv"/>
+<t t-set="_done" t-value="_facts.append((_c, request.env['product.template'].browse(_c.id).x_filter_material, set(_tv.mapped('x_filter_colour') + _tv.mapped('x_filter_colour_2'))))"/></t>
+<t t-set="_can_mat" t-value="set([f[1] for f in _facts if not _cols or f[2].intersection(_cols)])"/>
+<t t-set="_can_col" t-value="set([k for f in _facts if not _mats or f[1] in _mats for k in f[2]])"/>
+<t t-set="_cards" t-value="[f[0] for f in _facts if (not _mats or f[1] in _mats) and (not _cols or f[2].intersection(_cols))]"/>
+<t t-set="card_colours" t-value="_cols"/>
+<t t-set="_groups" t-value="[('material', 'Material', [(o[0], o[1], o[0] in _mats, o[0] in _can_mat) for o in request.env['product.template'].fields_get(['x_filter_material'])['x_filter_material']['selection'] if o[0] in _has_mat or o[0] in _mats]),
+('colour', 'Color Palette', [(o[0], o[1], o[0] in _cols, o[0] in _can_col) for o in request.env['product.product'].fields_get(['x_filter_colour'])['x_filter_colour']['selection'] if o[0] in _has_col or o[0] in _cols])]"/>
 <t t-set="search_count" t-value="len(_cards)"/>
 <t t-set="pager" t-value="website.pager(url='/shop' + ('/category/' + slug(category) if category else ''), total=search_count, page=int(request.params.get('page') or 1), step=ppg, scope=7, url_args=dict([(k, v) for k, v in request.httprequest.args.items()]))"/>
 <t t-set="search_product" t-value="_cards[pager['offset']:pager['offset'] + ppg]"/>
 </t>
-<t t-set="_tops" t-value="request.env['product.public.category'].search([('parent_id', '=', False)] + website.website_domain())"/>
-<t t-set="_root" t-value="category.parents_and_self[:1] if category else False"/>
-<!-- A category that is its parent's only sub-category goes by the parent's name -->
-<t t-set="_named" t-value="category.parent_id if category and category.parent_id and len(category.parent_id.child_id) == 1 else category"/>
-<t t-set="_title" t-value="_named.name if category else 'Search results' if search else 'All Collections'"/>
-<div class="o_arafa_shop">
-<nav class="o_arafa_crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <t t-if="category"><a href="/shop">Shop</a> / <t t-foreach="_named.parents_and_self[:-1]" t-as="_p"><a t-attf-href="/shop/category/#{{slug(_p)}}" t-esc="_p.name"/> / </t></t><span t-esc="_title"/></nav>
-<div class="o_arafa_shop_head"><h1 t-esc="_title"/><span><t t-esc="search_count"/> item<t t-if="search_count != 1">s</t></span></div>
+<t t-set="_title" t-value="_root.name if _root else 'Search results' if search else 'All Collections'"/>
+<!-- The pills: the sub-categories of a collection that hold products, or the collections themselves on /shop -->
+<t t-set="_subs" t-value="_root.child_id.filtered(lambda c: request.env['product.template'].search_count(website.sale_product_domain() + [('public_categ_ids', 'child_of', c.id)])) if _root else _tops"/>
+<t t-set="_keep" t-value="'?' + keep_query('material', 'colour', 'order') if _root and any(request.params.get(k) for k in ('material', 'colour', 'order')) else ''"/>
+<t t-set="_sorts" t-value="[s for s in website_sale_sortable if not s[0].startswith('name ')]"/><t t-set="_order" t-value="request.params.get('order') or website.shop_default_sort"/>
+<t t-set="_nf" t-value="len(_mats or []) + len(_cols or [])"/>
+<div class="o_arafa_shop" t-att-data-collection="str(_root.id) if _root else '0'" t-attf-data-url="/shop#{{'/category/' + slug(category) if category else ''}}">
+<div class="o_arafa_shop_head"><h1 t-esc="_title"/><span aria-live="polite"><t t-esc="search_count"/> item<t t-if="search_count != 1">s</t></span></div>
 <div class="o_arafa_shop_bar">
-<nav class="o_arafa_chips" aria-label="Categories"><a class="o_arafa_chip o_arafa_label" href="/shop" t-att-aria-pressed="'false' if category else 'true'">All</a>
-<a t-foreach="_tops" t-as="_c" class="o_arafa_chip o_arafa_label" t-attf-href="/shop/category/#{{slug(_c)}}" t-att-aria-pressed="'true' if _root and _c.id == _root.id else 'false'" t-esc="_c.name"/></nav>
-<nav t-if="_root and len(_root.child_id) &gt; 1" class="o_arafa_chips o_arafa_subs" t-attf-aria-label="In #{{_root.name}}">
-<a t-foreach="_root.child_id" t-as="_c" class="o_arafa_label" t-attf-href="/shop/category/#{{slug(_c)}}" t-att-aria-current="'page' if category.id == _c.id else None" t-esc="_c.name"/></nav>
-<form class="o_arafa_shop_tools" method="get" t-attf-action="/shop#{{'/category/' + slug(category) if category else ''}}">
-<input type="search" name="search" class="form-control" readonly="readonly" aria-haspopup="dialog" t-att-value="original_search or search or ''" placeholder="Search products" aria-label="Search"/>
-<select name="order" class="form-select" aria-label="Sort products"><option t-foreach="website_sale_sortable" t-as="_s" t-att-value="_s[0]" t-att-selected="'selected' if _s[0] == request.params.get('order', '') else None" t-esc="_s[1]"/></select></form>
+<nav t-if="not _root or len(_subs) &gt; 1" class="o_arafa_chips" t-attf-aria-label="#{{'In ' + _root.name if _root else 'Collections'}}"><a class="o_arafa_chip o_arafa_label" t-attf-href="/shop#{{'/category/' + slug(_root) if _root else ''}}#{{_keep}}" t-att-aria-pressed="'true' if not category or category == _root else 'false'">All</a>
+<a t-foreach="_subs" t-as="_c" class="o_arafa_chip o_arafa_label" t-attf-href="/shop/category/#{{slug(_c)}}#{{_keep}}" t-att-aria-pressed="'true' if _root and category == _c else 'false'" t-esc="_c.name.replace('Carpets', '').strip() if _root else _c.name"/></nav>
+<!-- o_no_wait_lazy_js: these work before Odoo has loaded its own scripts -->
+<div class="o_arafa_shop_tools">
+<button type="button" class="o_no_wait_lazy_js o_arafa_tool" id="o_arafa_filters" aria-expanded="false" aria-controls="o_arafa_panel"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg><span>Filters<b t-esc="' (%s)' % _nf if _nf else ''"/></span><i class="o_arafa_down" aria-hidden="true"/></button>
+<div class="o_arafa_sort"><button type="button" class="o_no_wait_lazy_js o_arafa_tool" id="o_arafa_sort" aria-haspopup="listbox" aria-expanded="false" aria-controls="o_arafa_sorts"><span><span class="visually-hidden">Sort by: </span><t t-esc="([s[1] for s in _sorts if s[0] == _order] or [_sorts[0][1]])[0]"/></span><i class="o_arafa_down" aria-hidden="true"/></button>
+<ul id="o_arafa_sorts" role="listbox" aria-label="Sort products" tabindex="-1" hidden="hidden"><li t-foreach="_sorts" t-as="_s" role="option" tabindex="-1" t-att-data-value="_s[0] if _s[0] != website.shop_default_sort else ''" t-att-aria-selected="'true' if _s[0] == _order else 'false'" t-esc="_s[1]"/></ul></div>
+</div>
+<div id="o_arafa_panel" class="o_arafa_panel" hidden="hidden" role="group" aria-label="Filters">
+<t t-foreach="_groups or []" t-as="_g"><section t-if="_g[2]" t-att-data-group="_g[0]">
+<h2><button type="button" class="o_no_wait_lazy_js o_arafa_fold" aria-expanded="true" t-attf-aria-controls="o_arafa_f_#{{_g[0]}}"><span t-esc="_g[1]"/><i class="o_arafa_down" aria-hidden="true"/></button></h2>
+<div class="o_arafa_opts" t-attf-id="o_arafa_f_#{{_g[0]}}"><button type="button" class="o_no_wait_lazy_js o_arafa_chip o_arafa_label" data-value="" t-att-aria-pressed="'false' if any(o[2] for o in _g[2]) else 'true'">All</button>
+<button t-foreach="_g[2]" t-as="_o" type="button" class="o_no_wait_lazy_js o_arafa_chip o_arafa_label" t-att-data-value="_o[0]" t-att-aria-pressed="'true' if _o[2] else 'false'" t-att-disabled="None if _o[2] or _o[3] else 'disabled'" t-esc="_o[1]"/></div></section></t>
+<div class="o_arafa_panel_end"><button type="button" class="o_no_wait_lazy_js btn btn-outline-primary o_arafa_clear">Clear all filters</button><button type="button" class="o_no_wait_lazy_js btn btn-primary o_arafa_done">Done</button></div>
+</div>
 </div>
 <p t-if="original_search and products" class="o_arafa_shop_note">No results for “<t t-esc="original_search"/>”. Showing results for “<t t-esc="search"/>”.</p>
 <div t-if="category" class="o_arafa_shop_intro" id="category_header" data-editor-message="Drag building blocks here to customize the header of this category." t-field="category.website_description"/>
 <t t-set="card_batch" t-value="list(set([c.id for c in search_product]))"/>
 <t t-set="card_variants" t-value="request.env['product.template'].browse(card_batch).product_variant_ids.ids"/>
 <div t-if="search_product" class="o_arafa_grid"><t t-foreach="search_product" t-as="_p"><t t-call="arafa_custom.look_card"><t t-set="card" t-value="_p"/></t></t></div>
+<p t-elif="_nf" class="o_arafa_empty">No pieces match these filters. <button type="button" class="o_no_wait_lazy_js btn btn-link o_arafa_clear">Clear all filters</button></p>
 <p t-else="" class="o_arafa_empty">Nothing found<t t-if="search"> for “<t t-esc="search"/>”</t>. <a href="/shop">See all collections</a></p>
 <nav t-if="pager['page_count'] &gt; 1" class="o_arafa_pager" aria-label="Pages">
 <t t-set="_page" t-value="pager['page']['num']"/><t t-set="_last" t-value="pager['page_count']"/>

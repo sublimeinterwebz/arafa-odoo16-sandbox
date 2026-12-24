@@ -48,6 +48,10 @@
 <!-- One website name in several shades (field Website shade): the shades are the squares. Their picker values are -1, -2 ... -->
 <t t-set="_shades" t-value="[]"/><t t-if="_named"><t t-foreach="_vs" t-as="_v"><t t-if="_v.x_website_shade and _v.x_website_shade not in _shades"><t t-set="_done" t-value="_shades.append(_v.x_website_shade)"/></t></t></t>
 <t t-if="len(_shades) &gt; 1"><t t-set="_sws" t-value="[]"/><t t-foreach="_shades" t-as="_sh"><t t-set="_done" t-value="_sws.append((-1 - _sh_index, _ok.filtered(lambda v: v.x_website_shade == _sh) | _vs.filtered(lambda v: v.x_website_shade == _sh), _sh, False))"/></t></t>
+<!-- The shop's colour filter sets `card_colours`: the card then opens in a colour that fits, in stock and mostly that colour first -->
+<t t-if="card_colours and len(_sws) &gt; 1"><t t-set="_fit" t-value="_vs.filtered(lambda v: v.x_filter_colour in card_colours or v.x_filter_colour_2 in card_colours).sorted(lambda v: (v not in _ok, v.x_filter_colour not in card_colours))"/>
+<t t-if="_fit"><t t-set="_order" t-value="_fit.ids"/><t t-set="_sws" t-value="sorted(_sws, key=lambda s: min([_order.index(i) for i in s[1].ids if i in _order] or [999]))"/>
+<t t-set="_url" t-value="_fit[0].website_url.replace('#', '?v=%s#' % _fit[0].id)"/><t t-if="_fit[0].image_variant_128"><t t-set="_pic" t-value="_fit[0]"/></t></t></t>
 <!-- What is left to choose, for the + picker: option groups, and which variant each choice means -->
 <t t-set="_pick" t-value="None"/><t t-if="_ok and len(_vs) &gt; 1"><t t-set="_groups" t-value="[]"/><t t-set="_variants" t-value="[]"/>
 <t t-if="len(_shades) &gt; 1"><t t-set="_done" t-value="_groups.append({'label': 'Shade', 'photo': True, 'colour': True, 'code': False, 'options': [[s[0], s[2], '', website.image_url(s[1][0], 'image_128')] for s in _sws]})"/></t>
@@ -67,7 +71,7 @@
 <p class="o_arafa_price"><b><span t-esc="_full * (1.0 - _off / 100.0)" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/><t t-if="_unit"> / <t t-esc="_unit"/></t></b><del t-if="_off" class="o_arafa_strike" t-esc="_full" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/><span t-if="not _ok" class="o_arafa_soldout">Sold out</span></p></a>
 <div t-if="len(_sws) &gt; 1" t-attf-class="o_arafa_sws#{' o_designs' if _design else ''}" role="group" t-attf-aria-label="#{'Designs' if _design else 'Shades' if len(_shades) &gt; 1 else 'Colours'} of #{_name}">
 <t t-foreach="_sws[:5]" t-as="_s"><t t-set="_v" t-value="_s[1][0]"/>
-<button type="button" class="o_arafa_sw" aria-pressed="false" t-att-title="_s[2]" t-att-aria-label="_s[2]" t-att-data-value="_s[0]" t-att-data-img="website.image_url(_v, 'image_512') if _v.image_variant_128 else ''" t-att-data-url="_v.website_url.replace('#', '?v=%s#' % _v.id)" t-att-data-variant="_v.id if len(_s[1]) == 1 and _v in _ok else ''"><i t-att-style="'background-color: %s;' % _s[3] if _s[3] else 'background-image: url(%s);' % website.image_url(_v, 'image_128')"/></button></t>
+<button type="button" class="o_arafa_sw" t-att-aria-pressed="'true' if card_colours and _s_first else 'false'" t-att-title="_s[2]" t-att-aria-label="_s[2]" t-att-data-value="_s[0]" t-att-data-img="website.image_url(_v, 'image_512') if _v.image_variant_128 else ''" t-att-data-url="_v.website_url.replace('#', '?v=%s#' % _v.id)" t-att-data-variant="_v.id if len(_s[1]) == 1 and _v in _ok else ''"><i t-att-style="'background-color: %s;' % _s[3] if _s[3] else 'background-image: url(%s);' % website.image_url(_v, 'image_128')"/></button></t>
 <a t-if="len(_sws) &gt; 5" class="o_arafa_swmore" t-att-href="_url" t-attf-aria-label="#{len(_sws) - 5} more #{'designs' if _design else 'colours'}">+<t t-esc="len(_sws) - 5"/></a></div></div>
 </article>
 </t>

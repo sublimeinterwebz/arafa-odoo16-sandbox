@@ -2,28 +2,55 @@
 <xpath expr="//div[hasclass('o_wsale_products_main_row')]" position="attributes"><attribute name="t-if">False</attribute></xpath>
 <xpath expr="//div[hasclass('o_wsale_products_main_row')]" position="before">
 <style t-ignore="true" type="text/css">
-#wrapwrap .o_wsale_products_page .o_arafa_shop { padding: 12px 0 32px; scroll-margin-top: 72px; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop { padding: 8px 0 32px; scroll-margin-top: 72px; }
 @media (min-width: 900px) { #wrapwrap .o_wsale_products_page .o_arafa_shop { padding: 20px 0 56px; } }
-#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 6px 0 14px; }
-#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_head h1 { margin: 0; font: 500 28px/36px "Playfair Display", Georgia, serif; min-width: 0; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_head h1 { margin: 0; font: 500 30px/38px "Playfair Display", Georgia, serif; min-width: 0; }
 @media (min-width: 900px) { #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_head h1 { font-size: 42px; line-height: 52px; } }
-#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_head span { flex: none; font-size: 13px; color: #50453E; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
-#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_bar { margin: 0 -15px; padding: 12px 15px; border-top: 1px solid #D4C3BB; border-bottom: 1px solid #D4C3BB; }
-@media (min-width: 900px) { #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_bar { margin: 0; padding: 14px 0; } }
-#wrapwrap .o_wsale_products_page .o_arafa_shop a.o_arafa_chip { display: inline-flex; align-items: center; height: 36px; text-decoration: none; }
-#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_subs { gap: 18px; margin-top: 6px; }
-#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_subs a { flex: none; padding: 10px 0; color: #50453E; text-decoration: none; border-bottom: 2px solid transparent; }
-#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_subs a:hover { color: #1E1B19; }
-#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_subs a[aria-current] { color: #1E1B19; border-color: #543825; }
-#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_tools input[readonly] { background-color: #FFFFFF; cursor: pointer; }
-#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-@media (min-width: 900px) { #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_tools { grid-template-columns: 1fr 240px; } }
-#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_tools .form-control, #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_tools .form-select { min-height: 44px; padding-left: 12px; text-overflow: ellipsis; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_head span { flex: none; font-size: 14px; color: #50453E; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_bar { margin: 0 -15px; padding: 0 15px 14px; border-bottom: 1px solid #D4C3BB; }
+@media (min-width: 900px) { #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; margin: 0; padding: 0 0 16px; } }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_bar .o_arafa_chips { margin-bottom: 10px; }
+@media (min-width: 900px) { #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_bar .o_arafa_chips { flex: 1 1 0; min-width: 0; margin: 0; } }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_chip { display: inline-flex; align-items: center; height: 36px; text-decoration: none; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+@media (min-width: 900px) { #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_tools { grid-template-columns: 220px 220px; margin-left: auto; } }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_tool { display: flex; align-items: center; gap: 6px; width: 100%; height: 44px; padding: 0 12px; border: 1px solid #D4C3BB; border-radius: 2px; background: #FAF2EE; color: #1E1B19; font: 400 15px/22px Raleway, "Helvetica Neue", Arial, sans-serif; text-align: start; transition: border-color .2s ease-out; -webkit-tap-highlight-color: transparent; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_tool span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_tool b { font-weight: 600; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_tool svg { flex: none; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_tool:hover, #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_tool[aria-expanded="true"] { border-color: #543825; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_tool .o_arafa_down { margin-inline-start: auto; }
+@media (max-width: 380px) { #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_tool { padding: 0 10px; font-size: 14px; } }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_tool:focus-visible, #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_fold:focus-visible, #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_chip:focus-visible, #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_sort li:focus-visible { outline: 2px solid #543825; outline-offset: 2px; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_sort li:focus-visible { outline-offset: -2px; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_down { flex: none; width: 9px; height: 9px; margin-top: -4px; margin-inline-end: 2px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1), margin 0.25s cubic-bezier(0.2, 0, 0, 1); }
+#wrapwrap .o_wsale_products_page .o_arafa_shop [aria-expanded="true"] .o_arafa_down { transform: rotate(225deg); margin-top: 4px; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_sort { position: relative; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_sort ul { position: absolute; z-index: 6; top: calc(100% + 6px); right: 0; min-width: 100%; margin: 0; padding: 6px 0; list-style: none; border: 1px solid #D4C3BB; border-radius: 2px; background: #FFFFFF; box-shadow: 0 10px 28px rgba(30, 27, 25, 0.14); transform-origin: top; animation: o_arafa_drop 0.22s cubic-bezier(0.2, 0, 0, 1); }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_sort ul[hidden] { display: none; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_sort li { display: flex; align-items: center; min-height: 44px; padding: 0 40px 0 14px; position: relative; color: #1E1B19; font: 400 15px/20px Raleway, "Helvetica Neue", Arial, sans-serif; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_sort li:hover, #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_sort li:active { background: #FAF2EE; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_sort li[aria-selected="true"] { font-weight: 600; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_sort li[aria-selected="true"]::after { content: ""; position: absolute; right: 17px; top: 50%; width: 7px; height: 12px; margin-top: -8px; border: solid #543825; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel { flex: 0 0 100%; margin-top: 10px; padding: 6px 14px 14px; border: 1px solid #D4C3BB; border-radius: 2px; background: #FAF2EE; animation: o_arafa_drop 0.28s cubic-bezier(0.2, 0, 0, 1); }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel[hidden] { display: none; }
+@media (min-width: 900px) { #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel { margin-top: 14px; padding: 8px 20px 20px; } }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel h2 { margin: 0; border-bottom: 1px solid #E9E1DD; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_fold { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0 6px 0 0; border: 0; background: none; color: #1E1B19; font: 600 16px/22px Raleway, "Helvetica Neue", Arial, sans-serif; text-align: left; -webkit-tap-highlight-color: transparent; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_opts { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 16px; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_opts[hidden] { display: none; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_chip { background: #FFFFFF; transition: background-color .25s ease-out, border-color .25s ease-out, color .25s ease-out, opacity .2s; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_chip[aria-pressed="true"] { background: #543825; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_chip:disabled { opacity: .4; border-style: dashed; cursor: default; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_panel_end { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_panel_end .btn { height: 44px; min-height: 0; padding: 0 8px; white-space: nowrap; }
+@media (min-width: 900px) { #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_panel .o_arafa_panel_end { grid-template-columns: 220px 220px; justify-content: end; } }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_empty .btn-link { padding: 0; vertical-align: baseline; }
 #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_note { margin: 16px 0 0; color: #50453E; }
 #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_intro:empty { display: none; }
 #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_bar { position: relative; }
-#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_bar::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 30%; height: 2px; background: #543825; opacity: 0; transition: opacity .15s; }
-#wrapwrap .o_wsale_products_page .o_arafa_shop.o_busy .o_arafa_shop_bar { overflow: hidden; }
+#wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_shop_bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; transform-origin: left; background: #543825; opacity: 0; transition: opacity .15s; }
 #wrapwrap .o_wsale_products_page .o_arafa_shop.o_busy .o_arafa_shop_bar::after { bottom: 0; opacity: 1; animation: o_arafa_run 1s ease-in-out infinite; }
 #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_grid { transition: opacity .2s ease-out; }
 #wrapwrap .o_wsale_products_page .o_arafa_shop.o_busy .o_arafa_grid, #wrapwrap .o_wsale_products_page .o_arafa_shop.o_busy .o_arafa_shop_head span { opacity: .35; pointer-events: none; }
@@ -51,17 +78,27 @@
 #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_pages .o_arafa_step ~ .o_arafa_step { margin-left: 8px; }
 #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_pages .o_arafa_gap { width: 20px; color: #50453E; }
 @media (max-width: 400px) { #wrapwrap .o_wsale_products_page .o_arafa_shop .o_arafa_pages { gap: 0; } }
+@keyframes o_arafa_drop { from { opacity: 0;
+    transform: translateY(-8px); }
+  to { opacity: 1;
+    transform: none; } }
 @keyframes o_arafa_in { from { opacity: 0;
     transform: translateY(14px); }
   to { opacity: 1;
     transform: none; } }
-@keyframes o_arafa_run { from { transform: translateX(-100%); }
-  to { transform: translateX(340%); } }
-@media (prefers-reduced-motion: reduce) { #wrapwrap .o_arafa_shop .o_arafa_grid.o_new .o_arafa_card, #wrapwrap .o_arafa_shop .o_arafa_shop_bar::after { animation: none !important; } }
+@keyframes o_arafa_run { 0% { transform: scaleX(0); }
+  60% { transform: scaleX(1);
+    opacity: 1; }
+  100% { transform: scaleX(1);
+    opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #wrapwrap .o_arafa_shop .o_arafa_grid.o_new .o_arafa_card, #wrapwrap .o_arafa_shop .o_arafa_shop_bar::after, #wrapwrap .o_arafa_shop .o_arafa_panel, #wrapwrap .o_arafa_shop .o_arafa_sort ul { animation: none !important; } }
 </style>
 <!-- The cards Odoo hands over know nothing of website names, and list all designs of a product in a row.
      Without filters the list is made again here: one card for each website name, names can be searched,
      and a product with more than 12 cards is spread among the others. -->
+<t t-set="_tops" t-value="request.env['product.public.category'].search([('parent_id', '=', False)] + website.website_domain())"/>
+<!-- A collection is a top category. Its page keeps its name, and its sub-categories are the pills. -->
+<t t-set="_root" t-value="category.parents_and_self[:1] if category else False"/>
 <t t-if="not any(request.params.get(k) for k in ('attrib', 'tags', 'min_price', 'max_price'))">
 <t t-set="_term" t-value="(original_search or search or '').strip()"/>
 <t t-set="_dom" t-value="website.sale_product_domain() + ([('public_categ_ids', 'child_of', category.id)] if category else [])"/>
@@ -90,32 +127,64 @@
 <t t-foreach="_big" t-as="_b"><t t-set="_gap" t-value="(len(_rest) - _b[0]) / len(_b[1])"/><t t-set="_done" t-value="_places.extend([(_b[0] - 0.5 + n * _gap, x[1]) for n, x in enumerate(_b[1])])"/></t>
 <!-- Matches by website name come first, then what Odoo found itself -->
 <t t-set="_cards" t-value="_first + [x[1] for x in sorted(_places, key=lambda x: x[0])]"/>
+<!-- Odoo sorts by its own store price. Customers see the website price of each card, so that one counts here. -->
+<t t-if="(request.params.get('order') or '').startswith('list_price')"><t t-set="_cards" t-value="sorted(_cards, key=lambda c: c._get_ecom_card_price() * (1.0 - (c.ecommerce_discount or 0.0) / 100.0), reverse=request.params['order'].endswith('desc'))"/></t>
+<!-- Filters: material (x_filter_material, product form) and colour (x_filter_colour, x_filter_colour_2, variant form).
+     The panel offers what the whole collection has. What would find nothing with the other choice is greyed out. -->
+<t t-set="_mats" t-value="[k for k in (request.params.get('material') or '').split(',') if k]"/>
+<t t-set="_cols" t-value="[k for k in (request.params.get('colour') or '').split(',') if k]"/>
+<t t-set="_range" t-value="request.env['product.template'].search(website.sale_product_domain() + ([('public_categ_ids', 'child_of', _root.id)] if _root else []))"/>
+<t t-set="_live" t-value="_range.product_variant_ids.filtered(lambda v: not v.website_hidden)"/>
+<t t-set="_stocked" t-value="_live.filtered(lambda v: v.allow_out_of_stock_order or v.type != 'product') | _live.sudo().with_context(warehouse=website._get_warehouse_available()).filtered(lambda v: v.free_qty &gt; 0).sudo(False).with_context(warehouse=None)"/>
+<t t-set="_has_mat" t-value="set(_range.mapped('x_filter_material'))"/><t t-set="_has_col" t-value="set(_live.mapped('x_filter_colour') + _live.mapped('x_filter_colour_2'))"/>
+<t t-set="_facts" t-value="[]"/>
+<t t-foreach="_cards" t-as="_c"><t t-set="_tv" t-value="request.env['product.template'].browse(_c.id).product_variant_ids &amp; _live"/>
+<t t-if="'?v=' in _c.website_url"><t t-set="_v0" t-value="_c.variant"/><t t-set="_sep" t-value="_v0.product_template_attribute_value_ids.filtered(lambda a: a.attribute_line_id.show_separately_on_ecom)"/>
+<t t-set="_tv" t-value="_tv.filtered(lambda v: not (_sep - v.product_template_attribute_value_ids) or (_v0.x_website_name and v.x_website_name == _v0.x_website_name))"/></t>
+<!-- Only colours that can be bought count, unless the whole card is sold out -->
+<t t-set="_tv" t-value="(_tv &amp; _stocked) or _tv"/>
+<t t-set="_done" t-value="_facts.append((_c, request.env['product.template'].browse(_c.id).x_filter_material, set(_tv.mapped('x_filter_colour') + _tv.mapped('x_filter_colour_2'))))"/></t>
+<t t-set="_can_mat" t-value="set([f[1] for f in _facts if not _cols or f[2].intersection(_cols)])"/>
+<t t-set="_can_col" t-value="set([k for f in _facts if not _mats or f[1] in _mats for k in f[2]])"/>
+<t t-set="_cards" t-value="[f[0] for f in _facts if (not _mats or f[1] in _mats) and (not _cols or f[2].intersection(_cols))]"/>
+<t t-set="card_colours" t-value="_cols"/>
+<t t-set="_groups" t-value="[('material', 'Material', [(o[0], o[1], o[0] in _mats, o[0] in _can_mat) for o in request.env['product.template'].fields_get(['x_filter_material'])['x_filter_material']['selection'] if o[0] in _has_mat or o[0] in _mats]),
+('colour', 'Color Palette', [(o[0], o[1], o[0] in _cols, o[0] in _can_col) for o in request.env['product.product'].fields_get(['x_filter_colour'])['x_filter_colour']['selection'] if o[0] in _has_col or o[0] in _cols])]"/>
 <t t-set="search_count" t-value="len(_cards)"/>
 <t t-set="pager" t-value="website.pager(url='/shop' + ('/category/' + slug(category) if category else ''), total=search_count, page=int(request.params.get('page') or 1), step=ppg, scope=7, url_args=dict([(k, v) for k, v in request.httprequest.args.items()]))"/>
 <t t-set="search_product" t-value="_cards[pager['offset']:pager['offset'] + ppg]"/>
 </t>
-<t t-set="_tops" t-value="request.env['product.public.category'].search([('parent_id', '=', False)] + website.website_domain())"/>
-<t t-set="_root" t-value="category.parents_and_self[:1] if category else False"/>
-<!-- A category that is its parent's only sub-category goes by the parent's name -->
-<t t-set="_named" t-value="category.parent_id if category and category.parent_id and len(category.parent_id.child_id) == 1 else category"/>
-<t t-set="_title" t-value="_named.name if category else 'Search results' if search else 'All Collections'"/>
-<div class="o_arafa_shop">
-<nav class="o_arafa_crumb" aria-label="Breadcrumb"><a href="/">Home</a> / <t t-if="category"><a href="/shop">Shop</a> / <t t-foreach="_named.parents_and_self[:-1]" t-as="_p"><a t-attf-href="/shop/category/#{slug(_p)}" t-esc="_p.name"/> / </t></t><span t-esc="_title"/></nav>
-<div class="o_arafa_shop_head"><h1 t-esc="_title"/><span><t t-esc="search_count"/> item<t t-if="search_count != 1">s</t></span></div>
+<t t-set="_title" t-value="_root.name if _root else 'Search results' if search else 'All Collections'"/>
+<!-- The pills: the sub-categories of a collection that hold products, or the collections themselves on /shop -->
+<t t-set="_subs" t-value="_root.child_id.filtered(lambda c: request.env['product.template'].search_count(website.sale_product_domain() + [('public_categ_ids', 'child_of', c.id)])) if _root else _tops"/>
+<t t-set="_keep" t-value="'?' + keep_query('material', 'colour', 'order') if _root and any(request.params.get(k) for k in ('material', 'colour', 'order')) else ''"/>
+<t t-set="_sorts" t-value="[s for s in website_sale_sortable if not s[0].startswith('name ')]"/><t t-set="_order" t-value="request.params.get('order') or website.shop_default_sort"/>
+<t t-set="_nf" t-value="len(_mats or []) + len(_cols or [])"/>
+<div class="o_arafa_shop" t-att-data-collection="str(_root.id) if _root else '0'" t-attf-data-url="/shop#{'/category/' + slug(category) if category else ''}">
+<div class="o_arafa_shop_head"><h1 t-esc="_title"/><span aria-live="polite"><t t-esc="search_count"/> item<t t-if="search_count != 1">s</t></span></div>
 <div class="o_arafa_shop_bar">
-<nav class="o_arafa_chips" aria-label="Categories"><a class="o_arafa_chip o_arafa_label" href="/shop" t-att-aria-pressed="'false' if category else 'true'">All</a>
-<a t-foreach="_tops" t-as="_c" class="o_arafa_chip o_arafa_label" t-attf-href="/shop/category/#{slug(_c)}" t-att-aria-pressed="'true' if _root and _c.id == _root.id else 'false'" t-esc="_c.name"/></nav>
-<nav t-if="_root and len(_root.child_id) &gt; 1" class="o_arafa_chips o_arafa_subs" t-attf-aria-label="In #{_root.name}">
-<a t-foreach="_root.child_id" t-as="_c" class="o_arafa_label" t-attf-href="/shop/category/#{slug(_c)}" t-att-aria-current="'page' if category.id == _c.id else None" t-esc="_c.name"/></nav>
-<form class="o_arafa_shop_tools" method="get" t-attf-action="/shop#{'/category/' + slug(category) if category else ''}">
-<input type="search" name="search" class="form-control" readonly="readonly" aria-haspopup="dialog" t-att-value="original_search or search or ''" placeholder="Search products" aria-label="Search"/>
-<select name="order" class="form-select" aria-label="Sort products"><option t-foreach="website_sale_sortable" t-as="_s" t-att-value="_s[0]" t-att-selected="'selected' if _s[0] == request.params.get('order', '') else None" t-esc="_s[1]"/></select></form>
+<nav t-if="not _root or len(_subs) &gt; 1" class="o_arafa_chips" t-attf-aria-label="#{'In ' + _root.name if _root else 'Collections'}"><a class="o_arafa_chip o_arafa_label" t-attf-href="/shop#{'/category/' + slug(_root) if _root else ''}#{_keep}" t-att-aria-pressed="'true' if not category or category == _root else 'false'">All</a>
+<a t-foreach="_subs" t-as="_c" class="o_arafa_chip o_arafa_label" t-attf-href="/shop/category/#{slug(_c)}#{_keep}" t-att-aria-pressed="'true' if _root and category == _c else 'false'" t-esc="_c.name.replace('Carpets', '').strip() if _root else _c.name"/></nav>
+<!-- o_no_wait_lazy_js: these work before Odoo has loaded its own scripts -->
+<div class="o_arafa_shop_tools">
+<button type="button" class="o_no_wait_lazy_js o_arafa_tool" id="o_arafa_filters" aria-expanded="false" aria-controls="o_arafa_panel"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg><span>Filters<b t-esc="' (%s)' % _nf if _nf else ''"/></span><i class="o_arafa_down" aria-hidden="true"/></button>
+<div class="o_arafa_sort"><button type="button" class="o_no_wait_lazy_js o_arafa_tool" id="o_arafa_sort" aria-haspopup="listbox" aria-expanded="false" aria-controls="o_arafa_sorts"><span><span class="visually-hidden">Sort by: </span><t t-esc="([s[1] for s in _sorts if s[0] == _order] or [_sorts[0][1]])[0]"/></span><i class="o_arafa_down" aria-hidden="true"/></button>
+<ul id="o_arafa_sorts" role="listbox" aria-label="Sort products" tabindex="-1" hidden="hidden"><li t-foreach="_sorts" t-as="_s" role="option" tabindex="-1" t-att-data-value="_s[0] if _s[0] != website.shop_default_sort else ''" t-att-aria-selected="'true' if _s[0] == _order else 'false'" t-esc="_s[1]"/></ul></div>
+</div>
+<div id="o_arafa_panel" class="o_arafa_panel" hidden="hidden" role="group" aria-label="Filters">
+<t t-foreach="_groups or []" t-as="_g"><section t-if="_g[2]" t-att-data-group="_g[0]">
+<h2><button type="button" class="o_no_wait_lazy_js o_arafa_fold" aria-expanded="true" t-attf-aria-controls="o_arafa_f_#{_g[0]}"><span t-esc="_g[1]"/><i class="o_arafa_down" aria-hidden="true"/></button></h2>
+<div class="o_arafa_opts" t-attf-id="o_arafa_f_#{_g[0]}"><button type="button" class="o_no_wait_lazy_js o_arafa_chip o_arafa_label" data-value="" t-att-aria-pressed="'false' if any(o[2] for o in _g[2]) else 'true'">All</button>
+<button t-foreach="_g[2]" t-as="_o" type="button" class="o_no_wait_lazy_js o_arafa_chip o_arafa_label" t-att-data-value="_o[0]" t-att-aria-pressed="'true' if _o[2] else 'false'" t-att-disabled="None if _o[2] or _o[3] else 'disabled'" t-esc="_o[1]"/></div></section></t>
+<div class="o_arafa_panel_end"><button type="button" class="o_no_wait_lazy_js btn btn-outline-primary o_arafa_clear">Clear all filters</button><button type="button" class="o_no_wait_lazy_js btn btn-primary o_arafa_done">Done</button></div>
+</div>
 </div>
 <p t-if="original_search and products" class="o_arafa_shop_note">No results for “<t t-esc="original_search"/>”. Showing results for “<t t-esc="search"/>”.</p>
 <div t-if="category" class="o_arafa_shop_intro" id="category_header" data-editor-message="Drag building blocks here to customize the header of this category." t-field="category.website_description"/>
 <t t-set="card_batch" t-value="list(set([c.id for c in search_product]))"/>
 <t t-set="card_variants" t-value="request.env['product.template'].browse(card_batch).product_variant_ids.ids"/>
 <div t-if="search_product" class="o_arafa_grid"><t t-foreach="search_product" t-as="_p"><t t-call="arafa_custom.look_card"><t t-set="card" t-value="_p"/></t></t></div>
+<p t-elif="_nf" class="o_arafa_empty">No pieces match these filters. <button type="button" class="o_no_wait_lazy_js btn btn-link o_arafa_clear">Clear all filters</button></p>
 <p t-else="" class="o_arafa_empty">Nothing found<t t-if="search"> for “<t t-esc="search"/>”</t>. <a href="/shop">See all collections</a></p>
 <nav t-if="pager['page_count'] &gt; 1" class="o_arafa_pager" aria-label="Pages">
 <t t-set="_page" t-value="pager['page']['num']"/><t t-set="_last" t-value="pager['page_count']"/>
@@ -131,12 +200,17 @@
 </div>
 <script t-ignore="true" type="text/javascript">
 (function () {
-  // Category pills, sorting, search and page numbers change the products in place
+  // The pills of a collection, filters, sorting and page numbers change the products in place
   var shop = document.querySelector('.o_arafa_shop');
   if (!shop) { return; }
+  var find = function (sel, box) { return Array.prototype.slice.call((box ? box : shop).querySelectorAll(sel)); };
   var chips = shop.querySelector('.o_arafa_chips');
-  var links = Array.prototype.slice.call(chips.querySelectorAll('a'));
-  var move = window.o_arafa_glide(chips, links, 'aria-pressed', false);
+  var links = chips ? find('a', chips) : [];
+  var move = chips ? window.o_arafa_glide(chips, links, 'aria-pressed', false) : null;
+  // On /shop the pills open the pages of the collections, so there they stay ordinary links
+  var inside = shop.dataset.collection !== '0';
+  var panel = document.getElementById('o_arafa_panel'), filters = document.getElementById('o_arafa_filters');
+  var sort = document.getElementById('o_arafa_sort'), sorts = document.getElementById('o_arafa_sorts');
   var pages = {}, turn = 0, here = path(location.href);
 
   function path(href) { return href.split('#')[0]; }
@@ -155,33 +229,31 @@
     }
     return pages[url];
   }
-  // Replace everything around one element that stays, so the pills keep their place and glide
-  function around(box, keep, fresh, freshKeep) {
-    Array.prototype.slice.call(box.children).forEach(function (el) { if (el !== keep) { el.remove(); } });
-    var after = false;
-    Array.prototype.slice.call(fresh.children).forEach(function (el) {
-      if (el === freshKeep) { after = true; return; }
-      var copy = document.importNode(el, true);
-      if (after) { box.appendChild(copy); } else { box.insertBefore(copy, keep); }
+  function on(el) { return el.getAttribute('aria-pressed') === 'true'; }
+  function press(el, yes) { el.setAttribute('aria-pressed', yes ? 'true' : 'false'); }
+  // The pills, tools and panel stay in place (so they can move). They only take over what changed.
+  function copy(from, to, names) {
+    names.forEach(function (n) {
+      if (from.hasAttribute(n)) { to.setAttribute(n, from.getAttribute(n)); } else { to.removeAttribute(n); }
     });
   }
-  function press(href) {
-    var hit = links.filter(function (a) { return path(a.href) === path(href); })[0];
-    if (!hit) { return; }
-    links.forEach(function (a) { a.setAttribute('aria-pressed', a === hit ? 'true' : 'false'); });
-    move(hit);
-  }
   function swap(doc) {
-    var fresh = doc.querySelector('.o_arafa_shop');
-    var bar = shop.querySelector('.o_arafa_shop_bar'), freshBar = fresh.querySelector('.o_arafa_shop_bar');
-    var pressed = freshBar.querySelector('.o_arafa_chip[aria-pressed="true"]');
-    around(bar, chips, freshBar, freshBar.querySelector('.o_arafa_chips'));
-    around(shop, bar, fresh, freshBar);
-    if (pressed) {
-      links.forEach(function (a) { a.setAttribute('aria-pressed', a.getAttribute('href') === pressed.getAttribute('href') ? 'true' : 'false'); });
-      var on = chips.querySelector('[aria-pressed="true"]');
-      if (on) { move(on); }
-    }
+    var fresh = doc.querySelector('.o_arafa_shop'), bar = shop.querySelector('.o_arafa_shop_bar');
+    shop.dataset.url = fresh.dataset.url;
+    find('.o_arafa_chips a', fresh).forEach(function (a, i) { if (links[i]) { copy(a, links[i], ['href', 'aria-pressed']); } });
+    var now = links.filter(on)[0];
+    if (now) { move(now); }
+    find('.o_arafa_opts button', fresh).forEach(function (b) {
+      var mine = panel.querySelector('[data-group="' + b.closest('section').dataset.group + '"] [data-value="' + b.dataset.value + '"]');
+      if (mine) { copy(b, mine, ['aria-pressed', 'disabled']); }
+    });
+    find('#o_arafa_sorts li', fresh).forEach(function (li, i) { copy(li, sorts.children[i], ['aria-selected']); });
+    filters.children[1].innerHTML = fresh.querySelector('#o_arafa_filters').children[1].innerHTML;
+    sort.children[0].innerHTML = fresh.querySelector('#o_arafa_sort').children[0].innerHTML;
+    shop.querySelector('.o_arafa_shop_head span').textContent = fresh.querySelector('.o_arafa_shop_head span').textContent;
+    while (bar.nextElementSibling) { bar.nextElementSibling.remove(); }
+    var next = fresh.querySelector('.o_arafa_shop_bar').nextElementSibling;
+    while (next) { shop.appendChild(document.importNode(next, true)); next = next.nextElementSibling; }
     document.title = doc.title;
     var grid = shop.querySelector('.o_arafa_grid');
     if (grid) { grid.classList.add('o_new'); }
@@ -205,35 +277,113 @@
   function pager() {
     var row = shop.querySelector('.o_arafa_pages');
     if (!row) { return; }
-    var nums = Array.prototype.slice.call(row.querySelectorAll('.o_arafa_num'));
-    row.o_move = window.o_arafa_glide(row, nums, 'aria-current', false);
+    row.o_move = window.o_arafa_glide(row, find('.o_arafa_num', row), 'aria-current', false);
   }
   pager();
 
+  // ---- Filters and sorting --------------------------------------------------
+  // The address of what is chosen right now
+  function chosen() {
+    var query = [], term = new URLSearchParams(location.search).get('search');
+    if (term) { query.push('search=' + encodeURIComponent(term)); }
+    find('section', panel).forEach(function (s) {
+      var values = find('.o_arafa_opts button', s).filter(on).map(function (b) { return b.dataset.value; }).filter(Boolean);
+      if (values.length) { query.push(s.dataset.group + '=' + values.join(',')); }
+    });
+    var by = sorts.querySelector('[aria-selected="true"]');
+    if (by) { if (by.dataset.value) { query.push('order=' + encodeURIComponent(by.dataset.value)); } }
+    return shop.dataset.url + (query.length ? '?' + query.join(String.fromCharCode(38)) : '');
+  }
+  function choose(b) {
+    var row = find('button', b.closest('.o_arafa_opts'));
+    if (b.dataset.value) { press(b, !on(b)); } else { row.forEach(function (x) { press(x, false); }); }
+    press(row[0], !row.slice(1).some(on));
+    go(chosen(), true, false);
+  }
+  function clear() {
+    find('.o_arafa_opts button', panel).forEach(function (b) { press(b, !b.dataset.value); });
+    go(chosen(), true, false);
+  }
+  function open(button, box, yes) {
+    button.setAttribute('aria-expanded', yes ? 'true' : 'false');
+    box.hidden = !yes;
+  }
+  function isOpen(button) { return button.getAttribute('aria-expanded') === 'true'; }
+  function pick(li) {
+    find('li', sorts).forEach(function (x) { x.setAttribute('aria-selected', x === li ? 'true' : 'false'); });
+    sort.children[0].lastChild.textContent = li.textContent;
+    open(sort, sorts, false);
+    sort.focus({ preventScroll: true });
+    go(chosen(), true, false);
+  }
+  filters.addEventListener('click', function () { open(sort, sorts, false); open(filters, panel, !isOpen(filters)); });
+  sort.addEventListener('click', function () { open(sort, sorts, !isOpen(sort)); });
+  sort.addEventListener('keydown', function (ev) {
+    if (['ArrowDown', 'ArrowUp'].indexOf(ev.key) === -1) { return; }
+    ev.preventDefault();
+    open(sort, sorts, true);
+    sorts.querySelector('[aria-selected="true"]').focus();
+  });
+  sorts.addEventListener('keydown', function (ev) {
+    var all = find('li', sorts), at = all.indexOf(document.activeElement);
+    var to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[ev.key];
+    if (to !== undefined) { ev.preventDefault(); if (all[to]) { all[to].focus(); } }
+    if (['Enter', ' '].indexOf(ev.key) !== -1) { ev.preventDefault(); if (all[at]) { pick(all[at]); } }
+    if (ev.key === 'Tab') { open(sort, sorts, false); }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') { return; }
+    if (isOpen(sort)) { open(sort, sorts, false); sort.focus(); return; }
+    if (panel.contains(document.activeElement)) { open(filters, panel, false); filters.focus(); }
+  });
+  document.addEventListener('click', function (ev) {
+    if (isOpen(sort)) { if (!ev.target.closest('.o_arafa_sort')) { open(sort, sorts, false); } }
+  });
+
   shop.addEventListener('click', function (ev) {
     if (document.body.classList.contains('editor_enable')) { return; }
+    var hit = function (sel) { return ev.target.closest(sel); };
+    if (hit('.o_arafa_opts button')) { choose(hit('.o_arafa_opts button')); return; }
+    if (hit('.o_arafa_sort li')) { pick(hit('.o_arafa_sort li')); return; }
+    if (hit('.o_arafa_clear')) { clear(); return; }
+    if (hit('.o_arafa_fold')) {
+      var fold = hit('.o_arafa_fold');
+      open(fold, document.getElementById(fold.getAttribute('aria-controls')), !isOpen(fold));
+      return;
+    }
+    if (hit('.o_arafa_done')) {
+      open(filters, panel, false);
+      if (Math.sign(shop.getBoundingClientRect().top) === -1) { shop.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      filters.focus({ preventScroll: true });
+      return;
+    }
     if ([ev.metaKey, ev.ctrlKey, ev.shiftKey].some(Boolean)) { return; }
-    var a = ev.target.closest('.o_arafa_shop_bar a, .o_arafa_pager a, .o_arafa_crumb a, .o_arafa_empty a');
+    var a = hit('.o_arafa_chips a, .o_arafa_pager a');
     if (!a) { return; }
-    if (!/\/shop([/?]|$)/.test(a.href)) { return; }
+    var paging = a.closest('.o_arafa_pager');
+    if (!inside) { if (!paging) { return; } }
     ev.preventDefault();
-    if (a.closest('.o_arafa_pager')) {
+    if (paging) {
       // The highlight glides to the new number before the products change
       var row = shop.querySelector('.o_arafa_pages');
       var num = row.querySelector('.o_arafa_num[data-page="' + a.dataset.page + '"]');
       if (num) {
-        row.querySelectorAll('.o_arafa_num').forEach(function (n) { n.removeAttribute('aria-current'); });
+        find('.o_arafa_num', row).forEach(function (n) { n.removeAttribute('aria-current'); });
         num.setAttribute('aria-current', 'page');
         row.o_move(num);
       }
-    } else { press(a.href); }
+    } else {
+      links.forEach(function (l) { press(l, l === a); });
+      move(a);
+    }
     go(a.href, true, true);
   });
   // Get the next products ready as soon as a finger or pointer reaches a link
+  function ready(a) { return a ? (inside ? true : Boolean(a.closest('.o_arafa_pager'))) : false; }
   ['pointerover', 'pointerdown', 'focusin'].forEach(function (name) {
     shop.addEventListener(name, function (ev) {
-      var a = ev.target.closest('.o_arafa_shop_bar a, .o_arafa_pager a');
-      if (a) { load(a.href); }
+      var a = ev.target.closest('.o_arafa_chips a, .o_arafa_pager a');
+      if (ready(a)) { load(a.href); }
     }, { passive: true });
   });
   // Someone looking through the pills will likely tap one: fetch them one by one
@@ -245,19 +395,12 @@
       return before.then(function () { return load(a.href); }).catch(function () { return null; });
     }, Promise.resolve());
   }
-  chips.addEventListener('pointerover', warmUp, { passive: true });
-  chips.addEventListener('touchstart', warmUp, { passive: true });
-
-  function submit(form) {
-    var query = new URLSearchParams(new FormData(form));
-    ['search', 'order'].forEach(function (k) { if (!query.get(k)) { query.delete(k); } });
-    var text = query.toString();
-    go(form.action.split('?')[0] + (text ? '?' + text : ''), true, false);
+  if (chips) {
+    if (inside) {
+      chips.addEventListener('pointerover', warmUp, { passive: true });
+      chips.addEventListener('touchstart', warmUp, { passive: true });
+    }
   }
-  shop.addEventListener('change', function (ev) { if (ev.target.matches('select[name="order"]')) { submit(ev.target.form); } });
-  shop.addEventListener('submit', function (ev) {
-    if (ev.target.matches('.o_arafa_shop_tools')) { ev.preventDefault(); submit(ev.target); }
-  });
   window.addEventListener('popstate', function () { if (path(location.href) !== here) { go(location.href, false, false); } });
 })();
 

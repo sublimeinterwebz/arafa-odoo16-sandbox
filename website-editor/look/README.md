@@ -57,3 +57,11 @@ and publish it, and link the "Home" menu to the old page again.
 
 ## Search
 `lsearch.js` (in look_base) searches the list on /search-list, made by `look_search.xml` with the facts of every `look_card`. Popular searches: the first lines of `look_search.xml`.
+
+## Collection pages (2026-12-24)
+Each top category is a collection with its own page: its name and number of items, its sub-categories as pills, Filters and Sort (`look_shop`, `lshop.js`, `lshop.scss`). On /shop the pills open the collections.
+- Filters use three manual fields: `x_filter_material` on the product (Sales tab, under Categories), `x_filter_colour` and `x_filter_colour_2` on the variant (box "Shop filters"). Empty means the piece only shows under "All". `filters.json` holds the first values (staging ids).
+- Only options found in the collection are offered. Several choices in one group add up, the two groups narrow each other, and options that would find nothing are greyed out. The address keeps the choice: `?material=glass,ceramic` and `colour=blue`.
+- Under a colour filter a card opens in the matching colour (`card_colours` in `look_card`).
+- Price sorting uses the website price after discount. "Name" is left out of Sort.
+- Install the fields before the views.
